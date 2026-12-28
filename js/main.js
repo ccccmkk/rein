@@ -41,14 +41,15 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveTimer
 
 // ── 확인창 ────────────────────────────────────────────
 // 첫 번째 값이 확인. input이면 입력값을, 취소면 null을 돌려준다
-function ask({title,text,ok='확인',cancel='취소',danger,input}){
+function ask({title,text,ok='확인',cancel='취소',danger,input,word}){
   return new Promise(res=>{
     const m=$('ask');
-    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2></h2><p></p>${input?'<input id="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="숫자 4자리">':''}<div class="btns"><button class="no"></button><button class="${danger?'danger':'go'}"></button></div></div>`;
+    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2></h2><p></p>${input?'<input id="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="숫자 4자리">':word?'<input id="word-input" autocomplete="off" maxlength="12">':''}<div class="btns"><button class="no"></button><button class="${danger?'danger':'go'}"></button></div></div>`;
     m.querySelector('h2').textContent=title;
     m.querySelector('p').textContent=text;
     const [no,yes]=m.querySelectorAll('button');
     no.textContent=cancel; yes.textContent=ok;
+    if(word){ yes.disabled=true; $('word-input').oninput=e=>{ yes.disabled=e.target.value.trim()!==word; }; }
     const done=v=>{ m.classList.add('hidden'); m.innerHTML=''; res(v); };
     no.onclick=()=>done(input?null:false);
     yes.onclick=()=>{
@@ -68,13 +69,15 @@ async function pinHash(nick,pin){
 }
 function useServerState(s,later){
   stopAuto();
-  game.applyState(s); UNI.merge(s.uni); game.save(); refreshAll();
+  if((s.season||0)<SEASON){ UNI.forget('rein'); s=seasonState(s); } else UNI.merge(s.uni);
+  game.applyState(s); game.save(); refreshAll();
   toast('서버 기록을 불러왔어');
   if(!later) afterBoot();
 }
 async function syncKnownNick(){
   const s=await loadGameState(playerNick);
   if(!s||game.spinning) return;
+  if((s.season||0)<SEASON){ persist(true); return; } // 서버에 옛 시즌이 남아 있으면 이 기기 기록으로 덮는다
   UNI.merge(s.uni);
   const newer=(s.savedAt||game.savedAt)?(s.savedAt||0)>(game.savedAt||0):(s.spinCount||0)>game.spinCount;
   if(newer) useServerState(s);
@@ -379,7 +382,8 @@ async function reveal(res){
 }
 
 async function bigWin(res,tier){
-  fast=false;
+  fast=false; heroFace(1);
+  await SKILL.play(game.hero,tier,FX.center(gridEl));
   const el=document.createElement('div'); el.id='big'; el.className='t'+tier;
   el.innerHTML='<div id="big-title"></div><div id="big-sum"></div><div id="big-x"></div>';
   const [title,sum,x]=el.children;
@@ -401,7 +405,7 @@ async function bigWin(res,tier){
   })(); });
   skip=false;
   await Promise.race([delay([0,700,1000,1700][tier]),tapped]);
-  stopRays(); el.remove();
+  stopRays(); el.remove(); heroFace(0);
 }
 
 // 저해상도 캔버스에 픽셀 단위로 햇살을 그린다
@@ -604,10 +608,14 @@ function buildUpgradeTab(){
     const pin=await ask({title:'닉네임 PIN',text:'다른 기기에서 이 닉네임을 쓸 때 물어볼 숫자야. 다른 데서 쓰는 번호는 쓰지 마.',ok:'저장',input:true});
     if(pin!==null){ game.pin=await pinHash(playerNick,pin); await persist(true); buildUpgradeTab(); toast('PIN을 걸었어'); }
   });
-  btn('완전 초기화',async()=>{
-    if(!await ask({title:'전부 지울까?',text:'코인, 최고 기록, 별조각까지 모두 사라져. 되돌릴 수 없어.',ok:'지우기',danger:true})) return;
+  // 실수로 누르지 않게 접어 두고, 닉네임을 직접 적어야 지워진다
+  const more=document.createElement('details'); more.className='wipe'; more.innerHTML='<summary>계정 관리</summary><p>새 판을 하려면 위의 "판 끝내기"를 눌러. 아래는 모든 기록을 지우는 버튼이야.</p><button>내 기록 전부 삭제</button>'; el.appendChild(more);
+  more.querySelector('button').onclick=async()=>{
+    if(game.spinning) return toast('릴이 멈춘 다음에 눌러줘');
+    const me=playerNick||'삭제';
+    if(!await ask({title:'기록을 전부 삭제할까?',text:`코인, 최고 기록, 별조각까지 사라지고 되돌릴 수 없어.\n삭제하려면 닉네임을 똑같이 적어줘: ${me}`,ok:'삭제',danger:true,word:me})) return;
     stopAuto(); const pin=game.pin; game.applyState({pin,meta:{}}); await persist(true); refreshAll(); switchTab('slot'); toast('처음부터 다시 시작해');
-  },'settings-btn-danger');
+  };
 }
 
 // ── 배당표 ────────────────────────────────────────────
@@ -697,7 +705,8 @@ function updateHistory(){
   $('history').innerHTML=game.history.slice(0,6).map(h=>`<span class="hi ${h.win>=(h.bet||1)?'win':'lose'}">${h.win>0?'+'+fmt(h.win):'꽝'}</span>`).join('')||'<span class="hi lose">아직 없음</span>';
 }
 function updateBalance(){ $('balance').textContent=fmt(game.balance); }
-const heroArt=id=>`<i class="girl" style="--g:${HEROES.findIndex(h=>h.id===id)}"></i>`;
+const heroArt=(id,e=0)=>`<i class="girl" style="--g:${HEROES.findIndex(h=>h.id===id)};--e:${e}"></i>`;
+const heroFace=e=>{ const x=document.querySelector('#hero-img .girl'); if(x) x.style.setProperty('--e',e); };
 function updateHero(){
   const h=game.heroInfo,el=$('hero'); el.classList.toggle('none',!h); if(!h) return;
   if($('hero-img').dataset.h!==h.id){ $('hero-img').dataset.h=h.id; $('hero-img').innerHTML=heroArt(h.id); }
@@ -712,7 +721,7 @@ $('hero').onclick=()=>{
   SND.wake();
   if(!game.useSkill()) return toast(game.skillOn?`${h.skill} 준비 완료! 돌려 봐`:game.freeLeft?`공짜 스핀 ${game.freeLeft}번 남았어`:`${h.skill}: ${h.sdesc}. ${h.need-game.charge}번 더 돌리면 차`);
   const el=document.createElement('div'); el.id='cutin'; el.style.setProperty('--hc',h.color);
-  el.innerHTML=`<div class="cut-art">${heroArt(h.id)}</div><div><b>${h.skill}</b><span>${h.sdesc}</span></div>`;
+  el.innerHTML=`<div class="cut-art">${heroArt(h.id,2)}</div><div><b>${h.skill}</b><span>${h.sdesc}</span></div>`;
   document.body.appendChild(el); setTimeout(()=>el.remove(),1000);
   SND.big(); buzz([30,30,90]); heroPose(); FX.ring(...FX.center($('hero')),150,h.color); FX.burst(...FX.center($('hero')),24,h.color,300);
   updateFloor(); updateSpinBtn(); game.save();
@@ -752,9 +761,14 @@ function refreshAll(){
 }
 // 고르다 만 능력이나 파산 직후에 껐다 켠 경우를 이어준다
 function afterBoot(){
+  if(game.gift){
+    game.gift=false; persist(true);
+    return popup('shard',`별조각 ${SEASON_GIFT}개`,'밸런스를 새로 맞추면서 모두 처음부터 다시 시작해. 별조각은 이번 판이 끝난 뒤 캐릭터 성장에 쓸 수 있어.',afterBoot);
+  }
   if(!game.hero) return pickHero(afterBoot);
   if(game.pendingMilestone!=null) showMilestoneModal(game.pendingMilestone);
   else if(game.broke||game.floorState==='fail') offerRevive();
   else if(game.floorState==='clear') clearFloor();
 }
+if(game.renewed){ UNI.forget('rein'); game.save(); }
 updateMute(); refreshAll(); initNickname();

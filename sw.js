@@ -1,6 +1,6 @@
-const VERSION='v24';
+const VERSION='v25';
 const CACHE='rein-'+VERSION;
-const FILES=['./','css/style.css?v=24','js/db.js?v=24','js/slot.js?v=24','js/uni.js?v=24','js/audio.js?v=24','js/fx.js?v=24','js/main.js?v=24','manifest.json','img/sprites.png','img/heroes.png','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
+const FILES=['./','css/style.css?v=25','js/db.js?v=25','js/slot.js?v=25','js/uni.js?v=25','js/audio.js?v=25','js/fx.js?v=25','js/skillfx.js?v=25','js/main.js?v=25','manifest.json','img/sprites.png','img/heroes.png','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));

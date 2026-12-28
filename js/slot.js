@@ -85,7 +85,7 @@ const MILESTONE_PERKS = [
 const FLOOR_SPINS = 20;
 const nice = v => { const p=10**Math.max(0,Math.floor(Math.log10(v))-1); return Math.round(v/p)*p; };
 const floorBet = f => nice(10*1.3**(f-1));
-const floorNeed = f => 0.55*1.14**(f-1)*1.014**((f-1)**2);
+const floorNeed = f => 0.5*1.15**(f-1)*1.014**((f-1)**2);
 const BOSSES = [
   {id:'nofruit', name:'썩은 호박',  desc:'과일 줄은 절반만 준다'},
   {id:'nodiag',  name:'벽돌 골렘',  desc:'대각선 줄이 막힌다'},
@@ -133,9 +133,9 @@ const QUESTS = [
 const MONSTERS = [['m_slime','슬라임'],['m_bat','박쥐'],['m_shroom','독버섯'],['m_ghost','유령'],['m_crab','집게발'],['m_wisp','도깨비불']];
 // 고를 수 있는 캐릭터. need번 돌리면 필살기가 찬다
 const HEROES = [
-  {id:'rose', name:'로제', job:'26세 · 검사',   color:'#f0505c', passive:'줄 당첨금 ×1.2',              skill:'일섬',      sdesc:'다음 스핀 당첨금 3배', need:7},
-  {id:'luna', name:'루나', job:'28세 · 마법사', color:'#a884f0', passive:'WILD를 갖고 시작', skill:'별의 문',   sdesc:'다음 스핀 가운데 릴이 전부 WILD', need:13},
-  {id:'mint', name:'민트', job:'25세 · 딜러',   color:'#58d0a8', passive:'층 보상 코인 ×1.4, 시작 코인 +300', skill:'공짜 표', sdesc:'다음 2번은 코인도 스핀도 안 쓴다', need:10},
+  {id:'rose', name:'로제', job:'26세 · 사무라이', color:'#ff8cb8', passive:'줄 당첨금 ×1.3',              skill:'일섬',      sdesc:'다음 스핀 당첨금 3배', need:7},
+  {id:'luna', name:'루나', job:'28세 · 마녀', color:'#a884f0', passive:'WILD를 갖고 시작', skill:'별의 문',   sdesc:'다음 스핀 가운데 릴이 전부 WILD', need:14},
+  {id:'mint', name:'민트', job:'25세 · 바니걸',  color:'#58d0a8', passive:'층 보상 코인 ×1.7, 시작 코인 +500', skill:'공짜 표', sdesc:'다음 2번은 코인도 스핀도 안 쓴다', need:10},
 ];
 const TIERS = ['','빛나는 ','황금 ','수정 ','우주 '];
 
@@ -147,6 +147,9 @@ const COMBO_SCALE = {3:1, 4:0.2, 5:0.06};
 const COMBO_NAMES = {2:'페어', 3:'트리플', 4:'쿼드', 5:'퀸테트'};
 const CON_MAX = 5;
 const FRUITS = ['cherry','lemon','orange','grape'];
+// 시즌이 바뀌면 옛 기록은 PIN만 남기고 처음부터. 대신 별조각을 준다
+const SEASON = 2, SEASON_GIFT = 20;
+const seasonState = s => !s||(s.season||0)>=SEASON ? s : {pin:s.pin??null,meta:{},shards:SEASON_GIFT,season:SEASON,gift:true};
 const SAVE_KEY = globalThis.REIN_DEMO ? 'rein_demo_save' : 'rein_save';
 const AUTO_FLOOR = 3; // 이 층을 밟아 보면 자동 스핀이 열린다
 
@@ -283,7 +286,7 @@ class SlotGame{
   revive(){ this.revives++; this.floorSpins=Math.max(0,this.spinsMax-5); if(this.balance<floorBet(this.floor)*5) this.balance=floorBet(this.floor)*5; this.fitBet(); }
   floorReward(){
     const b=floorBet(this.floor);
-    return Math.round(b*(12+(this.boss?18:0)+this.spinsLeft*1.5)*(1+0.6*this.relic('r_save'))*(this.hero==='mint'?1.4:1));
+    return Math.round(b*(12+(this.boss?18:0)+this.spinsLeft*1.5)*(1+0.6*this.relic('r_save'))*(this.hero==='mint'?1.7:1));
   }
   // 층을 깼다: 보상을 받고 다음 층으로. 유물 고르기는 pendingMilestone이 맡는다
   nextFloor(){
@@ -326,7 +329,7 @@ class SlotGame{
   }
 
   _startBonus(){
-    this.balance=1000+500*(this.meta.m_start||0)+(this.hero==='mint'?300:0);
+    this.balance=1000+500*(this.meta.m_start||0)+(this.hero==='mint'?500:0);
     this.bet=10;
     this.unlockedSymIds=new Set(FRUITS);
     if(this.hero==='luna') this.unlockedSymIds.add('wild');
@@ -372,7 +375,7 @@ class SlotGame{
     return (SYM[id].val+this.extraSymVal)*(1+(this.upgradeLevels['up_sym_val']||0)*0.05)*this.symMult(id)*this.relicMult(id);
   }
   linePay(id,count){
-    return this.symValue(id)/10*this.lineMult(count)*PAY_SCALE[this.gridSize]*1.1**(this.meta.m_luck||0)*(this.hero==='rose'?1.2:1)*this.bet;
+    return this.symValue(id)/10*this.lineMult(count)*PAY_SCALE[this.gridSize]*1.1**(this.meta.m_luck||0)*(this.hero==='rose'?1.3:1)*this.bet;
   }
 
   _resetGrid(){
@@ -388,7 +391,7 @@ class SlotGame{
     let w=s.w;
     if(s.id==='wild'&&this.boss?.id==='nowild') return 0;
     if(this.activePerks.includes('wild_magnet')&&s.id==='wild') w*=2;
-    if(this.hero==='luna'&&s.id==='wild') w*=0.6;
+    if(this.hero==='luna'&&s.id==='wild') w*=0.3;
     if(this.activePerks.includes('mega_sense')&&s.id==='mega') w*=1.5;
     if(this.weightBoosts[s.id]) w*=this.weightBoosts[s.id];
     // Lower symbol suppression upgrade
@@ -783,6 +786,7 @@ class SlotGame{
 
   getState(){
     return {
+      season:SEASON, gift:this.gift,
       balance:this.balance,
       gridSize:this.gridSize,
       unlockedGridSizes:[...this.unlockedGridSizes],
@@ -830,6 +834,7 @@ class SlotGame{
   }
 
   applyState(s){
+    this.gift=!!s.gift;
     this.balance=s.balance??1000;
     this.gridSize=s.gridSize??3;
     this.unlockedGridSizes=new Set(s.unlockedGridSizes??[3]);
@@ -887,7 +892,7 @@ class SlotGame{
     try{
       const raw=localStorage.getItem(SAVE_KEY);
       if(!raw) return false;
-      this.applyState(JSON.parse(raw));
+      const s=JSON.parse(raw); this.renewed=(s.season||0)<SEASON; this.applyState(seasonState(s));
       return true;
     }catch(e){ return false; }
   }

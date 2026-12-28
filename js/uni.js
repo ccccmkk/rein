@@ -20,6 +20,9 @@ const UNI=(()=>{
       w.done[k]={n:name,c:coins,t:Date.now()}; write(); return true;
     },
     spend(game,n){ read(); if(this.balance<n) return false; w.spent[game]=(w.spent[game]||0)+n; write(); return true; },
+    forget(game){ // 시즌 초기화: 이 게임에서 받은 것과 쓴 것을 비운다
+      read(); for(const k in w.done) if(k.startsWith(game+':')) delete w.done[k]; delete w.spent[game]; write();
+    },
     merge(o){
       if(!o||!o.done) return; read();
       w.done={...o.done,...w.done};

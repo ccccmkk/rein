@@ -591,7 +591,7 @@ button:focus-visible,summary:focus-visible,#lever:focus-visible{outline:2px soli
 .rank-title{letter-spacing:0;display:flex;align-items:center;justify-content:space-between}
 .rank-row,.rank-header{gap:6px}.rank-col{width:78px}.rank-nick{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank-header{letter-spacing:0}
-#nick-input,#pin-input{font-size:16px}
+#nick-input,#pin-input,#word-input{font-size:16px}
 #mult-close,#up-close,#nick-ok{min-height:44px}
 .pay{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:4px;padding:7px 8px;background:#1a1030;border-radius:0;margin-bottom:3px;font-size:.85em;align-items:center;text-align:right}
 .pay>:first-child{text-align:left}.pay b{color:var(--gold)}.pay small{color:var(--dim)}.pay.hd{background:none;color:var(--dim)}.pay .wide{grid-column:2/5}
@@ -803,7 +803,7 @@ button:focus-visible,summary:focus-visible,#lever:focus-visible{outline:2px soli
 @media (max-height:680px){#floor{grid-template-columns:52px minmax(0,1fr) 48px}#hero{width:52px;height:60px}#hero-img{height:50px}#hero-img .ico{width:52px;height:52px}#hero-gauge{height:5px;margin:3px 4px 0}#floor .fl{margin-bottom:2px}.fl2{margin-top:2px;font-size:13px}.dmg{left:20px}}
 
 /* SD 캐릭터 64x76 */
-.girl{display:inline-block;width:calc(64px*var(--z,1));height:calc(76px*var(--z,1));background:url(../img/heroes.png) calc(var(--g)*50%) 0/300% 100% no-repeat;image-rendering:pixelated;vertical-align:top}
+.girl{display:inline-block;width:calc(64px*var(--z,1));height:calc(76px*var(--z,1));background:url(../img/heroes.png) calc(var(--g)*50%) calc(var(--e,0)*50%)/300% 300% no-repeat;image-rendering:pixelated;vertical-align:top}
 #hero{height:90px}#hero-img{height:78px;overflow:hidden}#hero-img .girl{animation:breathe 1.1s steps(2) infinite alternate}
 @keyframes breathe{to{transform:translateY(-2px)}}
 .heroes{gap:8px}.heroes button{padding:8px 0;overflow:hidden}.heroes button .girl{--z:1.5}.heroes button[aria-pressed=true] .girl{animation:breathe .6s steps(2) infinite alternate}
@@ -812,3 +812,8 @@ button:focus-visible,summary:focus-visible,#lever:focus-visible{outline:2px soli
 .cut-art{width:192px;height:144px;overflow:hidden;flex:none}.cut-art .girl{--z:3}
 @media (max-width:379px){.heroes button .girl{--z:1.33}.cut-art{width:170px}.cut-art .girl{margin-left:-12px}}
 @media (max-height:680px){#hero{height:60px;width:52px}#hero-img{height:50px}#hero-img .girl{margin-left:-6px}}
+#skillfx{position:fixed;inset:0;width:100%;height:100%;z-index:1300;image-rendering:pixelated}
+
+.wipe{margin:34px 3px 24px;color:var(--dim);font-size:14px}.wipe summary{padding:12px 0;cursor:pointer;width:max-content}.wipe p{margin:4px 0 12px;line-height:1.5}
+.wipe button{border:0;background:none;color:#b9576a;font:inherit;text-decoration:underline;padding:12px 0;min-height:44px;cursor:pointer}
+#word-input{width:100%;box-sizing:border-box}#ask .danger:disabled{opacity:.35}
