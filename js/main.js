@@ -1,778 +1,760 @@
-const game=new SlotGame();
-game.load(); // localStorage fallback on start
-
+const DEMO=!!globalThis.REIN_DEMO;
+const $=id=>document.getElementById(id);
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const store={
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+};
+// 큰 수는 만/억/조로 줄여 쓴다
+function fmt(n){
+  n=Math.round(n);
+  if(n>=1e52) return n.toExponential(2).replace('e+','×10^');
+  for(const [u,name] of [[1e48,'극'],[1e44,'재'],[1e40,'정'],[1e36,'간'],[1e32,'구'],[1e28,'양'],[1e24,'자'],[1e20,'해'],[1e16,'경'],[1e12,'조'],[1e8,'억']]) if(n>=u) return (Math.floor(n/u*100)/100).toLocaleString()+name;
+  return n>=1e7?Math.floor(n/1e4).toLocaleString()+'만':n.toLocaleString();
+}
 
-// Server save (async, non-blocking)
+// 도트 아이콘. 이름 끝의 !는 가위표를 겹친 것
+function ico(name,cls=''){
+  const one=(n,c)=>{ const i=SPRITES.indexOf(n); return `<i class="ico ${c}" style="--c:${i%8};--r:${i>>3}"></i>`; };
+  return name.endsWith('!')?`<i class="ico2 ${cls}">${one(name.slice(0,-1),'')}${one('cross','')}</i>`:one(name,cls);
+}
+
+const game=new SlotGame();
+game.load();
+const fresh=!game.spinCount;
+let playerNick=DEMO?'체험판':store.get('rein_nick')||'';
+
+// ── 저장 ──────────────────────────────────────────────
+let saveTimer=0,saveFailed=false;
+function persist(now){
+  game.save();
+  if(DEMO||!playerNick) return;
+  if(now){ clearTimeout(saveTimer); saveTimer=0; return serverSave(); }
+  if(!saveTimer) saveTimer=setTimeout(()=>{ saveTimer=0; serverSave(); },4000);
+}
 async function serverSave(){
-  if(!playerNick) return;
-  const ok=await saveGameState(playerNick, game.getState());
-  if(ok===null) showToastMsg('⚠️ 서버 저장 실패 (로컬엔 저장됨)');
+  const ok=await saveGameState(playerNick,{...game.getState(),uni:UNI.state});
+  if(ok===null&&!saveFailed) toast('서버 저장 실패 (이 기기엔 저장됨)');
+  saveFailed=ok===null;
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&saveTimer) persist(true); });
+
+// ── 확인창 ────────────────────────────────────────────
+// 첫 번째 값이 확인. input이면 입력값을, 취소면 null을 돌려준다
+function ask({title,text,ok='확인',cancel='취소',danger,input}){
+  return new Promise(res=>{
+    const m=$('ask');
+    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2></h2><p></p>${input?'<input id="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="숫자 4자리">':''}<div class="btns"><button class="no"></button><button class="${danger?'danger':'go'}"></button></div></div>`;
+    m.querySelector('h2').textContent=title;
+    m.querySelector('p').textContent=text;
+    const [no,yes]=m.querySelectorAll('button');
+    no.textContent=cancel; yes.textContent=ok;
+    const done=v=>{ m.classList.add('hidden'); m.innerHTML=''; res(v); };
+    no.onclick=()=>done(input?null:false);
+    yes.onclick=()=>{
+      if(!input) return done(true);
+      const v=$('pin-input').value;
+      if(/^\d{4}$/.test(v)) done(v); else { $('pin-input').focus(); toast('숫자 4자리로 입력해줘'); }
+    };
+    m.classList.remove('hidden');
+    if(input) $('pin-input').focus();
+  });
 }
 
-// Nickname + server load
-let playerNick=localStorage.getItem('rein_nick')||'';
-
-async function onNickConfirmed(){
-  updateNickDisplay();
-  // Try server load
-  const serverState=await loadGameState(playerNick);
-  if(serverState && serverState.spinCount > game.spinCount){
-    game.applyState(serverState);
-    game.save();
-    buildGrid(); renderGrid(); buildPaytable();
-    buildConsumableBar(); updateBalance(); updateSpinCounter(); updateHistory();
-    showToastMsg('☁️ 서버에서 불러옴!');
+// ── 닉네임과 서버 기록 ────────────────────────────────
+async function pinHash(nick,pin){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rein|'+nick+'|'+pin));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function useServerState(s,later){
+  stopAuto();
+  game.applyState(s); UNI.merge(s.uni); game.save(); refreshAll();
+  toast('서버 기록을 불러왔어');
+  if(!later) afterBoot();
+}
+async function syncKnownNick(){
+  const s=await loadGameState(playerNick);
+  if(!s||game.spinning) return;
+  UNI.merge(s.uni);
+  const newer=(s.savedAt||game.savedAt)?(s.savedAt||0)>(game.savedAt||0):(s.spinCount||0)>game.spinCount;
+  if(newer) useServerState(s);
+}
+async function claimNick(nick){
+  const s=await loadGameState(nick);
+  if(s){
+    if(s.pin){
+      const pin=await ask({title:'이미 있는 닉네임',text:`"${nick}"은 PIN으로 잠겨 있어. 본인이면 PIN을 입력해줘.`,ok:'불러오기',cancel:'다른 닉네임',input:true});
+      if(pin===null) return false;
+      if(await pinHash(nick,pin)!==s.pin){ toast('PIN이 달라'); return false; }
+    }else if(!await ask({title:'이미 있는 닉네임',text:`"${nick}" 기록이 있어. 본인 기록이면 이어서 하고, 아니면 다른 닉네임을 써줘.`,ok:'이어서 하기',cancel:'다른 닉네임'})) return false;
   }
+  playerNick=nick; store.set('rein_nick',nick);
+  if(s) useServerState(s,true); else persist(true);
+  return true;
 }
-
 function initNickname(){
-  if(playerNick){
-    document.getElementById('nick-modal').classList.add('hidden');
-    onNickConfirmed();
-    return;
-  }
-  const modal=document.getElementById('nick-modal');
-  const input=document.getElementById('nick-input');
-  const okBtn=document.getElementById('nick-ok');
-  modal.classList.remove('hidden');
-  input.focus();
-  const confirm=()=>{
+  $('player-nick').textContent=playerNick;
+  if(DEMO) return afterBoot();
+  if(playerNick){ syncKnownNick(); return afterBoot(); }
+  const modal=$('nick-modal'),input=$('nick-input'),ok=$('nick-ok');
+  modal.classList.remove('hidden'); input.focus();
+  const go=async()=>{
     const v=input.value.trim();
-    if(!v) return;
-    playerNick=v;
-    localStorage.setItem('rein_nick',v);
+    if(!v||ok.disabled) return;
+    ok.disabled=true;
+    const done=await claimNick(v);
+    ok.disabled=false;
+    if(!done){ input.select(); return; }
     modal.classList.add('hidden');
-    onNickConfirmed();
+    $('player-nick').textContent=playerNick;
+    afterBoot();
   };
-  okBtn.addEventListener('click',confirm);
-  input.addEventListener('keydown',e=>{ if(e.key==='Enter') confirm(); });
+  ok.onclick=go;
+  input.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) go(); };
 }
 
-function updateNickDisplay(){
-  const el=document.getElementById('player-nick');
-  if(el) el.textContent=playerNick;
+// ── 릴 ────────────────────────────────────────────────
+const gridEl=$('grid');
+let cellEls=[],reelEls=[];
+function makeCell(id){
+  const el=document.createElement('div');
+  el.className='cell'+(SYM[id].special?' sp-'+SYM[id].special:'');
+  const t=game.symTier(id);
+  el.innerHTML=ico(t?id+'@'+t:id);
+  return el;
 }
-
-initNickname();
-
-const gridEl=document.getElementById('grid');
-let cellEls=[];
-
 function buildGrid(){
   const n=game.gridSize;
-  gridEl.innerHTML='';
-  gridEl.style.gridTemplateColumns=`repeat(${n},1fr)`;
-  cellEls=[];
-  for(let r=0;r<n;r++){
-    cellEls[r]=[];
-    for(let c=0;c<n;c++){
-      const el=document.createElement('div');
-      el.className='cell';
-      el.dataset.r=r;el.dataset.c=c;
-      gridEl.appendChild(el);
-      cellEls[r][c]=el;
-    }
+  gridEl.innerHTML=''; gridEl.classList.remove('dim'); reelEls=[]; cellEls=Array.from({length:n},()=>[]);
+  for(let c=0;c<n;c++){
+    const reel=document.createElement('div'),strip=document.createElement('div');
+    reel.className='reel'; strip.className='strip';
+    for(let r=0;r<n;r++){ const el=makeCell(game.grid[r][c]); cellEls[r][c]=el; strip.appendChild(el); }
+    reel.appendChild(strip); gridEl.appendChild(reel); reelEls.push(reel);
   }
-  const sel=document.getElementById('grid-size-sel');
-  sel.innerHTML='';
-  [3,4,5].forEach(sz=>{
-    const btn=document.createElement('button');
-    btn.className='gs-btn'+(game.gridSize===sz?' active':'')+(game.unlockedGridSizes.has(sz)?'':' locked');
-    btn.textContent=sz+'×'+sz;
-    btn.disabled=!game.unlockedGridSizes.has(sz);
-    btn.addEventListener('click',()=>{ if(game.setGridSize(sz)){ buildGrid();renderGrid(); } });
-    sel.appendChild(btn);
-  });
-}
-
-function getActiveEmojis(){ return [...game._pool].map(s=>s.e); }
-
-function applySymClass(el,id){
-  el.className='cell';
-  const sym=SYM[id];
-  if(sym?.special) el.classList.add('sp-'+sym.special);
-}
-
-function renderGrid(){
-  const n=game.gridSize;
-  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
-    cellEls[r][c].textContent=SYM[game.grid[r][c]].e;
-    applySymClass(cellEls[r][c],game.grid[r][c]);
+  sizeCells();
+  const sel=$('grid-size-sel'); sel.innerHTML='';
+  if(game.unlockedGridSizes.size>1){
+    const all=[...game.unlockedGridSizes].sort(),b=document.createElement('button');
+    b.className='gs-btn'; b.textContent=n+'×'+n; b.setAttribute('aria-label','그리드 크기 바꾸기');
+    b.onclick=()=>{ if(!game.spinning&&game.setGridSize(all[(all.indexOf(n)+1)%all.length])){ buildGrid(); game.save(); } };
+    sel.appendChild(b);
   }
 }
-buildGrid();
-renderGrid();
+function sizeCells(){
+  gridEl.style.setProperty('--sym','1px');
+  const w=reelEls[0]?.clientWidth;
+  if(!w) return;
+  // 도트 한 칸이 화면 픽셀의 정수배가 되게 맞춘다
+  const d=devicePixelRatio||1,k=Math.max(1,Math.floor((w-2)*d/32));
+  gridEl.style.setProperty('--sym',32*k/d+'px');
+}
+addEventListener('resize',sizeCells);
 
-// PAYTABLE
-function buildPaytable(){
-  const ptGrid=document.getElementById('pt-grid');
-  ptGrid.innerHTML='';
-  for(const s of game._pool){
-    const d=document.createElement('div');
-    d.className='pt-item'+(s.special==='mega'?' pt-mega':s.special?' pt-special':'');
-    if(s.special&&s.special!=='wild'&&s.special!=='mega'){
-      const desc=s.special==='bomb'?'+500~1500 scatter':s.special==='double'?'라인 ×2':'+500~3000 scatter';
-      d.innerHTML=`<span class="pt-emoji">${s.e}</span><div class="pt-info"><div class="pt-name">${s.name}</div><div class="pt-vals">${desc}</div></div>`;
-    } else if(s.special==='wild'){
-      d.innerHTML=`<span class="pt-emoji">${s.e}</span><div class="pt-info"><div class="pt-name">${s.name}</div><div class="pt-vals">아무 심볼 대체</div></div>`;
-    } else {
-      d.innerHTML=`<span class="pt-emoji">${s.e}</span><div class="pt-info"><div class="pt-name">${s.name}</div><div class="pt-vals">3연속=×3 / 4=×8 / 5=×30<br>val:${s.val+game.extraSymVal}</div></div>`;
-    }
-    ptGrid.appendChild(d);
+let fast=false,running=[];
+function hurry(){ fast=true; running.forEach(a=>a.updatePlaybackRate(7)); }
+
+// 한 열을 돌린다. 아래에 지금 칸, 위에 결과를 두고 위에서 아래로 흘려보낸다
+async function rollReel(c,ms,charge){
+  const n=game.gridSize,reel=reelEls[c],strip=reel.firstChild,pool=game._pool;
+  const step=cellEls[0][c].offsetHeight+5;
+  reel.style.height=n*step-5+'px';
+  const count=Math.round(ms/48);
+  const frag=document.createDocumentFragment();
+  const rnd=()=>makeCell(pool[Math.floor(Math.random()*pool.length)].id);
+  frag.appendChild(rnd()); // 멈출 때 살짝 넘치는 만큼을 채우는 칸
+  const next=[];
+  for(let r=0;r<n;r++){ const el=makeCell(game.grid[r][c]); next.push(el); frag.appendChild(el); }
+  for(let i=0;i<count;i++) frag.appendChild(rnd());
+  strip.prepend(frag);
+  reel.classList.add('moving');
+  const from=-(count+n+1)*step,to=-step;
+  const kf=FX.calm?[{opacity:.2,transform:`translateY(${to}px)`},{opacity:1,transform:`translateY(${to}px)`}]
+    :[{transform:`translateY(${from}px)`,easing:'cubic-bezier(.3,.05,.45,.98)'},{transform:`translateY(${to+step*.16}px)`,offset:.93,easing:'ease-out'},{transform:`translateY(${to}px)`}];
+  const a=strip.animate(kf,{duration:FX.calm?250+c*80:ms,fill:'forwards'});
+  if(fast) a.updatePlaybackRate(7);
+  running.push(a);
+  await a.finished.catch(()=>{});
+  running=running.filter(x=>x!==a);
+  a.cancel();
+  strip.replaceChildren(...next);
+  next.forEach((el,r)=>{ cellEls[r][c]=el; el.classList.add('landed'); });
+  reel.classList.remove('moving','charge'); reel.style.height='';
+  SND.stop(c); buzz(12);
+  const b=reel.getBoundingClientRect(); FX.dust(b.left+b.width/2,b.bottom-4,b.width);
+}
+
+// 마지막 열만 남았을 때 큰 당첨이 걸려 있는지 본다
+function nearWin(){
+  const n=game.gridSize,g=game.grid;
+  let mega=0; for(let r=0;r<n;r++) for(let c=0;c<n-1;c++) if(g[r][c]==='mega') mega++;
+  if(mega>=2) return true;
+  const same=(a,b)=>{ const t=a==='wild'?b:a; return (a===b||a==='wild'||b==='wild')&&(t==='wild'||(!SYM[t].special&&SYM[t].val>=40)); };
+  for(let r=0;r<n;r++) for(const d of [-1,0,1]){
+    const r2=r+d,r3=r+2*d;
+    if(r2<0||r2>=n||r3<0||r3>=n) continue;
+    if(same(g[r][n-3],g[r2][n-2])) return true;
   }
-}
-buildPaytable();
-
-// SHOP
-const shopEl=document.getElementById('shop-content');
-shopEl.addEventListener('click',e=>{
-  const btn=e.target.closest('button[data-perm],button[data-con],button[data-grid],button[data-bingo],button[data-sup]');
-  if(!btn||btn.disabled) return;
-  const persist=()=>{ game.save(); serverSave(); };
-  if(btn.dataset.sup){
-    const id=btn.dataset.sup;
-    const item=SUPPRESS_ITEMS.find(i=>i.id===id);
-    if(game.buySuppressItem(id)){ updateBalance();buildShop();showUnlockPopup({e:item.e,name:item.name},item.desc);persist(); }
-  } else if(btn.dataset.bingo){
-    const id=btn.dataset.bingo;
-    const item=BINGO_ITEMS.find(i=>i.id===id);
-    if(game.buyBingo(id)){ updateBalance();buildShop();showUnlockPopup(item,item.desc);persist(); }
-  } else if(btn.dataset.perm){
-    const id=btn.dataset.perm;
-    const item=PERMANENT_ITEMS.find(i=>i.id===id);
-    if(game.unlockSymbol(id)){ updateBalance();buildShop();buildPaytable();showUnlockPopup(SYM[item.sym],item.desc);persist(); }
-  } else if(btn.dataset.con){
-    const id=btn.dataset.con;
-    const qty=parseInt(btn.dataset.qty||'1');
-    const item=CONSUMABLE_ITEMS.find(i=>i.id===id);
-    if(game.buyConsumable(id,qty)){ updateBalance();buildShop();buildConsumableBar();showConBuyPopup(item,qty);persist(); }
-  } else if(btn.dataset.grid){
-    const id=btn.dataset.grid;
-    const item=GRID_ITEMS.find(i=>i.id===id);
-    if(game.buyGridItem(id)){
-      updateBalance();buildShop();buildGrid();renderGrid();
-      showUnlockPopup({e:item.e,name:item.name},item.desc);persist();
-    }
-  }
-});
-
-function buildShop(){
-  shopEl.innerHTML='';
-
-  const hg=document.createElement('div');
-  hg.className='shop-section-title';hg.textContent='🔲 그리드 확장';
-  shopEl.appendChild(hg);
-  for(const item of GRID_ITEMS){
-    const owned=game.unlockedGridSizes.has(item.size);
-    const canAfford=game.balance>=item.price;
-    const d=document.createElement('div');
-    d.className='shop-item'+(owned?' shop-owned':'');
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(owned?' owned':canAfford?'':' poor');
-    btn.dataset.grid=item.id;
-    btn.disabled=owned;
-    btn.textContent=owned?'보유중':'💰'+item.price;
-    d.innerHTML=`<span class="shop-emoji">${item.e}</span><div class="shop-info"><div class="shop-name">${item.name}</div><div class="shop-desc">${item.desc}</div></div>`;
-    d.appendChild(btn);shopEl.appendChild(d);
-  }
-
-  const h1=document.createElement('div');
-  h1.className='shop-section-title';h1.textContent='🔓 영구 아이템 (심볼 해금)';
-  shopEl.appendChild(h1);
-  for(const item of PERMANENT_ITEMS){
-    const sym=SYM[item.sym];
-    const owned=game.unlockedSymIds.has(item.sym);
-    const canAfford=game.balance>=item.price;
-    const d=document.createElement('div');
-    d.className='shop-item'+(owned?' shop-owned':'');
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(owned?' owned':canAfford?'':' poor');
-    btn.dataset.perm=item.id;
-    btn.disabled=owned;
-    btn.textContent=owned?'보유중':'💰'+item.price;
-    d.innerHTML=`<span class="shop-emoji">${sym.e}</span><div class="shop-info"><div class="shop-name">${sym.name}</div><div class="shop-desc">${item.desc}</div></div>`;
-    d.appendChild(btn);shopEl.appendChild(d);
-  }
-
-  const hb=document.createElement('div');
-  hb.className='shop-section-title';hb.textContent='🎯 콤보 보너스';
-  shopEl.appendChild(hb);
-  for(const item of BINGO_ITEMS){
-    const owned=game.bingoPurchased;
-    const canAfford=game.balance>=item.price;
-    const d=document.createElement('div');
-    d.className='shop-item'+(owned?' shop-owned':'');
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(owned?' owned':canAfford?'':' poor');
-    btn.dataset.bingo=item.id;
-    btn.disabled=owned;
-    btn.textContent=owned?'보유중':'💰'+item.price;
-    d.innerHTML=`<span class="shop-emoji">${item.e}</span><div class="shop-info"><div class="shop-name">${item.name}</div><div class="shop-desc">같은 심볼 여러 라인 동시 당첨 시<br><span style="color:#f0c020">페어(×4) 트리플(×10) 쿼드(×25) 퀸테트(×50)</span><br>전체 라인 당첨 = FULL BINGO 🎆</div></div>`;
-    d.appendChild(btn);shopEl.appendChild(d);
-  }
-
-  const hSup=document.createElement('div');
-  hSup.className='shop-section-title';hSup.textContent='📉 심볼 억제 (영구)';
-  shopEl.appendChild(hSup);
-  for(const item of SUPPRESS_ITEMS){
-    const stack=game.suppressLevels?.[item.id]||0;
-    const maxed=stack>=item.maxStack;
-    const canAfford=game.balance>=item.price;
-    const d=document.createElement('div');
-    d.className='shop-item'+(maxed?' shop-owned':'');
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(maxed?' owned':canAfford?'':' poor');
-    btn.dataset.sup=item.id;btn.disabled=maxed;
-    btn.textContent=maxed?'MAX':'💰'+item.price;
-    const bars=Array.from({length:item.maxStack},(_,i)=>`<span class="lvbar${i<stack?' filled':''}"></span>`).join('');
-    d.innerHTML=`<span class="shop-emoji">${item.e}</span><div class="shop-info"><div class="shop-name">${item.name} <span style="color:var(--dim)">${stack}/${item.maxStack}</span></div><div class="shop-desc">${item.desc}</div><div class="lvbars" style="margin-top:4px">${bars}</div></div>`;
-    d.appendChild(btn);shopEl.appendChild(d);
-  }
-
-  const h3=document.createElement('div');
-  h3.className='shop-section-title';h3.textContent='⚗️ 소모 아이템';
-  shopEl.appendChild(h3);
-  for(const item of CONSUMABLE_ITEMS){
-    const count=game.ownedConsumables[item.id]||0;
-    const canAfford=game.balance>=item.price;
-    const canAfford10=game.balance>=item.price*10;
-    const d=document.createElement('div');
-    d.className='shop-item';
-    const btnWrap=document.createElement('div');btnWrap.style.cssText='display:flex;gap:4px;flex-shrink:0';
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(canAfford?'':' poor');
-    btn.dataset.con=item.id;btn.dataset.qty='1';
-    btn.textContent='💰'+item.price;
-    const btn10=document.createElement('button');
-    btn10.className='shop-btn'+(canAfford10?'':' poor');
-    btn10.dataset.con=item.id;btn10.dataset.qty='10';
-    btn10.textContent='×10';
-    btnWrap.appendChild(btn);btnWrap.appendChild(btn10);
-    d.innerHTML=`<span class="shop-emoji">${item.e}</span><div class="shop-info"><div class="shop-name">${item.name}${count>0?` <span class="own-count">×${count}</span>`:''}</div><div class="shop-desc">${item.desc}</div></div>`;
-    d.appendChild(btnWrap);shopEl.appendChild(d);
-  }
-}
-
-// Consumable bar — toggle pending
-function buildConsumableBar(){
-  const bar=document.getElementById('con-bar');
-  bar.innerHTML='';
-  for(const [id,count] of Object.entries(game.ownedConsumables)){
-    if(!count) continue;
-    const item=CONSUMABLE_ITEMS.find(i=>i.id===id);
-    if(!item) continue;
-    const btn=document.createElement('button');
-    const isPending=game.pendingConsumable===id;
-    btn.className='con-use-btn'+(isPending?' con-pending':'');
-    btn.title=isPending?item.name+' 취소 (대기중)':item.name+' 활성화';
-    btn.innerHTML=`${item.e}<span class="con-count">×${count}</span>${isPending?'<span class="con-active-dot"></span>':''}`;
-    btn.addEventListener('click',()=>{
-      const r=game.setPendingConsumable(id);
-      buildConsumableBar();
-      if(r==='set') showEffectToast(item);
-    });
-    bar.appendChild(btn);
-  }
-}
-
-// Popups
-function showUnlockPopup(sym,desc){
-  const popup=document.getElementById('unlock-popup');
-  document.getElementById('up-emoji').textContent=sym.e;
-  document.getElementById('up-name').textContent=sym.name+' 해금!';
-  document.getElementById('up-desc').textContent=desc;
-  popup.classList.remove('hidden');
-  popup.classList.add('popin');
-  setTimeout(()=>popup.classList.remove('popin'),500);
-}
-function showUpgradePopup(upg,newLevel){
-  const popup=document.getElementById('unlock-popup');
-  document.getElementById('up-emoji').textContent=upg.e;
-  document.getElementById('up-name').textContent=upg.name+' Lv.'+newLevel+'!';
-  document.getElementById('up-desc').textContent=upg.desc+(newLevel>=upg.maxLevel?' (MAX 달성!)':'');
-  popup.classList.remove('hidden');
-  popup.classList.add('popin');
-  setTimeout(()=>popup.classList.remove('popin'),500);
-}
-function showConBuyPopup(item,qty=1){
-  const popup=document.getElementById('unlock-popup');
-  document.getElementById('up-emoji').textContent=item.e;
-  document.getElementById('up-name').textContent=item.name+(qty>1?` ×${qty}`:'')+' 구매!';
-  document.getElementById('up-desc').textContent=item.desc;
-  popup.classList.remove('hidden');
-  popup.classList.add('popin');
-  setTimeout(()=>popup.classList.remove('popin'),500);
-}
-document.getElementById('up-close').addEventListener('click',()=>{
-  document.getElementById('unlock-popup').classList.add('hidden');
-});
-
-function showEffectToast(item){
-  const t=document.getElementById('effect-toast');
-  t.textContent=item.e+' '+item.name+' 활성화!';
-  t.classList.remove('hidden');t.classList.add('toast-in');
-  clearTimeout(t._timer);
-  t._timer=setTimeout(()=>{t.classList.add('hidden');t.classList.remove('toast-in');},2200);
-}
-
-// Multiplier modal with probabilities
-document.getElementById('mult-btn').addEventListener('click',()=>{ buildMultModal();document.getElementById('mult-modal').classList.remove('hidden'); });
-document.getElementById('mult-close').addEventListener('click',()=>document.getElementById('mult-modal').classList.add('hidden'));
-document.getElementById('mult-modal').addEventListener('click',e=>{ if(e.target===document.getElementById('mult-modal')) document.getElementById('mult-modal').classList.add('hidden'); });
-
-function buildMultModal(){
-  const multBonus=1+(game.upgradeLevels['up_match_mult']||0)*0.20;
-  const valBonus=1+(game.upgradeLevels['up_sym_val']||0)*0.15;
-  const probs=game.getSymbolProbabilities();
-
-  const matchEl=document.getElementById('mult-match-table');
-  const rows=[{label:'3개 연속',base:3},{label:'4개 연속',base:8},{label:'5개 연속',base:30}];
-  matchEl.innerHTML=rows.map(r=>{
-    const actual=Math.round(r.base*multBonus*10)/10;
-    return `<div class="mult-row">
-      <span class="mult-label">${r.label}</span>
-      <span class="mult-val">×${actual}${multBonus>1?` <span class="mult-boosted">(기본 ×${r.base})</span>`:''}</span>
-    </div>`;
-  }).join('');
-
-  const symEl=document.getElementById('mult-sym-table');
-  symEl.innerHTML=game._pool.map(s=>{
-    const prob=probs[s.id]||0;
-    const pct=(prob*100).toFixed(1)+'%';
-    const row3prob=Math.pow(prob,3)*100;
-    const probStr=`<span class="mult-prob">${pct} / 3줄:${row3prob.toFixed(2)}%</span>`;
-    if(s.special==='wild'||s.special==='mega'){
-      const label=s.special==='wild'?'대체 심볼':`잭팟 val:3000`;
-      return `<div class="mult-row"><span class="mult-label">${s.e} ${s.name} ${probStr}</span><span class="mult-val">${label}</span></div>`;
-    }
-    if(s.special) return `<div class="mult-row"><span class="mult-label">${s.e} ${s.name} ${probStr}</span><span class="mult-val">스캐터</span></div>`;
-    const effectiveVal=Math.round((s.val+game.extraSymVal)*valBonus*10)/10;
-    const base=s.val+game.extraSymVal;
-    return `<div class="mult-row">
-      <span class="mult-label">${s.e} ${s.name} ${probStr}</span>
-      <span class="mult-val">${effectiveVal}${valBonus>1||game.extraSymVal>0?` <span class="mult-boosted">(기본 ${base})</span>`:''}</span>
-    </div>`;
-  }).join('');
-}
-
-// Tabs
-document.getElementById('tab-slot').addEventListener('click',()=>switchTab('slot'));
-document.getElementById('tab-shop').addEventListener('click',()=>switchTab('shop'));
-document.getElementById('tab-upg').addEventListener('click',()=>switchTab('upg'));
-document.getElementById('tab-rank').addEventListener('click',()=>switchTab('rank'));
-
-function switchTab(tab){
-  ['slot','shop','upg','rank'].forEach(t=>{
-    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
-    document.getElementById(t+'-view').classList.toggle('hidden',t!==tab);
-  });
-  if(tab==='slot') buildConsumableBar();
-  if(tab==='shop') buildShop();
-  if(tab==='upg') buildUpgradeTab();
-  if(tab==='rank') buildRank();
-}
-
-async function buildRank(){
-  const el=document.getElementById('rank-content');
-  el.innerHTML='<div class="rank-loading">로딩 중...</div>';
-  const rows=await getLeaderboard();
-  if(!rows||!rows.length){ el.innerHTML='<div class="rank-loading">데이터 없음</div>'; return; }
-  let html='<div class="rank-title">🏆 LEADERBOARD — 최대 코인 기준 <button class="rank-refresh-btn" onclick="buildRank()">🔄</button></div>';
-  html+='<div class="rank-header"><span class="rank-pos">#</span><span class="rank-nick">닉네임</span><span class="rank-col">최대코인</span><span class="rank-col">현재</span><span class="rank-col">횟수</span></div>';
-  rows.forEach((row,i)=>{
-    const isMe=row.nickname===playerNick;
-    const medals=['🥇','🥈','🥉'];
-    const pos=medals[i]||(i+1)+'';
-    html+=`<div class="rank-row${isMe?' rank-me':''}">
-      <span class="rank-pos">${pos}</span>
-      <span class="rank-nick">${row.nickname}</span>
-      <span class="rank-col rank-max">${(row.max_coins||0).toLocaleString()}</span>
-      <span class="rank-col rank-bal">${(row.balance||0).toLocaleString()}</span>
-      <span class="rank-col rank-spins">${(row.spin_count||0).toLocaleString()}</span>
-    </div>`;
-  });
-  el.innerHTML=html;
-}
-
-function buildUpgradeTab(){
-  const el=document.getElementById('upg-content');
-  el.innerHTML='';
-
-  // Active perks
-  if(game.activePerks.length>0){
-    const h=document.createElement('div');
-    h.className='shop-section-title';h.textContent='🎯 특수 능력 (로그라이크)';
-    el.appendChild(h);
-    const wrap=document.createElement('div');wrap.className='perks-wrap';
-    game.activePerks.forEach(pid=>{
-      const perk=MILESTONE_PERKS.find(p=>p.id===pid);
-      if(!perk) return;
-      const d=document.createElement('div');d.className='perk-chip';
-      d.innerHTML=`<span class="perk-chip-e">${perk.e}</span><span class="perk-chip-name">${perk.name}</span>`;
-      d.title=perk.desc;wrap.appendChild(d);
-    });
-    el.appendChild(wrap);
-    const sp=document.createElement('div');sp.style.height='8px';el.appendChild(sp);
-  }
-
-  // Upgrades
-  const hUpg=document.createElement('div');hUpg.className='shop-section-title';hUpg.textContent='⬆️ 업그레이드';el.appendChild(hUpg);
-  for(const upg of UPGRADES){
-    const lv=game.upgradeLevels[upg.id]||0;
-    const maxed=lv>=upg.maxLevel;
-    const price=upgradePrice(upg,lv);
-    const canAfford=game.balance>=price;
-    const multBonus=1+(game.upgradeLevels['up_match_mult']||0)*0.20;
-    const valBonus=1+(game.upgradeLevels['up_sym_val']||0)*0.15;
-    const scatterBonus=1+(game.upgradeLevels['up_scatter_bonus']||0)*0.25;
-    const megaBns=1+(game.upgradeLevels['up_mega_jackpot']||0)*0.30;
-    const wildPow=game.upgradeLevels['up_wild_power']||0;
-    const suppressLevel=game.upgradeLevels['up_sym_suppress']||0;
-    const suppressPct=Math.round(Math.min(95,suppressLevel*12));
-    const statMap={
-      up_match_mult:`배율 ×${multBonus.toFixed(2)}`,
-      up_sym_val:`심볼가치 ×${valBonus.toFixed(2)}`,
-      up_scatter_bonus:`스캐터 ×${scatterBonus.toFixed(2)}`,
-      up_mega_jackpot:`MEGA ×${megaBns.toFixed(2)}`,
-      up_wild_power:`WILD +${wildPow}카운트`,
-      up_sym_suppress:`하위심볼 -${suppressPct}%`,
-    };
-    const bars=Array.from({length:upg.maxLevel},(_,i)=>`<span class="lvbar${i<lv?' filled':''}"></span>`).join('');
-    const d=document.createElement('div');d.className='upg-card'+(maxed?' maxed':'');
-    const btn=document.createElement('button');
-    btn.className='shop-btn'+(maxed?' owned':canAfford?'':' poor');
-    btn.dataset.upg=upg.id;btn.disabled=maxed;
-    btn.textContent=maxed?'MAX':'💰'+price;
-    d.innerHTML=`<div class="upg-head"><span class="upg-icon">${upg.e}</span><div class="upg-meta"><div class="upg-name">${upg.name}</div><div class="upg-stat">${statMap[upg.id]}</div><div class="lvbars">${bars}</div></div></div><div class="upg-desc">${upg.desc}</div>`;
-    d.appendChild(btn);el.appendChild(d);
-  }
-  el.querySelectorAll('[data-upg]').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const id=btn.dataset.upg;
-      const upg=UPGRADES.find(u=>u.id===id);
-      if(game.buyUpgrade(id)){ updateBalance();buildUpgradeTab();showUpgradePopup(upg,game.upgradeLevels[id]);game.save();serverSave(); }
-    });
-  });
-
-  // Settings / Save / Reset
-  const hSet=document.createElement('div');hSet.className='shop-section-title';hSet.textContent='⚙️ 설정';el.appendChild(hSet);
-  const settingsWrap=document.createElement('div');settingsWrap.className='settings-wrap';
-
-  const saveBtn=document.createElement('button');
-  saveBtn.className='settings-btn';saveBtn.textContent='💾 저장';
-  saveBtn.addEventListener('click',()=>{ game.save(); showToastMsg('저장 완료!'); });
-
-  const cacheBtn=document.createElement('button');
-  cacheBtn.className='settings-btn';cacheBtn.textContent='🗂️ 캐시 초기화';
-  cacheBtn.addEventListener('click',async()=>{
-    const keys=await caches.keys();
-    await Promise.all(keys.map(k=>caches.delete(k)));
-    showToastMsg('캐시 삭제 완료! 새로고침합니다...');
-    setTimeout(()=>location.reload(),1200);
-  });
-
-  const resetBtn=document.createElement('button');
-  resetBtn.className='settings-btn settings-btn-danger';resetBtn.textContent='🗑️ 완전 초기화';
-  resetBtn.addEventListener('click',()=>{
-    if(confirm('모든 진행상황을 초기화할까요? 되돌릴 수 없습니다.')){ localStorage.removeItem('rein_save');location.reload(); }
-  });
-
-  settingsWrap.appendChild(saveBtn);settingsWrap.appendChild(cacheBtn);settingsWrap.appendChild(resetBtn);el.appendChild(settingsWrap);
-}
-
-function showToastMsg(msg){
-  const t=document.getElementById('effect-toast');
-  t.textContent=msg;t.classList.remove('hidden');t.classList.add('toast-in');
-  clearTimeout(t._timer);
-  t._timer=setTimeout(()=>{t.classList.add('hidden');t.classList.remove('toast-in');},2000);
-}
-
-// LEVER
-const lever=document.getElementById('lever');
-lever.addEventListener('click',()=>{ if(!game.spinning) pullLever(); });
-lever.addEventListener('touchend',e=>{ e.preventDefault();if(!game.spinning) pullLever(); });
-
-function pullLever(){
-  lever.classList.add('pulled');
-  setTimeout(()=>lever.classList.remove('pulled'),400);
-  setTimeout(doSpin,150);
+  return false;
 }
 
 async function doSpin(){
-  if(!game.canSpin()){
-    lever.classList.add('lever-deny');
-    setTimeout(()=>lever.classList.remove('lever-deny'),500);
-    return;
-  }
-  game.spinning=true;
-  const n=game.gridSize;
-  cellEls.flat().forEach(c=>c.className='cell');
-  document.getElementById('win-banner').classList.add('hidden');
-  document.getElementById('win-lines').innerHTML='';
+  if(game.spinning){ hurry(); return; }
+  game.fitBet(); updateBet();
+  if(!game.canSpin()){ SND.deny(); if(game.broke) endRun(); return; }
+  game.spinning=true; fast=false;
+  $('spin-btn').classList.add('busy'); $('spin-btn').textContent='STOP';
+  gridEl.classList.remove('dim');
+  cellEls.flat().forEach(c=>c.classList.remove('win','win-flash','landed'));
+  $('win-lines').innerHTML='';
+  setResult('','');
+  if(game.activatePendingConsumable()) buildConsumableBar();
+  const {wasFree}=game.spin();
+  if(wasFree) setResult('무료 스핀','');
+  updateBalance(); updateFloor(); updateBet();
 
-  const usedItem=game.activatePendingConsumable();
-  if(usedItem) buildConsumableBar();
+  const n=game.gridSize,near=nearWin();
+  const ticker=setInterval(()=>SND.tick(),85);
+  const rolls=[];
+  for(let c=0;c<n-1;c++) rolls.push(rollReel(c,620+c*170));
+  const lastMs=620+(n-1)*170;
+  if(near&&!fast&&!FX.calm){
+    const last=rollReel(n-1,lastMs+950);
+    await Promise.all(rolls);
+    if(!fast){ reelEls[n-1].classList.add('charge'); SND.charge(.95); buzz([20,60,20,50,25,40,30]); }
+    await last;
+  }else{ rolls.push(rollReel(n-1,lastMs)); await Promise.all(rolls); }
+  clearInterval(ticker);
 
-  const {grid,wasFree}=game.spin();
-  updateBalance();
-  updateSpinCounter();
-
-  const emojis=getActiveEmojis();
-  const ivs=cellEls.map(row=>row.map(el=>{
-    el.classList.add('spinning');
-    return setInterval(()=>{ el.textContent=emojis[Math.floor(Math.random()*emojis.length)]; },55);
-  }));
-
-  for(let c=0;c<n;c++){
-    await delay(c===0?900:200);
-    for(let r=0;r<n;r++){
-      clearInterval(ivs[r][c]);
-      const el=cellEls[r][c];
-      el.classList.remove('spinning');
-      el.textContent=SYM[grid[r][c]].e;
-      applySymClass(el,grid[r][c]);
-      el.classList.add('landed');
-      setTimeout(()=>el.classList.remove('landed'),350);
-    }
-  }
-
-  await delay(450);
+  const allIn=game.bet>0&&game.balance===0;
   const result=game.resolve();
-  game.save();     // localStorage (fast)
-  serverSave();    // Supabase (async)
-
-  await revealWinsSequentially(result);
-
-  updateBalance();
-  updateHistory();
-  buildConsumableBar();
+  persist();
+  await reveal(result);
+  const x=result.total/result.bet;
+  if(x>=10) quest('big'); if(x>=500) quest('x500'); if(tierOf(result)===3) quest('jackpot');
+  if(allIn&&result.total>result.bet) quest('allin');
+  if(Object.values(result.wins.reduce((a,w)=>(a[w.sym]=(a[w.sym]||0)+1,a),{})).some(n=>n>=5)) quest('quint');
+  if(result.wins.length&&result.wins.length>=result.lineCount) quest('bingo');
+  if(game.floorState==='clear'&&game.spinsLeft===0) quest('last');
+  checkQuests(); updateFloor(); updateBalance(); updateHistory(); buildConsumableBar(); updateBet();
   game.spinning=false;
-
-  if(game.pendingMilestone) showMilestoneModal(game.pendingMilestone);
+  $('spin-btn').classList.remove('busy'); updateSpinBtn();
+  afterSpin();
 }
 
-function buildRevealList(result){
-  const list=[];
-  const symWins=[...result.wins].map(w=>{
-    const payout=Math.round((SYM[w.sym].val+game.extraSymVal)*(1+(game.upgradeLevels['up_sym_val']||0)*0.15)*w.mult*result.multiplier);
-    return{type:'sym',w,payout,cells:[...w.cells]};
-  }).sort((a,b)=>a.payout-b.payout);
-  list.push(...symWins);
-  for(const s of result.scatters) list.push({type:'scatter',s});
-  if(result.doubleActive) list.push({type:'double'});
-  if(result.multiplier>1) list.push({type:'multiplier'});
-  const mega=result.scatters.filter(s=>s.sym.special==='mega').length;
-  if(mega>=2) list.push({type:'mega',mega});
+// 스핀이 끝난 뒤: 층을 깼는지, 실패했는지, 계속인지
+function afterSpin(){
+  const st=game.floorState;
+  if(st==='clear') return clearFloor();
+  if(st==='fail'||game.broke) return offerRevive();
+  if(autoOn) autoTimer=setTimeout(doSpin,320);
+}
+// ── 도전과제: 깨면 KCM UNIVERSE 공용 유니코인을 받는다 ──
+const questQueue=[]; let questOn=false;
+function quest(id){
+  const q=QUESTS.find(q=>q[0]===id);
+  if(q&&UNI.earn('rein',id,q[2],q[3])){ questQueue.push(q); showQuests(); }
+}
+function checkQuests(){
+  for(const q of QUESTS) if(q[4]&&!UNI.has('rein',q[0])&&q[4](game)>=q[5]) quest(q[0]);
+  // 50층부터는 10층마다 계속 나온다
+  for(let f=60;f<=game.bestFloor;f+=10) if(UNI.earn('rein','floor'+f,f+'층 도달',200)){ questQueue.push(['floor'+f,'trophy',f+'층 도달',200]); showQuests(); }
+}
+async function showQuests(){
+  if(questOn) return; questOn=true;
+  while(questQueue.length){
+    const q=questQueue.shift(),el=document.createElement('div'); el.className='quest-pop';
+    el.innerHTML=`${ico(q[1])}<div><small>도전과제 달성</small><b>${q[2]}</b></div><span>${ico('uni')}+${q[3]}</span>`;
+    document.body.appendChild(el); SND.buy(); buzz(30); await delay(1900); el.remove();
+  }
+  questOn=false;
+}
+function buildQuests(){
+  const el=$('quest-content');
+  const list=QUESTS.map(q=>({q,done:UNI.has('rein',q[0]),v:q[4]?Math.min(1,Math.max(0,q[4](game))/q[5]):0}));
+  for(let f=60,n=Math.floor(game.bestFloor/10)*10+10;f<=n;f+=10) list.push({q:['floor'+f,'trophy',f+'층 도달',200,g=>g.bestFloor,f],done:UNI.has('rein','floor'+f),v:game.bestFloor/f});
+  list.sort((a,b)=>a.done-b.done||b.v-a.v);
+  el.innerHTML=`<div class="uni-box">${ico('uni')}<div><small>유니코인</small><b>${UNI.balance.toLocaleString()}</b></div><p>KCM UNIVERSE 게임들이 같이 쓰는 코인이야. 여기선 층에 실패했을 때 스핀을 더 사거나 별조각으로 바꿀 수 있어.</p></div>
+    <div class="sect">${list.filter(x=>x.done).length} / ${list.length} 달성</div>`+
+    list.map(({q,done,v})=>`<div class="shop-item${done?' q-done':''}"><span class="shop-emoji">${ico(q[1])}</span><div class="shop-info"><div class="shop-name">${q[2]}</div>${done?'<div class="shop-desc">달성!</div>':q[4]?`<div class="q-bar"><i style="width:${Math.floor(v*100)}%"></i></div>`:''}</div><b class="q-coin">${ico('uni')}${q[3]}</b></div>`).join('');
+}
+
+async function clearFloor(){
+  const done=game.floor,z=game.zone;
+  const foe=game.monster[1];
+  $('mon').classList.add('die'); SND.stop(0); FX.burst(...FX.center($('mon')),26,'#ffd23c',340); await delay(420);
+  const {got,boss}=game.nextFloor();
+  persist();
+  const el=document.createElement('div'); el.id='floor-up'; if(boss) el.className='boss';
+  el.innerHTML=`<b>${done}층 돌파!</b><i>${foe} 처치</i><span>${ico('coin')}+${fmt(got)}${boss?` ${ico('shard')}+3`:''}</span>${game.zone!==z?`<em>${game.zone[0]} 도착</em>`:''}`;
+  document.body.appendChild(el);
+  SND.big(); buzz([40,30,80]); FX.fountain(boss?46:20); FX.ring(innerWidth/2,innerHeight*.42,260);
+  if(boss) FX.quake();
+  await Promise.race([delay(boss?1500:1050),new Promise(r=>el.onclick=r)]);
+  el.remove(); refreshAll();
+  showMilestoneModal('floor');
+}
+
+// ── 당첨 연출 ─────────────────────────────────────────
+function setResult(a,d,cls=''){ const el=$('rs-amount'); el.innerHTML=a; el.className=cls; $('rs-detail').innerHTML=d; }
+const wait=ms=>delay(fast?Math.min(ms,60):ms);
+
+// 보여주는 금액을 다 더하면 실제 당첨금이 되도록 순서대로 쌓는다
+function buildRevealList(res){
+  const list=[...res.wins].sort((a,b)=>a.pay-b.pay).map(w=>({add:w.pay,cells:w.cells,line:true,sym:w.sym,cls:'wl-line',text:`${ico(w.sym)}×${w.count}`}));
+  let sym=res.wins.reduce((a,w)=>a+w.pay,0);
+  if(res.doubleActive&&sym){ list.push({add:sym,cls:'wl-double',text:ico('double')+'줄 당첨 2배'}); sym*=2; }
+  if(res.multiplier>1&&sym){ list.push({add:sym*(res.multiplier-1),cls:'wl-double',text:ico('x2')+`줄 당첨 ${res.multiplier}배`}); }
+  if(res.streakBonus) list.push({add:res.streakBonus,cls:'wl-perk',text:ico('flame')+'연승 보너스'});
+  for(const s of res.scatters) if(s.pay) list.push({add:s.pay,cells:[[s.r,s.c]],cls:'wl-scatter',text:ico(s.sym.id)+s.sym.name,boom:s.sym.special==='bomb'});
+  if(res.megaPay){
+    const cells=[]; game.grid.forEach((row,r)=>row.forEach((id,c)=>{ if(id==='mega') cells.push([r,c]); }));
+    list.push({add:res.megaPay,cells,cls:'wl-mega',text:ico('mega')+`MEGA ×${res.megaCount}`,boom:true});
+  }
+  if(res.fruitBonus) list.push({add:res.fruitBonus,cls:'wl-perk',text:ico('fruits')+'과일 콤보'});
+  if(res.chargeBonus) list.push({add:res.chargeBonus,cls:'wl-perk',text:ico('battery')+'패배 충전'});
+  for(const g of res.bingoGroups) list.push({add:g.bonus,cls:'wl-bingo',text:ico(g.sym)+g.name});
+  if(res.fullBingo) list.push({add:res.bet*100,cls:'wl-bingo',text:ico('target')+'FULL BINGO',boom:true});
+  for(const b of res.boosts) list.push({add:b.add,cls:b.add<0?'wl-tax':'wl-double',text:ico(b.e)+b.name,boom:b.name==='치명타!'});
   return list;
 }
 
-async function revealWinsSequentially(result){
-  const wlEl=document.getElementById('win-lines');
-  wlEl.innerHTML='';
-
-  if(result.total===0&&!result.shielded) return;
-
-  const list=buildRevealList(result);
-  let runningTotal=0;
-
-  for(const item of list){
-    await delay(700);
-    if(item.type==='sym'){
-      item.cells.forEach(([r,c])=>{
-        cellEls[r][c].classList.add('win','win-flash');
-        setTimeout(()=>cellEls[r][c].classList.remove('win-flash'),600);
-      });
-      runningTotal+=item.payout;
-      const tag=document.createElement('span');
-      tag.className='wl-item wl-line wl-reveal';
-      tag.textContent=`${SYM[item.w.sym].e} ${item.w.name||''} ${item.w.count}개×${item.w.mult} +${item.payout}`;
-      wlEl.appendChild(tag);
-      updateBannerRunning(runningTotal);
-    } else if(item.type==='scatter'){
-      const s=item.s;
-      cellEls[s.r][s.c].classList.add('win','win-flash');
-      setTimeout(()=>cellEls[s.r][s.c].classList.remove('win-flash'),400);
-      const tag=document.createElement('span');tag.className='wl-item wl-scatter wl-reveal';
-      tag.textContent=`${s.sym.e} ${s.sym.name} 스캐터`;
-      wlEl.appendChild(tag);
-    } else if(item.type==='double'){
-      const tag=document.createElement('span');tag.className='wl-item wl-double wl-reveal';
-      tag.textContent='⚡ 전체 ×2!';wlEl.appendChild(tag);
-    } else if(item.type==='multiplier'){
-      const tag=document.createElement('span');tag.className='wl-item wl-double wl-reveal';
-      tag.textContent=`✖️ 당첨금 ×${result.multiplier}`;wlEl.appendChild(tag);
-    } else if(item.type==='mega'){
-      const tag=document.createElement('span');tag.className='wl-item wl-mega wl-reveal';
-      tag.textContent=`🌟 MEGA JACKPOT ×${item.mega}`;wlEl.appendChild(tag);
-    }
-    wlEl.scrollLeft=wlEl.scrollWidth;
-  }
-
-  // Perk bonuses
-  for(const [key,label] of [['chargeBonus','⚡ 패배 충전'],['streakBonus','🔥 연승 보너스'],['fruitBonus','🍓 과일 콤보']]){
-    if(result[key]>0){
-      await delay(700);
-      const tag=document.createElement('span');tag.className='wl-item wl-perk wl-reveal';
-      tag.textContent=`${label} +${result[key]}`;
-      wlEl.appendChild(tag);wlEl.scrollLeft=wlEl.scrollWidth;
-    }
-  }
-
-  // Combo (bingo) reveals — per symbol group
-  for(const grp of (result.bingoGroups||[])){
-    await delay(700);
-    const tag=document.createElement('span');tag.className='wl-item wl-bingo wl-reveal';
-    tag.textContent=`🎯 ${SYM[grp.sym].e} ${SYM[grp.sym].name} ${grp.name}! +${grp.bonus}`;
-    wlEl.appendChild(tag);wlEl.scrollLeft=wlEl.scrollWidth;
-  }
-  if(result.fullBingo){
-    await delay(700);
-    const tag=document.createElement('span');tag.className='wl-item wl-bingo wl-reveal';
-    tag.textContent='🎆 FULL BINGO!!! 전체 라인 달성!';
-    wlEl.appendChild(tag);wlEl.scrollLeft=wlEl.scrollWidth;
-    showFireworks();
-  }
-
-  if(result.total>0) await showBannerFinal(result);
-  if(result.shielded&&result.total===0) showBannerShield();
-}
-
-function updateBannerRunning(running){
-  const banner=document.getElementById('win-banner');
-  document.getElementById('wb-amount').textContent='+'+running+' coins';
-  document.getElementById('wb-detail').textContent='집계 중...';
-  banner.classList.remove('hidden');
-}
-
-async function showBannerFinal(result){
-  await delay(200);
-  const banner=document.getElementById('win-banner');
-  const amtEl=document.getElementById('wb-amount');
-  amtEl.classList.add('count-up');
-  setTimeout(()=>amtEl.classList.remove('count-up'),600);
-  document.getElementById('wb-amount').textContent='+'+result.total+' coins';
-  const parts=[];
-  if(result.symWin) parts.push('심볼:+'+result.symWin+(result.multiplier>1?` (×${result.multiplier})`:''));
-  if(result.scatterWin) parts.push('스캐터:+'+result.scatterWin);
-  if(result.chargeBonus) parts.push('충전:+'+result.chargeBonus);
-  if(result.streakBonus) parts.push('연승:+'+result.streakBonus);
-  if(result.fruitBonus) parts.push('콤보:+'+result.fruitBonus);
-  if(result.bingoBonus) parts.push('빙고:+'+result.bingoBonus);
-  document.getElementById('wb-detail').textContent=parts.join(' / ');
-  banner.classList.remove('hidden');
-}
-
-function showBannerShield(){
-  const banner=document.getElementById('win-banner');
-  document.getElementById('wb-amount').textContent='🛡️ 보호 발동';
-  document.getElementById('wb-detail').textContent='패배시 코인 반환';
-  banner.classList.remove('hidden');
-}
-
-// Milestone perk modal
-function showMilestoneModal(spinCount){
-  const modal=document.getElementById('milestone-modal');
-  const choices=game.getMilestoneChoices();
-  if(!choices.length){ game.pendingMilestone=null;return; }
-  document.getElementById('ms-title').textContent='🎯 '+spinCount+'회 달성!';
-  document.getElementById('ms-sub').textContent='특수 능력을 하나 선택하세요 — 영구 적용';
-  const perksEl=document.getElementById('ms-perks');
-  perksEl.innerHTML='';
-  choices.forEach(perk=>{
-    const card=document.createElement('div');card.className='ms-perk-card';
-    card.innerHTML=`<div class="ms-perk-e">${perk.e}</div><div class="ms-perk-name">${perk.name}</div><div class="ms-perk-desc">${perk.desc}</div>`;
-    card.addEventListener('click',()=>{
-      game.choosePerk(perk.id);
-      modal.classList.add('hidden');
-      buildPaytable();updateSpinCounter();
-      showUnlockPopup({e:perk.e,name:perk.name},perk.desc);
-      game.save(); serverSave();
-      if(autoSpinActive) scheduleAutoSpin();
-    });
-    perksEl.appendChild(card);
+// 당첨금이 몬스터에게 날아가 체력을 깎는다. 화면만 먼저 줄이고 실제 값은 이미 계산돼 있다
+function strike(from,add,sum){
+  const mon=$('mon'),to=FX.center(mon),before=game.floorWin-(game.history[0]?.win||0);
+  FX.shot(from,to,()=>{
+    heroPose(); mon.classList.remove('hit'); void mon.offsetWidth; mon.classList.add('hit');
+    FX.burst(to[0],to[1],7,'#ff8a4a',210);
+    const hp=Math.max(0,game.target-before-sum);
+    $('floor-fill').style.width=hp/game.target*100+'%';
+    $('floor-goal').textContent=`체력 ${fmt(hp)} / ${fmt(game.target)}`;
+    const n=document.createElement('span'); n.className='dmg'; n.textContent='-'+fmt(add); $('mon-box').appendChild(n); setTimeout(()=>n.remove(),700);
   });
-  modal.classList.remove('hidden');
 }
 
-function showFireworks(){
-  const overlay=document.createElement('div');
-  overlay.id='fireworks-overlay';
-  document.body.appendChild(overlay);
-  function burst(cx,cy){
-    for(let i=0;i<12;i++){
-      const p=document.createElement('div');p.className='fw-particle';
-      const angle=Math.random()*360;
-      const dist=40+Math.random()*80;
-      p.style.left=cx+'%';p.style.top=cy+'%';
-      p.style.background=`hsl(${Math.random()*360},100%,65%)`;
-      p.style.setProperty('--dx',Math.cos(angle*Math.PI/180)*dist+'px');
-      p.style.setProperty('--dy',Math.sin(angle*Math.PI/180)*dist+'px');
-      p.style.animationDuration=(.6+Math.random()*.6)+'s';
-      overlay.appendChild(p);
+function tierOf(res){
+  const x=res.total/res.bet;
+  return res.fullBingo||(res.megaCount>=3&&res.megaPay)||x>=100?3:x>=30?2:x>=10?1:0;
+}
+
+async function reveal(res){
+  if(!res.total){
+    if(res.shielded){ setResult(ico('shield')+'베팅 반환','','small'); SND.hit(0); }
+    else { setResult('꽝','다음 판에'); SND.miss(); await wait(120); }
+    return;
+  }
+  const tier=tierOf(res),list=buildRevealList(res);
+  if(tier){ // 히트스톱: 큰 게 걸렸으면 잠깐 멈췄다가 터뜨린다
+    const dark=document.createElement('div');
+    if(tier===3){ dark.id='blackout'; document.body.appendChild(dark); }
+    await delay(tier===3?620:180);
+    dark.remove(); FX.quake();
+  }
+  gridEl.classList.add('dim');
+  const gap=autoOn?Math.max(60,Math.min(220,900/list.length)):Math.max(110,Math.min(360,1700/list.length));
+  let sum=0; const groups={};
+  const label=g=>`${g.text}${g.line?` ${g.n}줄`:''} <b>${g.sum<0?'-':'+'}${fmt(Math.abs(g.sum))}</b>`;
+  for(let i=0;i<list.length;i++){
+    const it=list[i]; sum+=it.add;
+    if(it.cells){
+      const pts=it.cells.map(([r,c])=>{ const el=cellEls[r][c]; el.classList.add('win'); el.classList.remove('win-flash'); void el.offsetWidth; el.classList.add('win-flash'); return FX.center(el); });
+      if(it.line) FX.line(pts);
+      pts.forEach(p=>FX.burst(p[0],p[1],it.boom?26:9,it.boom?'#ff8a4a':'#ffd23c'));
+      if(it.boom){ FX.light(...pts[0]); FX.ring(...pts[0],150); FX.quake(); buzz(40); }
+    }
+    SND.hit(i); buzz(18); if(it.add>0) strike(it.cells?FX.center(cellEls[it.cells[0][0]][it.cells[0][1]]):FX.center(gridEl),it.add,sum);
+    const amt=(it.add<0?'-':'+')+fmt(Math.abs(it.add)),key=it.sym||it.text;
+    // 같은 심볼의 줄은 한 칸에 모아 한눈에 보이게 한다
+    const grp=groups[key]||(groups[key]={n:0,sum:0,text:it.sym?ico(it.sym):it.text,cls:it.cls,line:!!it.sym,el:$('win-lines').appendChild(document.createElement('span'))});
+    grp.n++; grp.sum+=it.add; grp.el.className='wl-item '+it.cls;
+    grp.el.innerHTML=label(grp); void grp.el.offsetWidth; grp.el.classList.add('wl-reveal');
+    setResult('+'+fmt(sum),`${it.text} ${amt}`,res.total<res.bet?'small':'on pop');
+    await wait(gap);
+  }
+  if(game.history[0]) game.history[0].why=Object.values(groups).map(g=>[g.text,g.line?g.n+'줄':'',g.sum]);
+  // 베팅보다 적게 돌아온 판은 당첨처럼 띄우지 않고 그대로 알려준다
+  setResult('+'+fmt(res.total),res.total<res.bet?`베팅 ${fmt(res.bet)} 중 일부만 돌아왔어`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.total<res.bet?'small':'on');
+  if(tier) await bigWin(res,tier);
+  else if(!FX.calm&&res.total>=res.bet*3){ const [x,y]=FX.center(gridEl); FX.ring(x,y,190); FX.light(x,y); }
+}
+
+async function bigWin(res,tier){
+  fast=false;
+  const el=document.createElement('div'); el.id='big'; el.className='t'+tier;
+  el.innerHTML='<div id="big-title"></div><div id="big-sum"></div><div id="big-x"></div>';
+  const [title,sum,x]=el.children;
+  const stopRays=rays(el,tier);
+  title.textContent=['','BIG WIN','MEGA WIN','JACKPOT'][tier];
+  x.textContent=`베팅의 ${Math.round(res.total/res.bet)}배`;
+  document.body.appendChild(el);
+  tier===3?SND.jackpot():SND.big(); buzz(tier===3?[80,40,80,40,220]:[60,40,120]);
+  const cx=innerWidth/2,cy=innerHeight/2;
+  FX.light(cx,cy,420,'#fff0c0'); FX.ring(cx,cy,420); FX.burst(cx,cy,30+tier*20,'#ffd23c',620);
+  FX.fountain(20*tier); if(tier===3) FX.rain(90);
+  let skip=false; const tapped=new Promise(r=>el.onclick=()=>{ skip=true; r(); });
+  const dur=[0,900,1600,2600][tier],t0=performance.now(); let lastTick=0;
+  await new Promise(done=>{ (function f(){
+    const k=skip?1:Math.min(1,(performance.now()-t0)/dur),v=1-(1-k)**3;
+    sum.textContent='+'+fmt(res.total*v);
+    if(performance.now()-lastTick>70&&k<1){ lastTick=performance.now(); SND.coin(k); }
+    k<1?setTimeout(f,16):done();
+  })(); });
+  skip=false;
+  await Promise.race([delay([0,700,1000,1700][tier]),tapped]);
+  stopRays(); el.remove();
+}
+
+// 저해상도 캔버스에 픽셀 단위로 햇살을 그린다
+function rays(el,tier){
+  const cv=document.createElement('canvas'),w=cv.width=72,h=cv.height=Math.round(72*innerHeight/innerWidth),g=cv.getContext('2d');
+  const [a,b]=[['#1a0b36','#33196a'],['#241048','#5a2a9c'],['#4a0f24','#8f1d2e']][tier-1];
+  let t=0;
+  const draw=()=>{ g.fillStyle=a; g.fillRect(0,0,w,h); g.fillStyle=b;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(Math.floor((Math.atan2(y-h/2,x-w/2)+t)/(Math.PI/9))&1) g.fillRect(x,y,1,1);
+    t+=.045; };
+  draw(); el.prepend(cv);
+  const id=FX.calm?0:setInterval(draw,90);
+  return ()=>clearInterval(id);
+}
+
+// ── 베팅, 자동, 스핀 버튼 ─────────────────────────────
+function updateBet(){
+  $('bet-val').textContent=fmt(game.bet);
+  const o=game.betOptions();
+  $('bet-down').disabled=game.bet<=o[0];
+  $('bet-up').disabled=game.bet>=o[o.length-1];
+  $('bet-mid').firstElementChild.textContent=o.length===1&&game.bet===game.balance?'올인':'베팅';
+}
+$('bet-down').onclick=()=>changeBet(-1);
+$('bet-up').onclick=()=>changeBet(1);
+function changeBet(d){
+  if(game.spinning) return;
+  SND.wake(); game.stepBet(d); SND.hit(d>0?3:1); updateBet(); updateSpinBtn(); game.save();
+}
+let autoOn=false,autoTimer=0;
+function updateSpinBtn(){
+  const b=$('spin-btn');
+  if(!game.spinning) b.innerHTML='SPIN'+(game.freeLeft?`<small>공짜 ${game.freeLeft}번</small>`:game.freeSpin?'<small>무료</small>':game.skillOn?`<small>${game.heroInfo.skill}!</small>`:'');
+  const a=$('auto-btn'),open=game.bestFloor>=AUTO_FLOOR;
+  a.disabled=!open; a.textContent=!open?`자동 ${AUTO_FLOOR}층↑`:autoOn?'자동 끄기':'자동';
+  a.title=open?'':`${AUTO_FLOOR}층에 가면 열려`;
+  a.classList.toggle('auto-active',autoOn);
+}
+function stopAuto(){ autoOn=false; clearTimeout(autoTimer); updateSpinBtn(); }
+$('auto-btn').onclick=()=>{
+  SND.wake();
+  if(autoOn) return stopAuto();
+  autoOn=true; updateSpinBtn(); if(!game.spinning) doSpin();
+};
+function press(){
+  SND.wake();
+  if(game.spinning){ hurry(); return; }
+  clearTimeout(autoTimer);
+  SND.lever(); buzz(25);
+  $('lever').classList.add('pulled'); setTimeout(()=>$('lever').classList.remove('pulled'),300);
+  doSpin();
+}
+$('spin-btn').onclick=press;
+$('lever').onclick=press;
+$('lever').onkeydown=e=>{ if(e.key==='Enter') press(); };
+gridEl.onclick=()=>{ if(game.spinning) hurry(); };
+addEventListener('keydown',e=>{
+  if(e.code!=='Space'||e.target.closest('input')||document.querySelector('.modal:not(.hidden),#big')||$('slot-view').classList.contains('hidden')) return;
+  if(['nick-modal','milestone-modal','unlock-popup','mult-modal'].some(i=>!$(i).classList.contains('hidden'))) return;
+  e.preventDefault(); if(!e.repeat) press();
+});
+function updateMute(){ $('mute-btn').innerHTML=ico(SND.muted?'mute':'sound'); $('mute-btn').setAttribute('aria-label',SND.muted?'소리 켜기':'소리 끄기'); }
+$('mute-btn').onclick=()=>{ SND.toggle(); updateMute(); };
+
+// 판을 누르면 최근 12번의 내역을 자세히 보여 준다
+$('panel').onclick=()=>{
+  const m=$('run-modal');
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>최근 결과</h2><div class="log">${game.history.map(h=>`<div class="log-row"><div><b class="${h.win>=h.bet?'on':''}">${h.win>0?'+'+fmt(h.win):'꽝'}</b><small>${h.floor?h.floor+'층 · ':''}베팅 ${fmt(h.bet||10)}${h.win?` · ${(h.win/(h.bet||10)).toFixed(1)}배`:''}</small></div>${h.why?.length?`<p>${h.why.map(([t,n,s])=>`<span>${t}${n?' '+n:''} ${s<0?'-':'+'}${fmt(Math.abs(s))}</span>`).join('')}</p>`:''}</div>`).join('')||'아직 돌린 적이 없어'}</div><button class="big-btn">닫기</button></div>`;
+  m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
+  m.classList.remove('hidden');
+};
+
+// ── 새 판 ─────────────────────────────────────────────
+async function offerRevive(){
+  stopAuto();
+  const c=game.reviveCost;
+  if(game.floorWin<game.target&&UNI.balance>=c){
+    const why=game.broke?'코인이 다 떨어졌어.':`${game.monster[1]} 체력이 ${fmt(game.target-game.floorWin)} 남았어.`;
+    if(await ask({title:'이어서 할까?',text:`${why}\n유니코인 ${c}개로 스핀 5번을 더 받을 수 있어. (가진 유니코인 ${UNI.balance.toLocaleString()}개)`,ok:`${c}개 쓰기`,cancel:'그만하기'})&&UNI.spend('rein',c)){
+      game.revive(); SND.buy(); refreshAll(); persist(true); return;
     }
   }
-  burst(30,30);burst(70,25);burst(50,50);burst(20,65);burst(80,60);
-  setTimeout(()=>{burst(40,20);burst(60,70);burst(25,45);},600);
-  setTimeout(()=>overlay.remove(),3500);
+  endRun();
+}
+function endRun(){
+  if(game.broke) quest('bust');
+  stopAuto();
+  const last={earn:game.runEarn,floor:game.floor,best:game.bestFloor,no:game.runNo,why:game.broke?'파산!':game.floorState==='fail'?`${game.floor}층에서 끝`:'판 정리',record:game.floor>=game.bestFloor&&game.floor>1};
+  const gain=game.newRun();
+  persist(true); SND.over(); refreshAll(); switchTab('slot');
+  showRunModal(last,gain);
+}
+function showRunModal(last,gain){
+  const m=$('run-modal');
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${last.why}</h2>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}
+    <div class="stats"><div>간 층<b>${last.floor}층</b></div><div>이번 판 점수<b>${fmt(last.earn)}</b></div><div>얻은 별조각<b>${ico('shard')}${gain}</b></div></div>
+    <p>별조각으로 산 성장은 다음 판에도 남아.\n가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="hc"></div><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button><button class="big-btn">새 판 시작</button></div>`;
+  const draw=()=>{
+    $('shards').textContent=game.shards;
+    const box=$('run-meta'); box.innerHTML='';
+    for(const it of META_ITEMS){
+      const lv=game.meta[it.id]||0,max=lv>=it.max,cost=game.metaPrice(it);
+      box.appendChild(row({e:it.e,name:it.name,note:it.max===Infinity?`Lv ${lv}`:'',desc:it.desc,label:max?'완료':ico('shard')+cost,owned:max,poor:game.shards<cost,
+        on:()=>{ if(game.buyMeta(it.id)){ SND.buy(); draw(); persist(); } else SND.deny(); }}));
+    }
+  };
+  draw();
+  heroCards($('hc'),game.hero,id=>{ game.setHero(id); draw(); persist(); });
+  const sw=m.querySelector('.swap'); sw.hidden=UNI.balance<20;
+  sw.onclick=()=>{ if(UNI.spend('rein',20)){ game.shards+=5; SND.buy(); draw(); persist(); } sw.hidden=UNI.balance<20; };
+  m.querySelector('.big-btn').onclick=()=>{
+    m.classList.add('hidden'); m.innerHTML=''; SND.wake(); refreshAll(); persist();
+    if(game.pendingMilestone!=null) showMilestoneModal(game.pendingMilestone);
+  };
+  m.classList.remove('hidden');
 }
 
-function updateHistory(){
-  const el=document.getElementById('history');
-  el.innerHTML=game.history.map(h=>{
-    const cls=h.win>0?'hi win':'hi lose';
-    const txt=h.win>0?`+${h.win}`:`-${game.bet}`;
-    return `<span class="${cls}">${txt}</span>`;
-  }).join('');
+// ── 상점, 업그레이드 ──────────────────────────────────
+function row({e,name,note,desc,bars,label,owned,poor,on,extra}){
+  const d=document.createElement('div'); d.className='shop-item'+(owned?' shop-owned':'');
+  d.innerHTML=`<span class="shop-emoji">${ico(e)}</span><div class="shop-info"><div class="shop-name">${name}${note?` <span class="own-count">${note}</span>`:''}</div><div class="shop-desc">${desc}</div>${bars||''}</div>`;
+  const b=document.createElement('button'); b.className='shop-btn'+(owned?' owned':poor?' poor':''); b.disabled=!!owned; b.innerHTML=label; b.onclick=on;
+  d.appendChild(b); if(extra) d.appendChild(extra);
+  return d;
+}
+const barsOf=(n,max)=>`<div class="lvbars">${Array.from({length:max},(_,i)=>`<span class="lvbar${i<n?' filled':''}"></span>`).join('')}</div>`;
+const head=t=>{ const d=document.createElement('div'); d.className='sect'; d.textContent=t; return d; };
+function bought(ok,redraw,pop){
+  if(!ok){ SND.deny(); toast('코인이 모자라'); return; }
+  SND.buy(); updateBalance(); updateBet(); redraw(); persist();
+  if(pop) popup(...pop);
+}
+const coin=n=>ico('coin')+fmt(n);
+
+function buildShop(){
+  const el=$('shop-content'); el.innerHTML='';
+  // 스핀이 도는 동안 풀이나 그리드가 바뀌면 결과가 어긋나므로 멈춘 뒤에만 산다
+  const buy=(f,redraw,pop)=>()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 살 수 있어'); bought(f(),redraw,pop); };
+  const add=(title,items)=>{ el.appendChild(head(title)); items.forEach(i=>el.appendChild(row(i))); };
+  add('심볼 해금 (이번 판)',PERMANENT_ITEMS.map(i=>{ const s=SYM[i.sym],own=game.unlockedSymIds.has(i.sym);
+    return {e:i.sym,name:s.name,desc:i.desc,owned:own,label:own?'보유중':coin(i.price),poor:game.balance<i.price,on:buy(()=>game.unlockSymbol(i.id),buildShop,[s.e,s.name+' 해금!',i.desc])}; }));
+  add('심볼 강화 (끝없음, 5레벨마다 진화)',ALL_SYMBOLS.filter(s=>!s.special&&game.unlockedSymIds.has(s.id)).map(s=>{ const lv=game.symLv[s.id]||0,p=game.symPrice(s.id),t=game.symTier(s.id);
+    return {e:t?s.id+'@'+t:s.id,name:game.symName(s.id),note:'Lv '+lv,desc:`당첨금 ×1.2${lv%5===4?', 다음은 진화! ×1.5 더':''}`,bars:barsOf(lv%5,5),label:coin(p),poor:game.balance<p,
+      on:buy(()=>{ const ok=game.levelSym(s.id); if(ok&&game.symLv[s.id]%5===0){ SND.big(); toast(`${game.symName(s.id)}(으)로 진화!`); } if(ok) buildGrid(); return ok; },buildShop)}; }));
+  add('그리드 확장',GRID_ITEMS.map(i=>{ const own=game.unlockedGridSizes.has(i.size);
+    return {e:i.e,name:i.name,desc:i.desc,owned:own,label:own?'보유중':coin(i.price),poor:game.balance<i.price,on:buy(()=>{ const ok=game.buyGridItem(i.id); if(ok) buildGrid(); return ok; },buildShop,[i.e,i.name+' 해금!',i.desc])}; }));
+  add('콤보 보너스',BINGO_ITEMS.map(i=>({e:i.e,name:i.name,desc:i.desc+`<br><span style="color:var(--gold)">${Object.keys(COMBO_MULTS).map(k=>COMBO_NAMES[k]).join(' → ')}</span>`,owned:game.bingoPurchased,label:game.bingoPurchased?'보유중':coin(i.price),poor:game.balance<i.price,on:buy(()=>game.buyBingo(i.id),buildShop,[i.e,i.name+' 해금!',i.desc])})));
+  add('심볼 억제 (이번 판)',SUPPRESS_ITEMS.filter(i=>game.unlockedSymIds.has(i.sym)).map(i=>{ const n=game.suppressLevels[i.id]||0,max=n>=i.maxStack;
+    return {e:i.e,name:i.name,note:`${n}/${i.maxStack}`,desc:i.desc,bars:barsOf(n,i.maxStack),owned:max,label:max?'MAX':coin(i.price),poor:game.balance<i.price,on:buy(()=>game.buySuppressItem(i.id),buildShop)}; }));
+  add('소모 아이템 (값은 최대 베팅을 따라가)',CONSUMABLE_ITEMS.filter(i=>i.effect!=='jackpot_boost'||game.unlockedSymIds.has('mega')).map(i=>{ const n=game.ownedConsumables[i.id]||0,max=n>=CON_MAX,p=game.conPrice(i);
+    return {e:i.e,name:i.name,note:`${n}/${CON_MAX}`,desc:i.desc,owned:max,label:max?'가득':coin(p),poor:game.balance<p,on:buy(()=>game.buyConsumable(i.id),()=>{ buildShop(); buildConsumableBar(); })}; }));
 }
 
-function updateBalance(){
-  document.getElementById('balance').textContent=game.balance.toLocaleString();
-  updateAutoSpinBtn();
-}
-
-// AUTO SPIN — unlocked at 100,000 coins ever reached
-let autoSpinActive=false;
-let autoSpinTimer=null;
-
-function updateAutoSpinBtn(){
-  const unlocked=game.maxCoins>=100000;
-  let btn=document.getElementById('auto-spin-btn');
-  if(!unlocked){ if(btn) btn.remove(); return; }
-  if(!btn){
-    btn=document.createElement('button');
-    btn.id='auto-spin-btn';
-    btn.className='auto-spin-btn';
-    btn.addEventListener('click',toggleAutoSpin);
-    document.getElementById('controls').appendChild(btn);
+function buildConsumableBar(){
+  const bar=$('con-bar'); bar.innerHTML='';
+  for(const item of CONSUMABLE_ITEMS){
+    const n=game.ownedConsumables[item.id]; if(!n) continue;
+    const on=game.pendingConsumable===item.id,b=document.createElement('button');
+    b.className='con-use-btn'+(on?' con-pending':''); b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',item.name);
+    b.innerHTML=`${ico(item.e)}<span class="con-count">×${n}</span>${on?'<span class="con-active-dot"></span>':''}`;
+    b.onclick=()=>{ const r=game.setPendingConsumable(item.id); buildConsumableBar(); if(r==='set'){ SND.hit(2); toast(`${item.name}: 켜 둔 동안 스핀마다 하나씩 써`); } };
+    bar.appendChild(b);
   }
-  btn.textContent=autoSpinActive?'⏹ AUTO':'▶ AUTO';
-  btn.classList.toggle('auto-active',autoSpinActive);
 }
 
-function toggleAutoSpin(){
-  autoSpinActive=!autoSpinActive;
-  updateAutoSpinBtn();
-  if(autoSpinActive) scheduleAutoSpin();
-  else{ clearTimeout(autoSpinTimer); autoSpinTimer=null; }
+function buildUpgradeTab(){
+  const el=$('upg-content'); el.innerHTML='';
+  const own=RELICS.filter(r=>game.relic(r.id));
+  if(own.length){
+    el.appendChild(head('이번 판 유물'));
+    const w=document.createElement('div'); w.className='relics'; el.appendChild(w);
+    w.innerHTML=own.map(r=>`<div class="relic" title="${r.desc}">${ico(r.e)}<b>${r.name}</b><small>×${game.relic(r.id)}</small></div>`).join('');
+  }
+  if(game.activePerks.length){
+    el.appendChild(head('이번 판 특수 능력'));
+    for(const id of game.activePerks){
+      const p=MILESTONE_PERKS.find(x=>x.id===id); if(!p) continue;
+      const d=document.createElement('div'); d.className='shop-item';
+      d.innerHTML=`<span class="shop-emoji">${ico(p.e)}</span><div class="shop-info"><div class="shop-name">${p.name}</div><div class="shop-desc">${p.desc}</div></div>`;
+      el.appendChild(d);
+    }
+  }
+  el.appendChild(head('업그레이드 (이번 판)'));
+  for(const u of UPGRADES){
+    const lv=game.upgradeLevels[u.id]||0,max=lv>=u.maxLevel,p=upgradePrice(u,lv);
+    el.appendChild(row({e:u.e,name:u.name,note:u.maxLevel===Infinity?`Lv ${lv}`:`${lv}/${u.maxLevel}`,desc:u.desc,bars:u.maxLevel===Infinity?'':barsOf(lv,u.maxLevel),owned:max,label:max?'MAX':coin(p),poor:game.balance<p,
+      on:()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 살 수 있어'); bought(game.buyUpgrade(u.id),buildUpgradeTab); }}));
+  }
+  el.appendChild(head(`별조각 ${game.shards}개`));
+  const meta=META_ITEMS.filter(i=>game.meta[i.id]).map(i=>`${i.name}${i.max>1?' Lv '+game.meta[i.id]:''}`).join(' · ');
+  const d=document.createElement('div'); d.className='shop-desc';
+  d.textContent=(meta?meta+'. ':'')+`지금 판을 끝내면 별조각 ${game.runReward()}개를 받아 다음 판을 키울 수 있어.`;
+  el.appendChild(d);
+
+  el.appendChild(head('설정'));
+  const wrap=document.createElement('div'); wrap.className='settings-wrap'; el.appendChild(wrap);
+  const btn=(t,f,cls='')=>{ const b=document.createElement('button'); b.className='settings-btn '+cls; b.textContent=t; b.onclick=()=>game.spinning?toast('릴이 멈춘 다음에 눌러줘'):f(); wrap.appendChild(b); };
+  btn('판 끝내기',async()=>{ if(await ask({title:'이번 판을 끝낼까?',text:`코인과 해금은 사라지고 별조각 ${game.runReward()}개를 받아.\n최고 기록은 남아.`,ok:'끝내기'})) endRun(); });
+  if(!DEMO) btn(game.pin?'PIN 바꾸기':'PIN 걸기',async()=>{
+    const pin=await ask({title:'닉네임 PIN',text:'다른 기기에서 이 닉네임을 쓸 때 물어볼 숫자야. 다른 데서 쓰는 번호는 쓰지 마.',ok:'저장',input:true});
+    if(pin!==null){ game.pin=await pinHash(playerNick,pin); await persist(true); buildUpgradeTab(); toast('PIN을 걸었어'); }
+  });
+  btn('완전 초기화',async()=>{
+    if(!await ask({title:'전부 지울까?',text:'코인, 최고 기록, 별조각까지 모두 사라져. 되돌릴 수 없어.',ok:'지우기',danger:true})) return;
+    stopAuto(); const pin=game.pin; game.applyState({pin,meta:{}}); await persist(true); refreshAll(); switchTab('slot'); toast('처음부터 다시 시작해');
+  },'settings-btn-danger');
 }
 
-function scheduleAutoSpin(){
-  if(!autoSpinActive) return;
-  if(game.spinning||game.pendingMilestone){ autoSpinTimer=setTimeout(scheduleAutoSpin,300); return; }
-  if(!game.canSpin()){ autoSpinActive=false; updateAutoSpinBtn(); return; }
-  pullLever();
-  autoSpinTimer=setTimeout(scheduleAutoSpin,2800);
-}
-function updateSpinCounter(){
-  const el=document.getElementById('spin-counter');
-  if(!el) return;
-  const n=game.spinCount;
-  const next=MILESTONES.find(m=>m>n)||null;
-  el.textContent='SPIN '+n+(next?`  → 🎯${next}`:'');
+// ── 배당표 ────────────────────────────────────────────
+$('mult-btn').onclick=()=>{ buildPayModal(); $('mult-modal').classList.remove('hidden'); };
+$('mult-close').onclick=()=>$('mult-modal').classList.add('hidden');
+$('mult-modal').onclick=e=>{ if(e.target===$('mult-modal')) $('mult-modal').classList.add('hidden'); };
+function buildPayModal(){
+  const probs=game.getSymbolProbabilities(),n=game.gridSize;
+  const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmt(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
+  $('mult-body').innerHTML=`<div class="pay hd"><span>베팅 ${fmt(game.bet)} 기준</span><span>3개</span><span>4개</span><span>5개</span></div>`+
+    game._pool.map(s=>`<div class="pay"><span>${ico(game.symTier(s.id)?s.id+'@'+game.symTier(s.id):s.id)} ${s.special?s.name:game.symName(s.id)} <small>${(probs[s.id]*100).toFixed(1)}%</small></span>${s.special?`<span class="wide">${desc[s.special]}</span>`:[3,4,5].map(k=>k<=n?`<b>${fmt(Math.max(1,Math.round(game.linePay(s.id,k))))}</b>`:'<span>-</span>').join('')}</div>`).join('');
 }
 
-updateBalance();
-updateSpinCounter();
-buildConsumableBar();
-updateHistory();
+// ── 팝업, 알림 ────────────────────────────────────────
+let afterPopup=null;
+function popup(e,name,desc,then){
+  $('up-emoji').innerHTML=ico(e); $('up-name').textContent=name; $('up-desc').textContent=desc;
+  afterPopup=then||null;
+  const p=$('unlock-popup'); p.classList.remove('hidden'); p.classList.add('popin'); setTimeout(()=>p.classList.remove('popin'),500);
+}
+$('up-close').onclick=()=>{ $('unlock-popup').classList.add('hidden'); const f=afterPopup; afterPopup=null; f?.(); };
+let toastTimer=0;
+function toast(msg){
+  const t=$('effect-toast'); t.textContent=msg; t.classList.remove('hidden'); t.classList.add('toast-in');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.add('hidden'),2300);
+}
+
+function showMilestoneModal(at){
+  FX.clear();
+  const choices=game.getMilestoneChoices();
+  if(!choices.length){ game.pendingMilestone=null; return; }
+  $('ms-title').textContent=at==='start'?'첫수 유물':'유물 고르기';
+  $('ms-sub').textContent=game.boss?`다음은 ${game.floor}층 보스 ${game.boss.name}: ${game.boss.desc}`:`다음은 ${game.floor}층 ${game.monster[1]}. 하나만 골라`;
+  const box=$('ms-perks'); box.innerHTML='';
+  choices.forEach(p=>{
+    const b=document.createElement('button'); b.className='ms-perk-card';
+    b.innerHTML=`<div class="ms-perk-e">${ico(p.e)}</div><div class="ms-perk-name">${p.name}${RELICS.includes(p)?` <small>${game.relic(p.id)?'지금 ×'+game.relic(p.id):'겹치기 가능'}</small>`:' <small>한 번뿐</small>'}</div><div class="ms-perk-desc">${p.desc}</div>`;
+    b.onclick=()=>{
+      game.choosePerk(p.id); $('milestone-modal').classList.add('hidden'); SND.big(); buzz(40);
+      refreshAll(); persist(); toast(`${p.name} 획득`);
+      if(game.broke) endRun(); else if(autoOn) autoTimer=setTimeout(doSpin,500);
+    };
+    box.appendChild(b);
+  });
+  SND.big(); $('milestone-modal').classList.remove('hidden');
+}
+
+// ── 탭, 랭킹 ──────────────────────────────────────────
+const TABS=['slot','shop','upg','quest','rank'];
+TABS.forEach(t=>$('tab-'+t).onclick=()=>switchTab(t));
+function switchTab(tab){
+  if(tab!=='slot'&&autoOn) stopAuto();
+  TABS.forEach(t=>{ $('tab-'+t).classList.toggle('active',t===tab); $(t+'-view').classList.toggle('hidden',t!==tab); });
+  $('app').scrollTop=0;
+  if(tab==='slot'){ buildConsumableBar(); sizeCells(); }
+  if(tab==='shop') buildShop();
+  if(tab==='upg') buildUpgradeTab();
+  if(tab==='quest'){ checkQuests(); buildQuests(); }
+  if(tab==='rank') buildRank();
+}
+let rankBy='best_run';
+const RANKS={best_run:'한 판 최고',total_coins:'전체 코인',best_floor:'최고 층'};
+async function buildRank(){
+  const el=$('rank-content');
+  el.innerHTML=`<div class="rank-tabs">${Object.entries(RANKS).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===rankBy}">${n}</button>`).join('')}</div>
+    <div class="stats"><div>내 한 판 최고<b>${fmt(game.bestRun)}</b></div><div>내 전체 코인<b>${fmt(game.totalEarn)}</b></div><div>내 최고 층<b>${game.bestFloor}층</b></div></div><div id="rank-list"></div>`;
+  el.querySelector('.rank-tabs').onclick=e=>{ const k=e.target.dataset.k; if(k){ rankBy=k; buildRank(); } };
+  const list=$('rank-list'),say=t=>{ list.innerHTML='<div class="rank-loading"></div>'; list.firstChild.textContent=t; };
+  if(DEMO) return say('체험판에서는 랭킹에 연결하지 않아');
+  say('불러오는 중...');
+  const rows=await getLeaderboard(rankBy);
+  if(!rows||!rows.length) return say(rows?'아직 기록이 없어':'랭킹을 불러오지 못했어');
+  list.innerHTML='';
+  rows.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='rank-row'+(r.nickname===playerNick?' rank-me':'');
+    const put=(c,t,to=d)=>{ const s=document.createElement('span'); s.className=c; s.textContent=t; to.appendChild(s); return s; };
+    put('rank-pos p'+(i+1),i+1);
+    const who=put('rank-nick',''); put('rn',r.nickname,who); put('rf',(+r.best_floor||1)+'층',who);
+    const n=put('rank-num','');
+    put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n);
+    list.appendChild(d);
+  });
+}
+
+// ── 화면 갱신 ─────────────────────────────────────────
+function updateHistory(){
+  $('history').innerHTML=game.history.slice(0,6).map(h=>`<span class="hi ${h.win>=(h.bet||1)?'win':'lose'}">${h.win>0?'+'+fmt(h.win):'꽝'}</span>`).join('')||'<span class="hi lose">아직 없음</span>';
+}
+function updateBalance(){ $('balance').textContent=fmt(game.balance); }
+const heroArt=id=>`<i class="girl" style="--g:${HEROES.findIndex(h=>h.id===id)}"></i>`;
+function updateHero(){
+  const h=game.heroInfo,el=$('hero'); el.classList.toggle('none',!h); if(!h) return;
+  if($('hero-img').dataset.h!==h.id){ $('hero-img').dataset.h=h.id; $('hero-img').innerHTML=heroArt(h.id); }
+  const on=game.skillOn||game.freeLeft>0,ready=game.skillReady;
+  el.classList.toggle('ready',ready); el.classList.toggle('on',on);
+  $('hero-gauge').firstElementChild.style.width=(on?100:game.charge/h.need*100)+'%';
+  el.setAttribute('aria-label',ready?`필살기 ${h.skill} 쓰기`:`${h.name}, 필살기까지 ${h.need-game.charge}번`);
+}
+function heroPose(){ const i=$('hero-img'); if(!game.hero) return; i.classList.remove('jab'); void i.offsetWidth; i.classList.add('jab'); }
+$('hero').onclick=()=>{
+  const h=game.heroInfo; if(!h||game.spinning) return;
+  SND.wake();
+  if(!game.useSkill()) return toast(game.skillOn?`${h.skill} 준비 완료! 돌려 봐`:game.freeLeft?`공짜 스핀 ${game.freeLeft}번 남았어`:`${h.skill}: ${h.sdesc}. ${h.need-game.charge}번 더 돌리면 차`);
+  const el=document.createElement('div'); el.id='cutin'; el.style.setProperty('--hc',h.color);
+  el.innerHTML=`<div class="cut-art">${heroArt(h.id)}</div><div><b>${h.skill}</b><span>${h.sdesc}</span></div>`;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),1000);
+  SND.big(); buzz([30,30,90]); heroPose(); FX.ring(...FX.center($('hero')),150,h.color); FX.burst(...FX.center($('hero')),24,h.color,300);
+  updateFloor(); updateSpinBtn(); game.save();
+};
+
+// 캐릭터 고르기 카드. 고르면 done(id)
+function heroCards(box,now,done){
+  box.className='heroes'; box.innerHTML=HEROES.map(h=>`<button data-h="${h.id}" aria-pressed="${h.id===now}" style="--hc:${h.color}">${heroArt(h.id)}<b>${h.name}</b><small>${h.job}</small></button>`).join('')+'<div class="hero-info"></div>';
+  const show=id=>{ const h=HEROES.find(x=>x.id===id); box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===id));
+    box.querySelector('.hero-info').innerHTML=h?`<p>${h.passive}</p><p><b>${h.skill}</b> ${h.sdesc} <small>(${h.need}번 충전)</small></p>`:'<p>캐릭터를 눌러 봐</p>'; };
+  show(now);
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ SND.wake(); SND.hit(3); show(b.dataset.h); done(b.dataset.h); });
+}
+function pickHero(then){
+  const m=$('run-modal');
+  m.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><h2>누구랑 갈까?</h2><div id="hc"></div><button class="big-btn" disabled>출발!</button></div>';
+  let id=null; const go=m.querySelector('.big-btn');
+  heroCards($('hc'),null,x=>{ id=x; go.disabled=false; });
+  go.onclick=()=>{ game.setHero(id); m.classList.add('hidden'); m.innerHTML=''; refreshAll(); persist(); then?.(); };
+  m.classList.remove('hidden');
+}
+function updateFloor(){
+  const b=game.boss,p=Math.min(1,game.floorWin/game.target);
+  const [img,name]=game.monster,hp=Math.max(0,game.target-game.floorWin);
+  if($('mon').dataset.k!==img+game.floor){ $('mon').dataset.k=img+game.floor; $('mon').innerHTML=ico(img); $('mon').className=b?'boss':''; }
+  $('floor-name').innerHTML=`<b>${game.floor}층</b> ${name}`;
+  $('floor-left').innerHTML=`남은 스핀 <b>${game.spinsLeft}</b>`;
+  $('floor-left').classList.toggle('low',game.spinsLeft<=5);
+  $('floor-fill').style.width=(1-p)*100+'%';
+  $('floor-goal').textContent=`체력 ${fmt(hp)} / ${fmt(game.target)}`;
+  $('floor-rule').textContent=b?b.desc:''; updateHero(); $('floor').classList.toggle('boss',!!b);
+  document.documentElement.style.setProperty('--zone',game.zone[1]+'deg');
+}
+function refreshAll(){
+  buildGrid(); updateBalance(); updateBet(); updateFloor(); updateHistory(); buildConsumableBar(); updateSpinBtn();
+  $('win-lines').innerHTML=''; setResult(game.runSpins?'':'레버를 당겨봐','');
+}
+// 고르다 만 능력이나 파산 직후에 껐다 켠 경우를 이어준다
+function afterBoot(){
+  if(!game.hero) return pickHero(afterBoot);
+  if(game.pendingMilestone!=null) showMilestoneModal(game.pendingMilestone);
+  else if(game.broke||game.floorState==='fail') offerRevive();
+  else if(game.floorState==='clear') clearFloor();
+}
+updateMute(); refreshAll(); initNickname();

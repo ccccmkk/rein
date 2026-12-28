@@ -1,36 +1,19 @@
-const VERSION = 'v23';
-const CACHE = 'rein-' + VERSION;
+const VERSION='v24';
+const CACHE='rein-'+VERSION;
+const FILES=['./','css/style.css?v=24','js/db.js?v=24','js/slot.js?v=24','js/uni.js?v=24','js/audio.js?v=24','js/fx.js?v=24','js/main.js?v=24','manifest.json','img/sprites.png','img/heroes.png','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
 
-// Only cache static assets that never change (icons, manifest)
-// JS/CSS are always fetched fresh from network
-const STATIC_ASSETS = [
-  '/rein/manifest.json',
-  '/rein/icon.svg',
-];
-
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
-  );
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
 });
-
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('rein-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
-
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  const isStatic = url.pathname.endsWith('.svg') || url.pathname.endsWith('manifest.json');
-
-  if (isStatic) {
-    // Cache-first for icons/manifest
-    e.respondWith(
-      caches.match(e.request).then(cached => cached || fetch(e.request))
-    );
-  }
-  // JS/CSS/HTML: no interception — browser fetches directly from network
+// 온라인이면 항상 새 파일, 오프라인이면 저장해 둔 파일. 랭킹 서버 요청은 건드리지 않는다.
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);
+  if(e.request.method!=='GET'||u.origin!==location.origin) return;
+  e.respondWith(fetch(e.request).then(r=>{
+    if(r.ok){ const copy=r.clone(); caches.open(CACHE).then(c=>c.put(e.request,copy)); }
+    return r;
+  }).catch(async()=>(await caches.match(e.request))||(e.request.mode==='navigate'?caches.match('./'):Response.error())));
 });

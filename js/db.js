@@ -19,15 +19,21 @@ async function sbFetch(path, opts={}){
   }catch(e){ return null; }
 }
 
+const cap=n=>Math.min(2147483647,Math.round(n||0));
+
 async function saveGameState(nickname, state){
   return sbFetch('scores?on_conflict=nickname', {
     method:'POST',
     prefer:'resolution=merge-duplicates,return=representation',
     body: JSON.stringify({
       nickname,
-      balance: state.balance,
-      spin_count: state.spinCount||0,
-      max_coins: state.maxCoins||state.balance,
+      // 옛 칸은 정수라 21억에서 끊는다. 제값은 아래 새 칸과 game_state에 있다
+      balance: cap(state.balance),
+      spin_count: cap(state.spinCount),
+      max_coins: cap(state.maxCoins||state.balance),
+      best_run: Math.round(state.bestRun||0),
+      total_coins: Math.round(state.totalEarn||0),
+      best_floor: state.bestFloor||1,
       game_state: state,
       updated_at: new Date().toISOString()
     })
@@ -42,6 +48,7 @@ async function loadGameState(nickname){
   return typeof row.game_state==='string' ? JSON.parse(row.game_state) : row.game_state;
 }
 
-async function getLeaderboard(){
-  return sbFetch('scores?select=nickname,balance,spin_count,max_coins&order=max_coins.desc&limit=20');
+// by: best_run(한 판 최고), total_coins(전체 코인), best_floor(최고 층)
+async function getLeaderboard(by='best_run'){
+  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor&order=${by}.desc,total_coins.desc&limit=20`);
 }
