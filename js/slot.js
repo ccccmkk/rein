@@ -74,7 +74,7 @@ const MILESTONE_PERKS = [
   {id:'losing_charge',e:'battery', name:'패배 충전',    desc:'연속 패배마다 다음 당첨금 +20% 누적 (최대 ×3)', type:'losing_charge'},
   {id:'fruit_combo',  e:'fruits', name:'과일 콤보',    desc:'4종류 과일이 다 나오면 베팅의 50% 보너스', type:'fruit_combo'},
   {id:'mega_sense',   e:'eye', name:'MEGA 감각',    desc:'MEGA 2개만 있어도 작은 잭팟 + 등장 확률 ×1.5', type:'mega_sense', req_sym:'mega'},
-  {id:'free_spin',    e:'ticket', name:'콤보 무료',    desc:'콤보 달성 시 다음 스핀 무료', type:'free_spin'},
+  {id:'free_spin',    e:'ticket', name:'콤보 무료',    desc:'콤보 달성 시 다음 스핀 무료 (층마다 5번까지, 무료 스핀에서는 안 나온다)', type:'free_spin'},
   {id:'crown_power',  e:'crown', name:'왕관의 힘',    desc:'왕관 라인 당첨 배율 ×3', type:'crown_power', req_sym:'crown'},
   {id:'bomb_chain',   e:'bomb', name:'폭탄 연쇄',    desc:'BOMB 2개↑ 등장시 보너스 2배', type:'bomb_chain', req_sym:'bomb'},
   {id:'sym_mirror',   e:'mirror', name:'심볼 미러',    desc:'모든 심볼 기본 가치 영구 +10 추가', type:'sym_val_flat'},
@@ -248,7 +248,7 @@ class SlotGame{
     this.hero=null;
     this.charge=0;
     this.skillOn=false;
-    this.freeLeft=0;
+    this.freeLeft=0; this.freeGot=0; this.wasFree=false;
     this._rebuildPool();
     this._resetGrid();
     this.spinning=false;
@@ -297,7 +297,7 @@ class SlotGame{
     this.balance+=got; this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance);
     if(boss){ this.shards+=3; this.bosses++; }
     const was=this.bet/floorBet(this.floor);
-    this.floor++; this.floorSpins=0; this.floorWin=0;
+    this.floor++; this.freeGot=0; this.floorSpins=0; this.floorWin=0;
     this.bestFloor=Math.max(this.bestFloor,this.floor);
     this.bet=floorBet(this.floor)*([1,2,5,10].includes(was)?was:1); this.fitBet();
     this.pendingMilestone='floor';
@@ -568,7 +568,7 @@ class SlotGame{
   }
 
   spin(){
-    const wasFree=this.free;
+    const wasFree=this.wasFree=this.free;
     if(!this.freeSpin&&this.freeLeft>0) this.freeLeft--;
     this.skillNow=this.skillOn; this.skillOn=false;
     if(this.hero&&!this.skillNow) this.charge=Math.min(this.heroInfo.need,this.charge+1);
@@ -751,7 +751,8 @@ class SlotGame{
       if(wins.length>=totalLines){ fullBingo=true; bingoBonus+=this.bet*100; }
     }
 
-    if(this.activePerks.includes('free_spin')&&bingoGroups.length>0) this.freeSpin=true;
+    // 무료가 무료를 부르면 5×5에서 끝나지 않는다
+    if(this.activePerks.includes('free_spin')&&bingoGroups.length>0&&!this.wasFree&&this.freeGot<5){ this.freeSpin=true; this.freeGot++; }
 
     const shielded=this.activeEffects.has('shield');
     // 마지막에 전체에 곱하는 것들. 화면에 하나씩 보여 준다
@@ -803,7 +804,7 @@ class SlotGame{
       extraSymVal:this.extraSymVal,
       winStreak:this.winStreak,
       loseStreak:this.loseStreak,
-      freeSpin:this.freeSpin,
+      freeSpin:this.freeSpin, freeGot:this.freeGot,
       history:this.history,
       maxCoins:this.maxCoins,
       pendingConsumable:this.pendingConsumable,
@@ -851,7 +852,7 @@ class SlotGame{
     this.extraSymVal=s.extraSymVal??0;
     this.winStreak=s.winStreak??0;
     this.loseStreak=s.loseStreak??0;
-    this.freeSpin=s.freeSpin??false;
+    this.freeSpin=s.freeSpin??false; this.freeGot=s.freeGot??0;
     this.history=s.history??[];
     this.maxCoins=s.maxCoins??this.balance;
     this.pendingConsumable=s.pendingConsumable??null;
