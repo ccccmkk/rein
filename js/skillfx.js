@@ -3,7 +3,7 @@
 // 모든 장면은 시간 t의 함수라서 아무 때나 그려볼 수 있다. stops는 시간이 멈추는 구간(히트스톱).
 const SKILL=(()=>{
   const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast=img('img/poses.png'),mob=img('img/mons.png'),bgi=img('img/stage.png'),wal=img('img/wall.png'),MN=SPRITES.filter(n=>/^[mb]_/.test(n));
-  const HI={rose:0,luna:1,mint:2};
+  const HI=Object.fromEntries(LOOKS.map((l,i)=>[l.id,i])),PAL={sword:['#a8e0ff','#3c8cff','#14306c'],oni:['#ff8a70','#e01e3c','#4a0818'],dance:['#dcb8ff','#48d4e0','#3c1c78'],chrono:['#fff0c0','#40d4c8','#6a3a18'],curse:['#ff8ce0','#40e088','#3c0c4c'],star:['#fff2a0','#6cc4ff','#28508c'],high:['#ffe88a','#ff9a28','#6a1024'],magic:['#cfe0ff','#4c84ff','#14204c'],thief:['#dcb4ff','#9040e0','#24103c']}; let LOOK=null; const pal=c=>PAL[LOOK]||c;
   let cv=null,out0,g,world,w,h,cx,cy,gy,hx,mx,my,pats={},MON='b_tax',TOTAL=0;
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),out=k=>1-(1-k)**3,inn=k=>k*k*k,R=Math.round,mix=(a,b,k)=>a+(b-a)*k;
   const rnd=s=>{ const x=Math.sin(s*127.1+3.7)*43758.5453; return x-Math.floor(x); };
@@ -23,7 +23,7 @@ const SKILL=(()=>{
   const sils={};
   function sil(key,src,sx,sy,sw,sh,c){ const id=key+c; if(!sils[id]){ const q=document.createElement('canvas'); q.width=sw; q.height=sh; const d=q.getContext('2d'); d.drawImage(src,sx,sy,sw,sh,0,0,sw,sh); d.globalCompositeOperation='source-in'; d.fillStyle=c; d.fillRect(0,0,sw,sh); sils[id]=q; } return sils[id]; }
   function hero(id,k,x,y,o={}){ // x,y: 발밑
-    if(!cast.complete||!cast.width) return; const i=HI[id],s=o.s||1; g.save(); g.translate(R(x),R(y)); g.scale((o.flip?-1:1)*s*(o.sx||1),s*(o.sy||1)); if(o.a) g.globalAlpha=o.a;
+    if(!cast.complete||!cast.width) return; const i=HI[LOOK||id],s=o.s||1; g.save(); g.translate(R(x),R(y)); g.scale((o.flip?-1:1)*s*(o.sx||1),s*(o.sy||1)); if(o.a) g.globalAlpha=o.a;
     if(o.c) g.drawImage(sil('h'+i+k,cast,k*112,i*96,112,96,o.c),-56,-93); else { g.drawImage(cast,k*112,i*96,112,96,-56,-93,112,96); if(o.lit){ g.globalAlpha=o.lit; g.drawImage(sil('h'+i+k,cast,k*112,i*96,112,96,o.lc),-56,-93); } } g.restore(); }
   function mon(x,y,o={}){ // 가운데 기준, 64x64
     if(!mob.complete||!mob.width) return; const n=Math.max(0,MN.indexOf(MON)),sx=n*64,sy=0; g.save(); g.translate(R(x),R(y)); if(o.r) g.rotate(R(o.r/.13)*.13); g.scale((o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1)); if(o.clip) o.clip(g);
@@ -63,7 +63,7 @@ const SKILL=(()=>{
 
   // ══ 사무라이
   function samurai(T){
-    const V='#0c0714',F='#23142e',L='#4a2440',C=['#ff9cc4','#ff4f8e','#7a1c4c'],S='#fff',id='rose',far=w-20;
+    const V='#0c0714',F='#23142e',L='#4a2440',C=pal(['#ff9cc4','#ff4f8e','#7a1c4c']),S='#fff',id='rose',far=w-20;
     const pass=(t,a,b,x0,x1,k1,k2,fl)=>{ const k=seg(t,a,b); if(t<a) return; const x=mix(x0,x1,out(k)); if(k<1) for(let i=5;i>0;i--) hero(id,k1,x-(x1-x0)*.07*i*(1-k),gy,{flip:fl,c:['','#ffc0d8','#ff78a8','#c83c78','#7a1c4c','#3c1030'][i]}); hero(id,k<1?k1:k2,x+(k<1?0:Math.min(6,(t-b)*50)*(fl?-1:1)),gy,{flip:fl,sx:k<1?1.18:1,sy:k<1?.88:1}); };
     if(T===1){ const H=[{t:.2,d:0,p:1.2,v:1,sum:1}]; return {hits:H,stops:[[.225,.1]],reveal:.62,end:.95,over:.72,cues:[[.02,()=>SND.whoosh()],[.19,()=>SND.slash(0)],[.21,()=>SND.hitHeavy()],[.5,()=>SND.clink()]],draw(t){ stage(t,V,F,L); mob_(t,H); if(t<.18) hero(id,0,hx-inn(seg(t,0,.16))*7,gy,{sx:1.08,sy:.94}); else pass(t,.18,.24,hx,far,1,3); line(-4,my+16,w+6,my-10,S,s=>7*Math.sin(s*3.14)*(1-seg(t,.24,.55)),0,seg(t,.18,.22)); line(-4,my+19,w+6,my-7,C[1],s=>4*Math.sin(s*3.14)*(1-seg(t,.24,.5)),0,seg(t,.18,.22)); sparks(t,.2,mx,my,24,[S,...C],130,0,0); dmg(t,H); }}; }
     if(T===2){ const H=[{t:.6,d:0,p:1.2,v:.25},{t:.84,d:-1.57,p:1.2,v:.25},{t:1.2,d:1.57,p:2,v:1,sum:1,big:1,imp:1}],up=t=>t<.84?0:t<1.2?-Math.sin(seg(t,.84,1.32)*3.14)*46:0;
@@ -95,7 +95,7 @@ const SKILL=(()=>{
   function sigil(x,y,r,rot,k,c,c2,sq=1){ // 굵은 획의 마법진. 회전은 12단계로 끊는다
     rot=R(rot*8)/8; if(k<=0||r<3) return; ring(x,y,r,c,0,k,sq); ring(x,y,r-5,c2,0,k,sq,1); ring(x,y,r*.62,c,1-k,1,sq); const p=(a,q)=>[x+Math.cos(a+rot)*q,y+Math.sin(a+rot)*q*sq],e=seg(k,.3,1); for(let i=0;i<6;i++){ line(...p(i*TAU/6,r*.62),...p((i+2)*TAU/6,r*.62),c,2,0,e); const o=p(i*TAU/6-rot*2,r*.81); if(e>i/6){ ring(o[0],o[1],Math.max(2,r*.09),c2,0,1,sq); px(o[0],o[1],'#fff'); } } for(let i=0;i<12;i++) if(k>i/12) line(...p(i*TAU/12-rot*1.6,r+4),...p(i*TAU/12-rot*1.6,r+(i%3?7:12)),c2,2); }
   function witch(T){
-    const V='#070820',F='#141a44',L='#2a3a7c',C=['#8fd0ff','#7a6cf0','#33206c'],G=['#ffe08a','#ff9c4a','#7a3a20'],S='#fff',id='luna',tip=[hx+38,gy-39],air=t=>Math.sin(t*5)*2;
+    const V='#070820',F='#141a44',L='#2a3a7c',C=pal(['#8fd0ff','#7a6cf0','#33206c']),G={curse:['#d8ffb8','#48e078','#0c5030'],star:['#fffbd0','#ffd848','#a86a18'],chrono:['#e8fffa','#48d8cc','#14585c']}[LOOK]||['#ffe08a','#ff9c4a','#7a3a20'],S='#fff',id='luna',tip=[hx+38,gy-39],air=t=>Math.sin(t*5)*2;
     const orb=(x,y,r,t)=>{ disc(x,y,r+2,C[1]); disc(x,y,r,C[0]); disc(x-r*.2,y-r*.2,r*.6,S); };
     if(T===1){ const H=[{t:.4,d:0,p:1.4,v:1,sum:1,c:C[0]}]; return {hits:H,stops:[[.42,.09]],reveal:.76,end:1.1,over:.86,cues:[[.02,()=>SND.chime(0)],[.27,()=>SND.zap()],[.4,()=>{ SND.hitHeavy(1); SND.star(3); }]],draw(t){ stage(t,V,F,L); mob_(t,H); if(t<.26){ sigil(hx,gy,30,t*4,out(seg(t,0,.16)),C[0],C[1],.3); hero(id,1,hx,gy-out(seg(t,0,.2))*5); charge(t,.02,.26,hx+22,gy-73,C,40); } else hero(id,2,hx-5*Math.exp(-(t-.26)*12)-2,gy); const k=seg(t,.27,.4); if(k>0&&k<1){ const x=mix(tip[0],mx,k),y=mix(tip[1],my,k); for(let i=1;i<9;i++) disc(x-i*5,y+Math.sin(t*40+i)*2,5-i*.5,i%2?C[1]:C[0]); orb(x,y,7,t); } burst(t,.4,mx,my,24,C); for(let i=0;i<6;i++){ const q=seg(t,.4,.75),a=i/6*TAU; if(q>0&&q<1) star(mx+Math.cos(a)*44*out(q),my+Math.sin(a)*44*out(q),8*(1-q)+1,i%2?S:G[0]); } sparks(t,.4,mx,my,20,[S,...C],130,0,0); dmg(t,H); }}; }
     if(T===2){ const M=[.78,.9,1.02,1.14,1.44],H=M.map((t,i)=>({t,d:1.57,p:i===4?2:.7,v:i===4?1:.12+i*.03,sum:i===4,big:i===4,imp:i===4,dx:[-10,12,-4,8,0][i],c:G[0]}));
@@ -129,7 +129,7 @@ const SKILL=(()=>{
     return cards[f]=q; }
   function put(f,x,y,s=1,a=0,fx=1){ const q=card(f); a=R(a/.3927)*.3927; g.save(); g.translate(R(x),R(y)); g.rotate(a); g.scale(s*Math.max(.06,fx),s); g.drawImage(q,-12.5,-17.5); g.restore(); }
   function dealer(T){
-    const V='#0b0a16',F='#1d1a38',L='#3c3468',C=['#ffdc62','#ff4f5e','#5a1a30'],S='#fff',id='mint',FC=['s10','sJ','sQ','sK','sA'];
+    const V='#0b0a16',F='#1d1a38',L='#3c3468',C=pal(['#ffdc62','#ff4f5e','#5a1a30']),S='#fff',id='mint',FC=['s10','sJ','sQ','sK','sA'];
     const throwC=(t,a,b,x0,y0,x1,y1,s,f,sp=16)=>{ const k=seg(t,a,b); if(k<=0||k>=1) return; const x=mix(x0,x1,k),y=mix(y0,y1,k)-Math.sin(k*3.14)*8; for(let i=1;i<7;i++) line(x-(x1-x0)*.05*i,y-(y1-y0)*.05*i,x-(x1-x0)*.05*(i+1),y-(y1-y0)*.05*(i+1),i<3?S:i<5?C[0]:C[1],Math.max(1,6-i)*s*1.4); put(f,x,y,s,t*sp*3,1); };
     const wind=(t,a,b)=>{ const k=seg(t,a,b); hero(id,0,hx-inn(k)*8,gy,{sx:1+.08*k,sy:1-.06*k}); },toss=(t,a)=>hero(id,1,hx-4+9*Math.exp(-(t-a)*9),gy,{sx:1+.12*Math.exp(-(t-a)*14),sy:1-.08*Math.exp(-(t-a)*14)});
     if(T===1){ const H=[.34,.41,.48].map((t,i)=>({t,d:0,p:.7+i*.3,v:i===2?1:.25,sum:i===2})); return {hits:H,stops:[[.495,.09]],reveal:.8,end:1.12,over:.88,cues:[[.02,()=>SND.riffle(.16)],...H.map((q,i)=>[q.t-.12,()=>SND.card(i)]),...H.map((q,i)=>[q.t,()=>SND.hitHeavy(i,.6+i*.2)])],draw(t){ stage(t,V,F,L); mob_(t,H); H.forEach((q,i)=>{ if(t>=q.t){ const r=react(t,H); put(i===2?'hA':'back',mx+r.dx+[-12,10,0][i],my+r.dy+[-8,4,-2][i],.62,[-.6,.5,.12][i]); } }); if(t<.2) wind(t,0,.18); else if(t<.64) toss(t,.2); else hero(id,4,hx,gy); H.forEach((q,i)=>throwC(t,q.t-.12,q.t,hx+30,gy-44,mx+[-12,10,0][i],my+[-8,4,-2][i],.7,i===2?'hA':'back')); H.forEach((q,i)=>sparks(t,q.t,mx,my,10+i*6,[S,...C],120,i*30,0)); burst(t,.48,mx,my,18,C); dmg(t,H); }}; }
@@ -153,6 +153,28 @@ const SKILL=(()=>{
   }
   const SC={rose:samurai,luna:witch,mint:dealer};
 
+  // 2차 직업 무늬: 기 모을 때 몸을 돌고, 맞는 순간 직업마다 다르게 흩어진다
+  function bit(J,x,y,z=1,w=1){ const W=J.g[0].length; J.g.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v!=='.') px(x+(i-W/2)*z*w,y+(j-J.g.length/2)*z,J.c[v.charCodeAt()-97],Math.ceil(z)); })); }
+  function sig(t,s){
+    const J=JOBFX[LOOK]; if(!J||t>=s.reveal) return; const hs=s.hits,f=hs[0].t,flip=q=>J.m==='spin'||J.m==='flit'?[1,.6,.25,.6][(q*14|0)%4]:1;
+    if(t<f-.03&&s.tier>1) for(let i=0;i<7;i++){ const a=t*3.4+i/7*TAU,r=46*(1-.55*t/f); bit(J,hx+Math.cos(a)*r,gy-34+Math.sin(a)*r*.6,1,flip(t+i)); }
+    hs.slice(-7).forEach((q,h)=>{ const k=t-q.t; if(k<0||k>.95) return; const n=q.big||q.sum?14:4;
+      for(let i=0;i<n;i++){ const r=rnd(i+h*17+5),a=r*TAU,v=34+rnd(i+h*9+30)*70,l=.5+rnd(i+h)*.4; if(k>l||(k>l*.75&&(k*30|0)%2)) continue; const e=out(k/l); let x=mx+Math.cos(a)*v*e*.8,y=my+Math.sin(a)*v*e*.6;
+        if(J.m==='rise') y-=60*k; if(J.m==='fall'){ y+=46*k*k; x+=Math.sin(k*8+i)*5; } if(J.m==='flit') y+=Math.sin(k*20+i)*6-22*k; if(J.m==='toss') y+=-90*k+190*k*k; bit(J,x,y,J.m==='puff'?1+k*2:q.sum?1.5:1,flip(k+i*.1)); }
+      if(!(q.sum||q.big)||k>.5) return; const e=out(k/.5),c=J.c,on=k<.34||(k*34|0)%2;
+      if(!on) return;
+      if(LOOK==='sword') for(let i=0;i<5;i++){ const a=i/5*TAU-1.57+e*.5; crescent(mx+Math.cos(a)*20*e,my+Math.sin(a)*20*e,22,a-1,a+1,t,q.t+i*.02,.1,4,c); }           // 다섯 꽃잎 검기
+      if(LOOK==='oni') for(const d of [-1,1]) line(mx-54*d,my-46,mx+54*d,my+46,c[1],z=>7*Math.sin(z*3.14)*(1-k/.5),0,Math.min(1,k/.07));                                  // 엇갈린 참격
+      if(LOOK==='dance'){ crescent(mx,my,46,2.6,-1.2,t,q.t,.1,8,[c[1],c[2]],.7); crescent(mx,my,40,.5,4.3,t,q.t+.05,.1,7,[c[2],c[1]],.7); }                                  // 두 칼의 원무
+      if(LOOK==='chrono'){ ring(mx,my,48,c[1]); ring(mx,my,44,c[2]); for(let i=0;i<12;i++){ const a=i/12*TAU; line(mx+Math.cos(a)*36,my+Math.sin(a)*36,mx+Math.cos(a)*42,my+Math.sin(a)*42,c[0],i%3?1:2); } const a=-1.57-e*9; line(mx,my,mx+Math.cos(a)*32,my+Math.sin(a)*32,c[0],2); line(mx,my,mx+Math.cos(a/6)*20,my+Math.sin(a/6)*20,c[1],3); } // 거꾸로 도는 시계
+      if(LOOK==='curse'){ const y=my-8-e*24,q=Math.min(1,k/.08),r=R(17*q),bob=R(e*3); disc(mx,y,r+2,'#0c3020'); g.fillStyle='#0c3020'; g.fillRect(R(mx-11*q),R(y+r-6),R(22*q),12+bob); disc(mx,y,r,c[1]); disc(mx-2,y-2,r*.84,c[0]); g.fillStyle=c[0]; g.fillRect(R(mx-9*q),R(y+r-7),R(18*q),7); disc(mx-7*q,y+3,5*q,'#0c3020'); disc(mx+7*q,y+3,5*q,'#0c3020'); disc(mx-7*q,y+3,2*q,c[2]); disc(mx+7*q,y+3,2*q,c[2]); px(mx-1,y+9,'#0c3020',2,3); g.fillStyle=c[1]; g.fillRect(R(mx-8*q),R(y+r+1+bob),R(16*q),4); for(let i=-2;i<3;i++) px(mx+i*4*q-1,y+r-5,'#0c3020',1,5); } // 떠오르는 해골
+      if(LOOK==='star'){ const P5=[[-46,-20],[-20,-44],[8,-26],[36,-40],[46,2],[18,26]]; P5.forEach(([x,y],i)=>{ if(i) line(mx+P5[i-1][0],my+P5[i-1][1],mx+x,my+y,c[2],1,0,cl(k*16-i)); if(k*16>i) star(mx+x,my+y,6,c[1]); }); } // 별자리
+      if(LOOK==='high') for(let i=0;i<9;i++){ const x=mx-40+i*10,h=R((2+rnd(i)*5)*Math.min(1,k/.12)); for(let j=0;j<h;j++){ px(x-4,gy-3-j*4,'#1a0818',9,4); px(x-3,gy-2-j*4,j%2?c[1]:c[2],7,2); } } // 칩 탑
+      if(LOOK==='magic') for(let i=0;i<34;i++){ const a=i*.34+e*5,r=10+i*1.3; px(mx+Math.cos(a)*r*e,my+Math.sin(a)*r*.7*e,c[i%3],3,2); }                                       // 리본 소용돌이
+      if(LOOK==='thief'){ const r=40*Math.min(1,k/.1); for(let y=-r;y<=r;y++) for(let x=-r;x<=r;x++) if(x*x+y*y<=r*r){ const d=Math.hypot(x-r*.42,y+r*.22); if(d>r*.84) px(mx+x,my+y,d<r*.92?c[1]:d>r*1.24?c[0]:'#d8b8ff'); } for(let i=0;i<8;i++){ const a=i/8*TAU; puff(mx+Math.cos(a)*48*e,my+Math.sin(a)*30*e+10,9*(1-k/.6),[c[1],c[2]]); } } // 초승달과 연막
+    });
+  }
+
   // 실제 시간 → 장면 시간: stops 구간에서는 장면이 멈춘다
   const warp=(t,S)=>{ let o=0; for(const [a,d] of S){ if(t-o<=a) break; o+=Math.min(d,t-o-a); } return t-o; };
   const real=(s,S)=>S.reduce((a,[b,d])=>s>b?a+d:a,s);
@@ -162,7 +184,7 @@ const SKILL=(()=>{
     hud=[]; out0.clearRect(0,0,w,h); g.clearRect(0,0,w,h);
     if(imp&&!op){ // 임팩트 프레임: 흰 바탕 검은 그림자, 이어서 반전
       const a=imp===1?'#fff':'#08040c',b=imp===1?'#08040c':'#fff',id=s.id; g.fillStyle=a; g.fillRect(0,0,w,h); focus(mx,my,b,30,58,T*60|0); mon(mx+7,my,{c:b,sx:1.12,sy:.92}); hero(id,id==='luna'&&s.tier<3?1:id==='rose'&&s.tier<3?3:1+(id==='luna'),hx-4,gy,{c:b}); if(id==='rose') line(-4,my+22,w+6,my-18,b==='#fff'?'#ff4f8e':'#ff4f8e',q=>9*Math.sin(q*3.14)); out0.drawImage(world,R(sx),R(sy)); return; }
-    s.draw(t); if(!op){ const z=s.zoom&&s.zoom(t)>1.09?2:1,[fx,fy]=s.pan&&z>1?s.pan(t):[mx,my]; const W=w*z,HH=h*z; out0.imageSmoothingEnabled=false; out0.drawImage(world,R(-fx*(z-1)+sx),R(-fy*(z-1)+sy),R(W),R(HH));
+    s.draw(t); sig(t,s); if(!op){ const z=s.zoom&&s.zoom(t)>1.09?2:1,[fx,fy]=s.pan&&z>1?s.pan(t):[mx,my]; const W=w*z,HH=h*z; out0.imageSmoothingEnabled=false; out0.drawImage(world,R(-fx*(z-1)+sx),R(-fy*(z-1)+sy),R(W),R(HH));
       hud.forEach(a=>label(out0,...a));
       const bar=R(s.tier>1?out(seg(T,0,.15))*h*.07:0); if(bar){ out0.fillStyle='#000'; out0.fillRect(0,0,w,bar); out0.fillRect(0,h-bar,w,bar); } if(T<.1){ out0.globalCompositeOperation='destination-in'; veil(T/.1,'#000',out0); out0.globalCompositeOperation='source-over'; } }
     else { if(s.over<9){ out0.drawImage(world,0,0); hud.forEach(a=>label(out0,...a)); out0.globalCompositeOperation='destination-in'; veil(1-seg(t,s.reveal,s.end-.04),'#000',out0); if(t>=s.end-.04) out0.clearRect(0,0,w,h); out0.globalCompositeOperation='source-over'; } else out0.drawImage(world,0,0); }
@@ -170,7 +192,7 @@ const SKILL=(()=>{
   function setup(W,H2,at){ w=cv.width=W; h=cv.height=H2; world=document.createElement('canvas'); world.width=w; world.height=h; g=world.getContext('2d'); g.imageSmoothingEnabled=false; out0=cv.getContext('2d'); out0.imageSmoothingEnabled=false; pats={}; cx=w>>1; cy=R(h*.46); gy=R(h*.6); hx=R(cx-w*.24); mx=R(cx+w*.23); my=gy-31; }
   function play(id,tier,o={}){
     if(FX.calm||!SC[id]||cv) return Promise.resolve();
-    cv=document.createElement('canvas'); cv.id='skillfx'; MON=o.mon||MON; TOTAL=o.total||0; setup(Math.ceil(innerWidth/P),Math.ceil(innerHeight/P)); document.body.appendChild(cv);
+    cv=document.createElement('canvas'); cv.id='skillfx'; LOOK=JOB(o.look)?.hero===id?o.look:null; MON=o.mon||MON; TOTAL=o.total||0; setup(Math.ceil(innerWidth/P),Math.ceil(innerHeight/P)); document.body.appendChild(cv);
     const s=SC[id](tier); s.id=id; s.tier=tier; const rv=real(s.reveal,s.stops),end=real(s.end,s.stops),cue=s.cues.map(([a,f])=>[real(a,s.stops),f]).concat(s.hits.filter(q=>q.p>=.5).map(q=>[real(q.t,s.stops),()=>buzz(q.big||q.imp?[70,20,40]:18)])).sort((a,b)=>a[0]-b[0]);
     let t=0,last=performance.now(); const me=cv,kill=()=>{ me.remove(); if(cv===me) cv=null; };
     return new Promise(res=>{ let open=false; me.addEventListener('pointerdown',()=>{ if(t<rv){ t=rv; cue.length=0; SND.boom(); } });
@@ -179,5 +201,5 @@ const SKILL=(()=>{
         try{ render(s,t); }catch(e){ kill(); if(!open) res(); throw e; } requestAnimationFrame(step); };
       requestAnimationFrame(step); });
   }
-  return {play,_scene:(id,tier,W,H2,mon0,total)=>{ cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=SC[id](tier),c=cv; s.id=id; s.tier=tier; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
+  return {play,_scene:(id,tier,W,H2,mon0,total,look=null)=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=SC[id](tier),c=cv; s.id=id; s.tier=tier; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
 })();
