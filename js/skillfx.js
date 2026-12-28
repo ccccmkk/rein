@@ -405,5 +405,5 @@ const SKILL=(()=>{
         try{ render(s,t); }catch(e){ kill(); if(!open) res(); throw e; } requestAnimationFrame(step); };
       requestAnimationFrame(step); });
   }
-  return {place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=36`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
+  return {place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=37`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
 })();

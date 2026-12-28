@@ -143,5 +143,5 @@ const DUEL=(()=>{
     onList=draw; draw();
   }
   setInterval(track,5000);
-  return {connect,lobby,simulate,clean,get on(){ return !!D; },online:n=>Object.values(people).some(p=>p.nick===n)};
+  return {renick(){ meta={}; track(); },connect,lobby,simulate,clean,get on(){ return !!D; },online:n=>Object.values(people).some(p=>p.nick===n)};
 })();

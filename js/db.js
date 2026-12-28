@@ -57,3 +57,9 @@ async function pingSeen(nickname){
 async function getLeaderboard(by='best_run'){
   return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,job:game_state->>job,job3:game_state->>job3,job4:game_state->>job4,play:game_state->>playSec,jobs:game_state->jobs,hs:game_state->hs,floor:game_state->>floor,dw:game_state->duelW,dl:game_state->duelL,dd:game_state->duelD&order=${by==='duel'?'game_state->duelW.desc.nullslast,game_state->duelL.asc.nullslast':by+'.desc'},total_coins.desc&limit=20`);
 }
+
+// 닉네임 바꾸기: 기록이 든 줄의 이름만 바꾼다. 이미 있는 이름이면 서버가 거절한다. 'taken' | 'none' | true | null(연결 실패)
+async function renameScore(from,to){
+  const has=await sbFetch(`scores?nickname=eq.${encodeURIComponent(to)}&select=nickname&limit=1`); if(!has) return null; if(has.length) return 'taken';
+  const r=await sbFetch(`scores?nickname=eq.${encodeURIComponent(from)}`,{method:'PATCH',prefer:'return=representation',body:JSON.stringify({nickname:to})}); return r===null?null:Array.isArray(r)&&!r.length?'none':true;
+}
