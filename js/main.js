@@ -98,7 +98,7 @@ async function claimNick(nick){
 function initNickname(){
   $('player-nick').textContent=playerNick;
   if(DEMO) return afterBoot();
-  if(playerNick){ syncKnownNick(); pingSeen(playerNick); return afterBoot(); }
+  if(playerNick){ DUEL.connect(); syncKnownNick(); pingSeen(playerNick); return afterBoot(); }
   const modal=$('nick-modal'),input=$('nick-input'),ok=$('nick-ok');
   modal.classList.remove('hidden'); input.focus();
   const go=async()=>{
@@ -109,7 +109,7 @@ function initNickname(){
     ok.disabled=false;
     if(!done){ input.select(); return; }
     modal.classList.add('hidden');
-    $('player-nick').textContent=playerNick;
+    $('player-nick').textContent=playerNick; DUEL.connect();
     afterBoot();
   };
   ok.onclick=go;
@@ -464,7 +464,7 @@ $('lever').onclick=press;
 $('lever').onkeydown=e=>{ if(e.key==='Enter') press(); };
 gridEl.onclick=()=>{ if(game.spinning) hurry(); };
 addEventListener('keydown',e=>{
-  if(e.code!=='Space'||e.target.closest('input')||document.querySelector('.modal:not(.hidden),#big')||$('slot-view').classList.contains('hidden')) return;
+  if(e.code!=='Space'||e.target.closest('input')||document.querySelector('.modal:not(.hidden),#big,#duel,#duel-ask')||$('slot-view').classList.contains('hidden')) return;
   if(['nick-modal','milestone-modal','unlock-popup','mult-modal'].some(i=>!$(i).classList.contains('hidden'))) return;
   e.preventDefault(); if(!e.repeat) press();
 });
@@ -683,10 +683,11 @@ const RANKS={best_run:'한 판 최고',total_coins:'전체 코인',best_floor:'�
 async function buildRank(){
   const el=$('rank-content');
   el.innerHTML=`<div class="rank-tabs">${Object.entries(RANKS).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===rankBy}">${n}</button>`).join('')}</div>
-    <div class="stats"><div>내 한 판 최고<b>${fmt(game.bestRun)}</b></div><div>내 전체 코인<b>${fmt(game.totalEarn)}</b></div><div>내 최고 층<b>${game.bestFloor}층</b></div></div><div id="rank-list"></div>`;
+    <div class="stats"><div>내 한 판 최고<b>${fmt(game.bestRun)}</b></div><div>내 전체 코인<b>${fmt(game.totalEarn)}</b></div><div>내 최고 층<b>${game.bestFloor}층</b></div></div><div id="lobby"></div><div id="rank-list"></div>`;
   el.querySelector('.rank-tabs').onclick=e=>{ const k=e.target.dataset.k; if(k){ rankBy=k; buildRank(); } };
   const list=$('rank-list'),say=t=>{ list.innerHTML='<div class="rank-loading"></div>'; list.firstChild.textContent=t; };
-  if(DEMO) return say('체험판에서는 랭킹에 연결하지 않아');
+  if(DEMO) return say('체험판에서는 랭킹과 대결에 연결하지 않아');
+  DUEL.lobby($('lobby'));
   say('불러오는 중...');
   const rows=await getLeaderboard(rankBy);
   if(!rows||!rows.length) return say(rows?'아직 기록이 없어':'랭킹을 불러오지 못했어');
@@ -696,7 +697,7 @@ async function buildRank(){
     const put=(c,t,to=d)=>{ const s=document.createElement('span'); s.className=c; s.textContent=t; to.appendChild(s); return s; };
     put('rank-pos p'+(i+1),i+1);
     const me=r.nickname===playerNick,hid=me?game.hero:r.hero,h=HEROES.find(x=>x.id===hid),face=put('rank-face',''); if(h){ face.innerHTML=heroArt(h.id); face.title=h.name; }
-    const who=put('rank-nick',''),seen=me?[true,'접속 중']:seenText(r.updated_at); put('rn',r.nickname,who);
+    const who=put('rank-nick',''),seen=me||DUEL.online(r.nickname)?[true,'접속 중']:seenText(r.updated_at); put('rn',r.nickname,who);
     put('rs'+(seen[0]?' live':''),seen[1],who); put('rf',(h?h.name+' ':'')+`${me?game.floor:+r.floor||1}층 · 최고 ${+r.best_floor||1}층`,who);
     const n=put('rank-num','');
     put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n);

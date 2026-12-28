@@ -117,6 +117,8 @@ const QUESTS = [
   ...[[1,10],[5,30],[20,80],[100,300]].map(([n,c])=>['boss'+n,'skull',`보스 ${n}번 꺾기`,c,g=>g.bosses,n]),
   ...[[100,5],[1000,20],[10000,100]].map(([n,c])=>['spin'+n,'flame',`${n.toLocaleString()}번 돌리기`,c,g=>g.spinCount,n]),
   ...[[1e4,5,'1만'],[1e6,20,'100만'],[1e8,40,'1억'],[1e12,80,'1조'],[1e16,150,'1경']].map(([n,c,t])=>['total'+t,'coin',`전체 코인 ${t}`,c,g=>g.totalEarn,n]),
+  ['duel1','flame','대결 첫 승리',20,g=>g.duelW,1],
+  ['duel10','trophy','대결 10번 이기기',80,g=>g.duelW,10],
   ['evo1','bell@1','첫 진화',10,g=>Math.max(0,...Object.values(g.symLv)),5],
   ['evo4','crown@4','우주 심볼 만들기',100,g=>Math.max(0,...Object.values(g.symLv)),20],
   ['grid5','grid5','5×5 그리드 해금',15,g=>Math.max(...g.unlockedGridSizes),5],
@@ -241,6 +243,7 @@ class SlotGame{
     this.totalEarn=0;
     this.bestSpin=0;
     this.bosses=0;
+    this.duelW=0; this.duelL=0; this.duelD=0;
     this.revives=0;
     this.hero=null;
     this.charge=0;
@@ -322,7 +325,7 @@ class SlotGame{
   // 새 판: 진행은 비우고 별조각과 영구 성장, 최고 기록만 남긴다
   newRun(){
     const gain=this.runReward();
-    const keep={shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -824,7 +827,7 @@ class SlotGame{
       bestRun:this.bestRun,
       totalEarn:this.totalEarn,
       bestSpin:this.bestSpin,
-      bosses:this.bosses,
+      bosses:this.bosses, duelW:this.duelW, duelL:this.duelL, duelD:this.duelD,
       revives:this.revives,
       hero:this.hero,
       charge:this.charge,
@@ -875,7 +878,7 @@ class SlotGame{
     this.bestRun=s.bestRun??old;
     this.totalEarn=s.totalEarn??old;
     this.bestSpin=s.bestSpin??0;
-    this.bosses=s.bosses??0;
+    this.bosses=s.bosses??0; this.duelW=s.duelW??0; this.duelL=s.duelL??0; this.duelD=s.duelD??0;
     this.revives=s.revives??0;
     this.hero=s.hero??null;
     this.charge=s.charge??0;

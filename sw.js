@@ -1,6 +1,6 @@
-const VERSION='v27';
+const VERSION='v28';
 const CACHE='rein-'+VERSION;
-const FILES=['./','css/style.css?v=27','css/skin.css?v=27','js/db.js?v=27','js/slot.js?v=27','js/uni.js?v=27','js/audio.js?v=27','js/fx.js?v=27','js/skillfx.js?v=27','js/main.js?v=27','manifest.json','img/sprites.png','img/heroes.png','img/poses.png','img/mons.png','img/stage.png','img/wall.png','img/wood.png','img/cell.png','img/ribbon.png','img/cab0.png','img/cab1.png','img/f_panel.png','img/f_gold.png','img/f_dim.png','img/f_blue.png','img/f_thin.png','img/b_gold.png','img/b_red.png','img/b_gray.png','img/b_wood.png','img/b_blue.png','fonts/Galmuri14.woff2','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
+const FILES=['./','css/style.css?v=28','css/skin.css?v=28','js/db.js?v=28','js/slot.js?v=28','js/uni.js?v=28','js/audio.js?v=28','js/fx.js?v=28','js/skillfx.js?v=28','js/duel.js?v=28','js/main.js?v=28','manifest.json','img/sprites.png','img/heroes.png','img/poses.png','img/mons.png','img/stage.png','img/wall.png','img/wood.png','img/cell.png','img/ribbon.png','img/cab0.png','img/cab1.png','img/f_panel.png','img/f_gold.png','img/f_dim.png','img/f_blue.png','img/f_thin.png','img/b_gold.png','img/b_red.png','img/b_gray.png','img/b_wood.png','img/b_blue.png','fonts/Galmuri14.woff2','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));

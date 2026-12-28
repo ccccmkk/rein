@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>대결 연결 점검</title><body style="font:16px monospace;background:#12131f;color:#ffe07a"><h1>대결 연결 점검</h1><pre id="o"></pre>
+<script src="../js/db.js?v=28"></script><script>
+const o=document.getElementById('o'),log=t=>o.textContent+=t+'\n',T='realtime:rein-check';
+function peer(name,peerName){ return new Promise(res=>{ const w=new WebSocket(SUPABASE_URL.replace('http','ws')+'/realtime/v1/websocket?apikey='+SUPABASE_KEY+'&vsn=1.0.0'); let r=0; const p=(event,payload)=>w.send(JSON.stringify({topic:T,event,payload,ref:String(++r),join_ref:'1'}));
+ w.onopen=()=>{ log(name+' 소켓 열림'); p('phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:name,enabled:true},private:false}}); }; w.onerror=()=>log(name+' 오류'); w.onclose=e=>log(name+' 닫힘 '+e.code+' '+e.reason);
+ w.onmessage=e=>{ const m=JSON.parse(e.data); if(m.event==='phx_reply'){ log(name+' 참가 '+m.payload.status+(m.payload.status==='ok'?'':' '+JSON.stringify(m.payload.response))); if(m.payload.status==='ok'&&!w.ok){ w.ok=1; p('presence',{type:'presence',event:'track',payload:{nick:name}}); res({p}); } } if(m.event==='presence_diff') log(name+' 접속 목록 +'+Object.entries(m.payload.joins).map(([k,v])=>k+':'+v.metas[0].nick)); if(m.event==='broadcast') log(name+' 받음: '+m.payload.payload.text); }; }); }
+(async()=>{ const a=await peer('A'),b=await peer('B'); await new Promise(r=>setTimeout(r,1200)); a.p('broadcast',{type:'broadcast',event:'hi',payload:{text:'A가 보낸 말'}}); b.p('broadcast',{type:'broadcast',event:'hi',payload:{text:'B가 보낸 말'}}); })();
+</script></body></html>
