@@ -282,7 +282,7 @@ function upgradePrice(upg, currentLevel){
 
 class SlotGame{
   constructor(){
-    this.balance=1000;
+    this.balance=1000; this.autoMax=true;
     this.bet=10;
     this.gridSize=3;
     this.unlockedGridSizes=new Set([3]);
@@ -489,9 +489,10 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return o.length?o:[Math.max(1,Math.floor(this.balance))];
   }
   maxBet(){ return this.betOptions().pop(); }
-  setBet(v){ if(!this.spinning) this.bet=v; return this.fitBet(); }
+  setBet(v){ if(!this.spinning){ this.bet=v; this.autoMax=v>=this.maxBet(); } return this.fitBet(); }
   stepBet(d){ const o=this.betOptions(); this.fitBet(); return this.setBet(o[Math.max(0,Math.min(o.length-1,o.indexOf(this.bet)+d))]); }
-  fitBet(){ const o=this.betOptions(); this.bet=o.filter(v=>v<=this.bet).pop()||o[0]; return this.bet; }
+  // 기본은 항상 최대: 가진 돈으로 걸 수 있는 가장 큰 단계. 직접 낮추면 그 배수를 지킨다
+  fitBet(){ const o=this.betOptions(); if(this.autoMax){ this.bet=o[o.length-1]; return this.bet; } this.bet=o.filter(v=>v<=this.bet).pop()||o[0]; return this.bet; }
 
   // 소모품 값은 층의 베팅을 따라간다 (큰 베팅에 헐값으로 쓰는 것 방지)
   conPrice(item){ return Math.max(5,nice(item.price*floorBet(this.floor)*5)); }
@@ -558,15 +559,19 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return p;
   }
 
-  // 지금 세팅으로 한 스핀에 나올 수 있는 피해의 폭. 똑같은 복사본을 정해진 난수로 돌려 본다
-  power(n=240){
-    const s=JSON.parse(JSON.stringify(this.getState())),key=JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.symLv,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js]);
-    if(this._pw?.key===key) return this._pw;
-    const old=Math.random; let a=20261229,hit=[],sum=0; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  // 지금 세팅으로 n번 돌려 본 피해 목록. 똑같은 복사본을 정해진 난수로 돌리므로 실제 게임에는 영향이 없다
+  sample(n,seed=20261229){
+    const s=JSON.parse(JSON.stringify(this.getState())),old=Math.random,out=[]; let a=seed; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
     try{ const g=new SlotGame(); g.applyState(s); g.activeEffects.clear();
-      for(let i=0;i<n;i++){ g.balance=1e300; g.bet=s.bet; g.freeSpin=false; g.freeLeft=0; g.skillOn=false; g.charge=0; g.freeGot=9; g.floorWin=0; g.floorSpins=s.floorSpins; g.winStreak=s.winStreak||0; g.loseStreak=0; g.js=JSON.parse(JSON.stringify(s.js||{})); g.spin(); const r=g.resolve(); if(r.total>0) hit.push(r.total); sum+=r.total; }
+      for(let i=0;i<n;i++){ g.balance=1e300; g.bet=s.bet; g.freeSpin=false; g.freeLeft=0; g.skillOn=false; g.charge=0; g.freeGot=9; g.floorWin=0; g.floorSpins=s.floorSpins; g.winStreak=s.winStreak||0; g.loseStreak=0; g.js=JSON.parse(JSON.stringify(s.js||{})); g.spin(); out.push(g.resolve().total); }
     }finally{ Math.random=old; }
-    hit.sort((x,y)=>x-y); return this._pw={key,min:hit[0]||0,max:hit[hit.length-1]||0,avg:sum/n};
+    return out;
+  }
+  // 한 스핀에 나올 수 있는 피해의 폭
+  power(n=240){
+    const s=this.getState(),key=JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.symLv,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js]);
+    if(this._pw?.key===key) return this._pw;
+    const all=this.sample(n),hit=all.filter(x=>x>0).sort((x,y)=>x-y); return this._pw={key,min:hit[0]||0,max:hit[hit.length-1]||0,avg:all.reduce((x,y)=>x+y,0)/n};
   }
 
   canSpin(){return !this.spinning&&(this.free||this.balance>=this.bet);}
@@ -969,7 +974,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       if(st.ice){ boost(E.e,'빙결',F('ice')||1); st.ice=0; }
       if(F('full')&&this.held.length>=F('full')[0]) boost('star',E.t2[0],F('full')[1]);
       if(!this.flat){
-        if(F('every')&&used%F('every')[0]===0) boost(E.e,E.id==='bloom'?'꽃보라':E.t[0],F('every')[1]);
+        if(F('every')&&used%F('every')[0]===0) boost(E.e,E.id==='bloom'?'꽃보라':'예지 적중',F('every')[1]);
         if(F('first')&&used<=F('first')[0]) boost(E.e,'어둠 속',F('first')[1]);
         if(F('last')&&this.spinsLeft<1) boost(E.e,E.t2[0],F('last'));
       }
@@ -1040,7 +1045,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       pendingConsumable:this.pendingConsumable,
       pendingMilestone:this.pendingMilestone,
       suppressLevels:this.suppressLevels||{},
-      bet:this.bet,
+      bet:this.bet, autoMax:this.autoMax,
       runSpins:this.runSpins,
       runMax:this.runMax,
       runNo:this.runNo,
@@ -1092,7 +1097,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.pendingMilestone=s.pendingMilestone??null;
     this.suppressLevels=s.suppressLevels??{};
     // v23 이전 저장에는 아래 값이 없다
-    this.bet=s.bet>0?s.bet:10;
+    this.bet=s.bet>0?s.bet:10; this.autoMax=s.autoMax??true;
     this.runSpins=s.runSpins??(s.meta?0:this.spinCount);
     this.runMax=s.runMax??this.balance;
     this.runNo=s.runNo??1;

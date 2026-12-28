@@ -7,12 +7,23 @@ const MUSIC=(()=>{
     abyss:{bpm:136,ch:'Em C Am B Em G D B',drum:'k.hhs.h.kkh.s.hh',bass:'R R . R 8 . R 5',lead:`E5 . E5 G5 . B5 - A5|G5 - E5 . C5 - E5 .|A5 . A5 C6 . E6 - D6|B5 - - D#5 F#5 - B5 .|E6 - D6 B5 - G5 - .|D6 - B5 G5 - D5 - .|F#5 - A5 D6 - C6 A5 .|B5 - - - - - . .`},
     heaven:{bpm:128,ch:'F C Dm Bb F C Bb C Dm Am Bb F Gm Dm C C',drum:'k.h.s.h.k.hks.hh',bass:'R . 5 . 8 . 5 R',lead:`C5 F5 - A5 C6 - A5 -|G5 - E5 - C5 - - .|D5 F5 - A5 D6 - C6 -|Bb5 - - A5 G5 F5 - .|C6 - F6 - E6 D6 C6 -|G5 - C6 - E5 - - .|D6 - C6 Bb5 - F5 - -|G5 - - - C5 D5 E5 .|F6 - E6 D6 - A5 - -|C6 - A5 E5 - - - .|D6 - Bb5 F5 - D5 F5 Bb5|A5 - - - C6 - - .|Bb5 - A5 G5 - D5 G5 -|A5 - G5 F5 - D5 F5 -|G5 - - A5 Bb5 - C6 -|E5 - G5 - C6 - - .`},
     boss:{bpm:154,ch:'Dm Dm Bb C Dm Dm Gm A',drum:'k.k.s.k.k.k.s.ss',bass:'R R 8 R R 8 R 5',lead:`D5 D5 . D5 F5 . E5 D5|A5 . G#5 A5 . F5 D5 .|Bb5 . A5 Bb5 . F5 D5 .|C6 . Bb5 C6 . G5 E5 .|D6 - C6 A5 - F5 D5 .|F5 . G5 A5 . D6 - .|Bb5 . A5 G5 . D5 G5 .|A5 - C#6 - E6 - - .`},
+    over:{bpm:84,ch:'Am F C G Am F Dm E',drum:'k.....h.....h...',bass:'R - - 5 - - 8 -',lead:`A4 - - C5 E5 - - -|F5 - E5 - C5 - - .|E5 - - G5 - - E5 -|D5 - - - B4 - - .|A4 - C5 - E5 - A5 -|G5 - F5 - C5 - - .|D5 - F5 - E5 - D5 -|E5 - - - G#4 - - .`},
+    limbo:{bpm:66,ch:'Am Am F E',drum:'k.k.............',bass:'R - - - - - - -',lead:`E5 - - - - - . .|. . C5 - B4 - A4 -|F4 - - - A4 - - -|G#4 - - - - - . .`},
+  };
+  // 한 번만 울리는 짧은 곡
+  const J={
+    clear:{bpm:150,ch:'F C',drum:'k.h.s.h.k.k.s.ss',bass:'R . 5 . 8 . 5 R',lead:`C5 F5 A5 C6 - A5 C6 .|E6 - - F6 - - - -`},
+    boss:{bpm:148,ch:'Bb C F F',drum:'k.hhs.h.k.k.s.ss',bass:'R . R 5 8 . 5 R',lead:`Bb5 - Bb5 Bb5 - D6 F6 -|E6 - E6 C6 - E6 G6 -|A6 - - G6 - F6 - C6|F6 - - - - - - .`},
+    death:{bpm:78,ch:'Am F Dm E',drum:'k.......s.......',bass:'R - - - 5 - - -',lead:`A5 - G5 E5 - - C5 -|F5 - E5 C5 - - A4 -|D5 - - C5 B4 - A4 -|G#4 - - - - - - -`},
+    revive:{bpm:140,ch:'Bb C F',drum:'k.h.k.h.s.s.s.ss',bass:'R . R . 8 . 5 .',lead:`D5 F5 Bb5 D6 - Bb5 D6 -|E6 - C6 E6 - G6 - -|F6 - - - - - - .`},
+    warn:{bpm:132,ch:'Dm Dm',drum:'k.k.k.k.k.k.ssss',bass:'R R R R R R R R',lead:`D6 G#5 D6 G#5 D6 G#5 D6 G#5|D5 - - - C#5 - - -`},
+    doom:{bpm:124,ch:'Dm A',drum:'k...k...k.k.kkss',bass:'R - R - R R R R',lead:`D5 . D5 . F5 - E5 -|C#5 - - A4 - - - .`},
   };
   const N={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
   const midi=s=>N[s.slice(0,-1)]+12*(+s.slice(-1)+1),hz=m=>440*2**((m-69)/12);
-  for(const k in T){ const t=T[k]; t.ch=t.ch.split(' '); t.lead=t.lead.split('|').map(b=>b.trim().split(/\s+/)); t.bass=t.bass.split(' '); t.bars=t.lead.length; }
+  for(const t of [...Object.values(T),...Object.values(J)]){ t.ch=t.ch.split(' '); t.lead=t.lead.split('|').map(b=>b.trim().split(/\s+/)); t.bass=t.bass.split(' '); t.bars=t.lead.length; }
   let on=true,cur=null,want=null,timer=0,step=0,next=0,bus=null,filt=null,wave={},tense=false; try{ on=localStorage.getItem('rein_music')!=='0'; }catch(e){}
-  const VOL=.42;
+  const VOL=.42; let duckT=0,duckV=0,jb=null; // 연출 중에 낮춘 음량은 정한 시간까지 지킨다
   function setup(){
     const b=SND.bus(); if(!b) return false; if(bus) return true; const {ctx,to}=b;
     bus=ctx.createGain(); filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; bus.gain.value=0; bus.connect(filt); filt.connect(to);
@@ -43,7 +54,7 @@ const MUSIC=(()=>{
   }
   const live=()=>on&&!SND.muted&&!document.hidden;
   function level(v,s=.4){ if(!bus) return; const c=SND.bus().ctx,g=bus.gain; g.cancelScheduledValues(c.currentTime); g.setValueAtTime(g.value,c.currentTime); g.linearRampToValueAtTime(v,c.currentTime+s); }
-  function sync(){ if(live()&&want){ if(!setup()) return; if(!timer) timer=setInterval(tick,70); level(VOL); tick(); } else { level(0,.15); clearInterval(timer); timer=0; } }
+  function sync(){ if(live()&&want){ if(!setup()) return; if(!timer) timer=setInterval(tick,70); level(performance.now()<duckT?duckV:VOL); tick(); } else { level(0,.15); clearInterval(timer); timer=0; } }
   document.addEventListener('visibilitychange',sync);
   return {
     T,midi,get on(){ return on; },
@@ -51,7 +62,14 @@ const MUSIC=(()=>{
     // 층과 상황에 맞는 곡
     scene(k,o={}){ tense=!!o.tense; if(want!==k){ want=k; if(timer) level(VOL,.1); } sync(); if(filt){ const c=SND.bus().ctx; filt.frequency.linearRampToValueAtTime(o.far?750:9000,c.currentTime+.35); } },
     // 큰 연출이 나올 때 잠깐 줄인다
-    duck(sec=1.6,to=.09){ if(!timer) return; level(to,.08); clearTimeout(this._d); this._d=setTimeout(()=>timer&&level(VOL,.7),sec*1000); },
-    _play:play,_setup(ctx,to){ bus=ctx.createGain(); bus.gain.value=VOL; bus.connect(to); for(const [k,d] of [['lead',.25],['arp',.125]]){ const n=24,re=new Float32Array(n),im=new Float32Array(n); for(let i=1;i<n;i++) re[i]=2/(i*Math.PI)*Math.sin(Math.PI*i*d); wave[k]=ctx.createPeriodicWave(re,im); } },
+    duck(sec=1.6,to=.09){ duckT=Math.max(duckT,performance.now()+sec*1000); sec=(duckT-performance.now())/1000; duckV=to; if(!timer) return; level(to,.08); clearTimeout(this._d); this._d=setTimeout(()=>timer&&level(VOL,.7),sec*1000); },
+    // 짧은 곡은 효과음처럼 배경 음악을 꺼도 들린다
+    jingle(k){
+      const t=J[k],b=SND.bus(); if(!t||!b||SND.muted||b.ctx.state!=='running'||!setup()) return; const {ctx,to,noise}=b; if(jb){ const o=jb; o.gain.linearRampToValueAtTime(0,ctx.currentTime+.08); setTimeout(()=>o.disconnect(),200); }
+      jb=ctx.createGain(); jb.gain.value=.5; jb.connect(to); const old=bus,d=60/t.bpm/4,n=t.bars*16; bus=jb; try{ for(let i=0;i<n;i++) play(ctx,noise,t,i,ctx.currentTime+.04+i*d,d); }finally{ bus=old; } this.duck(n*d,.02); return n*d;
+    },
+    // 새 판이 시작되면 끝나는 노래는 접는다
+    hush(){ if(jb){ const o=jb,c=SND.bus().ctx; o.gain.linearRampToValueAtTime(0,c.currentTime+.2); setTimeout(()=>o.disconnect(),300); jb=null; } duckT=0; clearTimeout(this._d); if(timer) level(VOL,.3); },
+    J,_play:play,_setup(ctx,to){ bus=ctx.createGain(); bus.gain.value=VOL; bus.connect(to); for(const [k,d] of [['lead',.25],['arp',.125]]){ const n=24,re=new Float32Array(n),im=new Float32Array(n); for(let i=1;i<n;i++) re[i]=2/(i*Math.PI)*Math.sin(Math.PI*i*d); wave[k]=ctx.createPeriodicWave(re,im); } },
   };
 })();
