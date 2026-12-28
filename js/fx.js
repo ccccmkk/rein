@@ -2,7 +2,7 @@
 const FX=(()=>{
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const cv=document.getElementById('fx'),g=cv.getContext('2d');
-  const P=3,sheet=new Image(); sheet.src='img/sprites.png';
+  const P=2,sheet=new Image(); sheet.src='img/sprites.png';
   const COIN=SPRITES.indexOf('coin');
   const dot=(x,y,s)=>g.fillRect(Math.round(x/P)*P,Math.round(y/P)*P,s,s);
   let W=0,H=0,items=[],raf=0,last=0;
@@ -23,7 +23,7 @@ const FX=(()=>{
   const draw={
     spark(o,k,dt){
       o.vy+=o.grav*dt; o.vx*=.985; o.x+=o.vx*dt; o.y+=o.vy*dt;
-      g.fillStyle=k<.3?'#fff':o.color; dot(o.x,o.y,k<.55?P*2:P);
+      g.fillStyle=k<.3?'#fff':o.color; dot(o.x,o.y,k<.35?P*3:k<.7?P*2:P);
     },
     coin(o,k,dt){
       o.vy+=o.grav*dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.a+=o.va*dt;
@@ -34,12 +34,12 @@ const FX=(()=>{
       if(sheet.complete) g.drawImage(sheet,COIN%8*32,(COIN>>3)*32,32,32,Math.round((o.x-w/2)/P)*P,Math.round((o.y-h/2)/P)*P,w,h);
     },
     ring(o,k){
-      const r=o.r*(1-(1-k)**3),n=Math.max(12,Math.round(r/5)); g.fillStyle=k<.4?'#fff':o.color;
-      for(let i=0;i<n;i++) dot(o.x+Math.cos(i/n*6.283)*r,o.y+Math.sin(i/n*6.283)*r,k<.6?P*3:P);
+      const r=o.r*(1-(1-k)**3),n=Math.max(12,Math.round(r/6)); // 먼지 고리: 덩어리마다 크기가 다르고 흩어진다
+      for(let i=0;i<n;i++){ const q=(i*7%5)/5,z=P*Math.max(1,Math.round((4-q*2)*(1-k))),d=r+q*14*k; g.fillStyle=k<.25?'#fff':i%3?o.color:'#fff2c0'; dot(o.x+Math.cos(i/n*6.283)*d,o.y+Math.sin(i/n*6.283)*d,z); }
     },
     light(o,k){
-      g.globalCompositeOperation='lighter'; g.fillStyle=o.color; g.globalAlpha=.16;
-      for(let i=1;i<=4;i++){ g.beginPath(); g.arc(o.x,o.y,o.r*(1-k)*i/4,0,7); g.fill(); }
+      const r=o.r*(1-k); g.fillStyle=o.color; // 디더로 번지는 빛
+      for(let y=-r;y<r;y+=P*2) for(let x=-r;x<r;x+=P*2){ const d=Math.hypot(x,y)/r; if(d<.45||(d<1&&((x+y)/P/2&1))) if(((x-y)/P/2&1)===0) dot(o.x+x,o.y+y,P); }
     },
     shot(o,k){
       const e=k*k,x=o.x+(o.tx-o.x)*e,y=o.y+(o.ty-o.y)*e-Math.sin(k*3.14)*40;

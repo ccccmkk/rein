@@ -48,7 +48,12 @@ async function loadGameState(nickname){
   return typeof row.game_state==='string' ? JSON.parse(row.game_state) : row.game_state;
 }
 
+// 화면을 켜 둔 동안 1분마다 접속 시각만 갱신한다
+async function pingSeen(nickname){
+  return sbFetch(`scores?nickname=eq.${encodeURIComponent(nickname)}`,{method:'PATCH',prefer:'return=minimal',body:JSON.stringify({updated_at:new Date().toISOString()})});
+}
+
 // by: best_run(한 판 최고), total_coins(전체 코인), best_floor(최고 층)
 async function getLeaderboard(by='best_run'){
-  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor&order=${by}.desc,total_coins.desc&limit=20`);
+  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,floor:game_state->>floor&order=${by}.desc,total_coins.desc&limit=20`);
 }

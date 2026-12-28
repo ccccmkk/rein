@@ -1,6 +1,6 @@
-const VERSION='v25';
+const VERSION='v26';
 const CACHE='rein-'+VERSION;
-const FILES=['./','css/style.css?v=25','js/db.js?v=25','js/slot.js?v=25','js/uni.js?v=25','js/audio.js?v=25','js/fx.js?v=25','js/skillfx.js?v=25','js/main.js?v=25','manifest.json','img/sprites.png','img/heroes.png','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
+const FILES=['./','css/style.css?v=26','css/skin.css?v=26','js/db.js?v=26','js/slot.js?v=26','js/uni.js?v=26','js/audio.js?v=26','js/fx.js?v=26','js/skillfx.js?v=26','js/main.js?v=26','manifest.json','img/sprites.png','img/heroes.png','img/poses.png','img/mons.png','img/stage.png','img/wall.png','img/wood.png','img/cell.png','img/ribbon.png','img/cab0.png','img/cab1.png','img/f_panel.png','img/f_gold.png','img/f_dim.png','img/f_blue.png','img/f_thin.png','img/b_gold.png','img/b_red.png','img/b_gray.png','img/b_wood.png','img/b_blue.png','fonts/Galmuri14.woff2','fonts/Galmuri11.woff2','fonts/Galmuri11-Bold.woff2','icons/icon-192.png','icons/icon-512.png'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));

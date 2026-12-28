@@ -98,7 +98,7 @@ async function claimNick(nick){
 function initNickname(){
   $('player-nick').textContent=playerNick;
   if(DEMO) return afterBoot();
-  if(playerNick){ syncKnownNick(); return afterBoot(); }
+  if(playerNick){ syncKnownNick(); pingSeen(playerNick); return afterBoot(); }
   const modal=$('nick-modal'),input=$('nick-input'),ok=$('nick-ok');
   modal.classList.remove('hidden'); input.focus();
   const go=async()=>{
@@ -324,6 +324,7 @@ function buildRevealList(res){
 
 // 당첨금이 몬스터에게 날아가 체력을 깎는다. 화면만 먼저 줄이고 실제 값은 이미 계산돼 있다
 function strike(from,add,sum){
+  if(!FX.calm) $('hero-img').animate([{transform:'none'},{transform:'translateX(-3px)',offset:.25},{transform:'translateX(11px)',offset:.5},{transform:'none'}],{duration:200,easing:'steps(5)'});
   const mon=$('mon'),to=FX.center(mon),before=game.floorWin-(game.history[0]?.win||0);
   FX.shot(from,to,()=>{
     heroPose(); mon.classList.remove('hit'); void mon.offsetWidth; mon.classList.add('hit');
@@ -383,7 +384,7 @@ async function reveal(res){
 
 async function bigWin(res,tier){
   fast=false; heroFace(1);
-  await SKILL.play(game.hero,tier,FX.center(gridEl));
+  await SKILL.play(game.hero,tier,{mon:game.monster[0],total:res.total});
   const el=document.createElement('div'); el.id='big'; el.className='t'+tier;
   el.innerHTML='<div id="big-title"></div><div id="big-sum"></div><div id="big-x"></div>';
   const [title,sum,x]=el.children;
@@ -410,11 +411,11 @@ async function bigWin(res,tier){
 
 // 저해상도 캔버스에 픽셀 단위로 햇살을 그린다
 function rays(el,tier){
-  const cv=document.createElement('canvas'),w=cv.width=72,h=cv.height=Math.round(72*innerHeight/innerWidth),g=cv.getContext('2d');
-  const [a,b]=[['#1a0b36','#33196a'],['#241048','#5a2a9c'],['#4a0f24','#8f1d2e']][tier-1];
+  const cv=document.createElement('canvas'),w=cv.width=Math.round(innerWidth/4),h=cv.height=Math.round(innerHeight/4),g=cv.getContext('2d');
+  const b=['#e8b23a','#e8b23a','#f27058'][tier-1];
   let t=0;
-  const draw=()=>{ g.fillStyle=a; g.fillRect(0,0,w,h); g.fillStyle=b;
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(Math.floor((Math.atan2(y-h/2,x-w/2)+t)/(Math.PI/9))&1) g.fillRect(x,y,1,1);
+  const draw=()=>{ g.clearRect(0,0,w,h); g.fillStyle=b;
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const d=Math.hypot(x-w/2,y-h/2)/(w*.75),k=Math.floor((Math.atan2(y-h/2,x-w/2)+t)/(Math.PI/9))&1; if(k&&d<1&&(x+y)%2===0&&(d<.55||(x&1))) g.fillRect(x,y,1,1); } // 무대 위에 듬성듬성 얹는 빛
     t+=.045; };
   draw(); el.prepend(cv);
   const id=FX.calm?0:setInterval(draw,90);
@@ -569,6 +570,7 @@ function buildConsumableBar(){
     b.onclick=()=>{ const r=game.setPendingConsumable(item.id); buildConsumableBar(); if(r==='set'){ SND.hit(2); toast(`${item.name}: 켜 둔 동안 스핀마다 하나씩 써`); } };
     bar.appendChild(b);
   }
+  sizeCells(); // 줄이 생기면 릴 크기가 바뀐다
 }
 
 function buildUpgradeTab(){
@@ -693,12 +695,23 @@ async function buildRank(){
     const d=document.createElement('div'); d.className='rank-row'+(r.nickname===playerNick?' rank-me':'');
     const put=(c,t,to=d)=>{ const s=document.createElement('span'); s.className=c; s.textContent=t; to.appendChild(s); return s; };
     put('rank-pos p'+(i+1),i+1);
-    const who=put('rank-nick',''); put('rn',r.nickname,who); put('rf',(+r.best_floor||1)+'층',who);
+    const me=r.nickname===playerNick,hid=me?game.hero:r.hero,h=HEROES.find(x=>x.id===hid),face=put('rank-face',''); if(h){ face.innerHTML=heroArt(h.id); face.title=h.name; }
+    const who=put('rank-nick',''),seen=me?[true,'접속 중']:seenText(r.updated_at); put('rn',r.nickname,who);
+    put('rs'+(seen[0]?' live':''),seen[1],who); put('rf',(h?h.name+' ':'')+`${me?game.floor:+r.floor||1}층 · 최고 ${+r.best_floor||1}층`,who);
     const n=put('rank-num','');
     put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n);
     list.appendChild(d);
   });
 }
+
+// 최근 2분 30초 안에 신호가 있으면 접속 중
+function seenText(at){
+  const s=(Date.now()-Date.parse(at))/1000; if(!(s>=-300)) return [false,'기록 없음'];
+  if(s<150) return [true,'접속 중'];
+  const m=Math.floor(s/60),d=Math.floor(m/1440); return [false,m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':d<30?d+'일 전':new Date(at).toLocaleDateString('ko-KR')];
+}
+setInterval(()=>{ if(!DEMO&&playerNick&&!document.hidden) pingSeen(playerNick); },60000);
+document.addEventListener('visibilitychange',()=>{ if(!DEMO&&playerNick&&!document.hidden) pingSeen(playerNick); });
 
 // ── 화면 갱신 ─────────────────────────────────────────
 function updateHistory(){
@@ -729,7 +742,7 @@ $('hero').onclick=()=>{
 
 // 캐릭터 고르기 카드. 고르면 done(id)
 function heroCards(box,now,done){
-  box.className='heroes'; box.innerHTML=HEROES.map(h=>`<button data-h="${h.id}" aria-pressed="${h.id===now}" style="--hc:${h.color}">${heroArt(h.id)}<b>${h.name}</b><small>${h.job}</small></button>`).join('')+'<div class="hero-info"></div>';
+  box.className='heroes'; box.innerHTML=HEROES.map(h=>`<button data-h="${h.id}" aria-pressed="${h.id===now}" style="--hc:${h.color}">${heroArt(h.id)}<b>${h.name}</b><small>${h.job.replace(' · ','<br>')}</small></button>`).join('')+'<div class="hero-info"></div>';
   const show=id=>{ const h=HEROES.find(x=>x.id===id); box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===id));
     box.querySelector('.hero-info').innerHTML=h?`<p>${h.passive}</p><p><b>${h.skill}</b> ${h.sdesc} <small>(${h.need}번 충전)</small></p>`:'<p>캐릭터를 눌러 봐</p>'; };
   show(now);
@@ -743,10 +756,11 @@ function pickHero(then){
   go.onclick=()=>{ game.setHero(id); m.classList.add('hidden'); m.innerHTML=''; refreshAll(); persist(); then?.(); };
   m.classList.remove('hidden');
 }
+const MON_ART=SPRITES.filter(n=>/^[mb]_/.test(n)); // img/mons.png 순서
 function updateFloor(){
   const b=game.boss,p=Math.min(1,game.floorWin/game.target);
   const [img,name]=game.monster,hp=Math.max(0,game.target-game.floorWin);
-  if($('mon').dataset.k!==img+game.floor){ $('mon').dataset.k=img+game.floor; $('mon').innerHTML=ico(img); $('mon').className=b?'boss':''; }
+  if($('mon').dataset.k!==img+game.floor){ $('mon').dataset.k=img+game.floor; $('mon').innerHTML=`<i style="--m:${MON_ART.indexOf(img)}"></i>`; $('mon').className=b?'boss':''; }
   $('floor-name').innerHTML=`<b>${game.floor}층</b> ${name}`;
   $('floor-left').innerHTML=`남은 스핀 <b>${game.spinsLeft}</b>`;
   $('floor-left').classList.toggle('low',game.spinsLeft<=5);

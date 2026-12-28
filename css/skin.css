@@ -1,0 +1,122 @@
+/* 도트 스킨: 모든 그림은 한 칸 = 2px. 글자는 폰트 원래 크기의 정수배(12, 15, 24, 30, 36, 48)만 쓴다. 그림은 tools/ui.py */
+@font-face{font-family:G14;src:url(../fonts/Galmuri14.woff2) format('woff2');font-display:swap}
+:root{--ink:#0c080e;--text:#f4e8d0;--dim:#b09a86;--hi:#ffe07a;--gold:#e8b23a;--gold2:#ffe07a;--line:#573026}
+body,#app{background:#12131f}
+#app,.sheet,#nick-card,#mult-card,#unlock-card,#milestone-card,#effect-toast,.quest-pop,#cutin,#big,#floor-up,button,input{font-family:G14,Galmuri,monospace;font-size:15px;color:var(--text);-webkit-font-smoothing:none;letter-spacing:0}
+b,strong,.shop-name,.ms-perk-name,h2,.sect,.tab-btn,.rn{font-family:Galmuri,monospace;font-weight:700}
+#app small,.sheet small,.shop-desc,.ms-perk-desc,.own-count,.rf,.rank-num,#rs-detail,.fl2,#floor-goal,.pl,.bal-label,.player-nick,.relic,.relic small,.q-coin,.wipe,.stats div,.hero-info,.log-row p{font-family:Galmuri,monospace;font-size:12px;line-height:18px}
+.shop-name,.ms-perk-name,.rn,.stats b,.log-row b,.uni-box b,.hero-info b,.heroes b{font-size:12px}.stats b{font-size:24px;line-height:30px}
+.ico{width:32px;height:32px;vertical-align:-10px}
+[class*=btn],button,.sheet,img,.girl,.ico,#mon i{image-rendering:pixelated}
+button:disabled{opacity:1}
+
+/* 벽 */
+#app,#slot-view,#shop-view,#upg-view,#quest-view,#rank-view{background:#12131f url(../img/wall.png) 0 0/128px 128px;image-rendering:pixelated}
+#grid-area::before{display:none}
+#nick-modal,#mult-modal,#unlock-popup,#milestone-modal,#ask,#run-modal,#floor-up{background:#06060ce0}
+
+/* 위쪽 나무판과 탭 */
+#topbar,#dock{background:url(../img/wood.png) 0 0/64px 64px;image-rendering:pixelated;border:0;position:relative}
+#topbar{box-shadow:inset 0 -2px 0 #0c080e,inset 0 -4px 0 #7a4416,inset 0 -6px 0 #e8b23a,inset 0 -8px 0 #0c080e;padding-bottom:14px}
+#dock{box-shadow:inset 0 2px 0 #0c080e,inset 0 4px 0 #ffe07a,inset 0 6px 0 #b8791f,inset 0 8px 0 #0c080e;padding-top:20px}
+.brand,.brand-sub{font-family:Galmuri;font-size:24px;color:#ffe07a;letter-spacing:0;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 #7a4416,0 4px 0 var(--ink)}.brand-sub{color:#f27058}
+#balance{font-family:Galmuri;font-weight:700;font-size:24px;line-height:26px;color:#ffe07a;text-shadow:2px 2px 0 var(--ink)}
+.player-nick,.bal-label{color:var(--dim)}
+#tabs{background:#0c080e;border:0;padding:4px 4px 0;gap:2px}
+.tab-btn{border:0;margin:0;min-height:42px;font-size:12px;color:var(--dim);background:none;border-style:solid;border-width:10px 10px 14px;border-image:url(../img/b_wood.png) 5 5 7 fill;padding:0;line-height:18px}
+.tab-btn.active{color:#2a1204;border-image-source:url(../img/b_gold.png)}
+
+/* 틀 */
+.shop-item,.rank-row,.ms-perk-card,.log-row,.uni-box,.hero-info,.relic,#panel,.stats div,.pay:not(.hd),.quest-pop,#effect-toast,.heroes button,.rank-tabs button{border-style:solid;border-width:14px;border-image:url(../img/f_thin.png) 7 fill;background:#24110f url(../img/wood.png) 0 0/64px 64px padding-box padding-box;box-shadow:none;padding:0;color:var(--text)}
+.shop-item,.ms-perk-card,.uni-box,.rank-me{border-image-source:url(../img/f_panel.png)}
+.uni-box,.quest-pop{border-image-source:url(../img/f_blue.png);background:#17335c}
+.relic,.stats div,.pay:not(.hd),.rank-tabs button,.hero-info,.log-row{border-width:10px;border-image:url(../img/f_thin.png) 5 fill;background:#24110f padding-box}
+.shop-item{padding:2px 0;margin:0}.shop-item.shop-owned{opacity:1;filter:none;border-image-source:url(../img/f_dim.png);background:#1c1a24 padding-box}.shop-owned .shop-name,.shop-owned .shop-desc{color:#807f90}
+.shop-name{color:#ffe07a;line-height:18px}.own-count,.ms-perk-name small{color:#6cc0e0}.shop-desc{color:#d8c4ac}
+.shop-emoji,.shop-emoji .ico,.shop-emoji .ico2{width:64px;height:64px}.shop-item{gap:8px}.shop-emoji{margin:-8px 0 -8px -6px}
+.sect{font-size:12px;color:#ffe07a;border:0;background:none;padding:12px 2px 8px;text-shadow:2px 2px 0 var(--ink)}
+.lvbars{gap:2px;margin-top:4px}.lvbar{width:10px;height:8px;background:#0c080e;box-shadow:inset 0 0 0 2px #40211e}.lvbar.filled{background:#e8b23a;box-shadow:inset 0 2px 0 #ffe07a,inset 0 -2px 0 #7a4416}
+.sheet,#nick-card,#mult-card,#unlock-card,#milestone-card{border-style:solid;border-width:18px;border-image:url(../img/f_gold.png) 9 fill;background:url(../img/wood.png) 0 0/64px 64px padding-box,#24110f padding-box;box-shadow:none;padding:6px 4px;image-rendering:pixelated}
+.sheet h2,#nick-title,.mult-modal-title,#ms-title,#up-name{font-family:Galmuri;font-size:24px;line-height:30px;color:#ffe07a;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 #7a4416,0 4px 0 var(--ink)}
+.sheet p,#up-desc,#nick-sub,#ms-sub{font-size:15px;line-height:22px;color:#e8d6bc}
+input{border:0!important;background:#0c080e!important;box-shadow:inset 0 2px 0 #000,0 0 0 2px #7a4416!important;border-radius:0!important;height:48px;text-align:center;font-size:16px!important}
+.pay{font-size:12px;font-family:Galmuri}.pay.hd{color:var(--dim)}
+
+/* 단추 */
+.shop-btn,.big-btn,.btns button,#up-close,#nick-ok,#spin-btn,#sub-row button,.settings-btn,#mult-close,.rank-refresh-btn,.swap,.con-use-btn,.gs-btn,#bet-box button{background:none;border-style:solid;border-width:10px 10px 14px;border-image:url(../img/b_gold.png) 5 5 7 fill;box-shadow:none;color:#2a1204;text-shadow:none;margin:0;padding:0 4px;min-height:44px;font-family:Galmuri;font-weight:700;font-size:12px;border-radius:0}
+.big-btn,#nick-ok,#up-close,.btns button{font-size:15px;font-family:G14;width:100%;min-height:52px}#up-close{width:auto;min-width:120px}
+.shop-btn{min-width:88px;flex:none}.shop-btn .ico{width:32px;height:32px;margin:-10px 2px -8px -8px;vertical-align:-10px}
+.shop-btn.poor,.big-btn:disabled,#ask .danger:disabled,#sub-row button:disabled,#bet-box button:disabled{border-image-source:url(../img/b_gray.png);color:#a8a6b8;opacity:1}
+.shop-btn.owned{border-image-source:url(../img/b_gray.png);color:#a8a6b8}
+.btns .no,#mult-close,#sub-row button,.settings-btn,.rank-refresh-btn,.con-use-btn,.gs-btn,#bet-box button{border-image-source:url(../img/b_wood.png);color:#ffe9c4}
+.swap,.con-pending{border-image-source:url(../img/b_blue.png)!important;color:#fff}
+.btns .danger,#spin-btn,.auto-active{border-image-source:url(../img/b_red.png)!important;color:#fff}
+.gs-btn.active{border-image-source:url(../img/b_gold.png);color:#2a1204}
+#spin-btn{font-size:36px;line-height:36px;text-shadow:2px 0 0 #2a0a14,-2px 0 0 #2a0a14,0 -2px 0 #2a0a14,0 4px 0 #2a0a14;padding:0}#spin-btn small,#spin-btn span{font-size:12px;line-height:16px}
+#spin-btn.busy{border-image-source:url(../img/b_gray.png)!important;background:none}
+.shop-btn:active:not(:disabled),.big-btn:active,.btns button:active,#spin-btn:active,#nick-ok:active,#up-close:active,#sub-row button:active,#bet-box button:active,.tab-btn:active{transform:translateY(4px);box-shadow:none;filter:brightness(.86)}
+#bet-box{background:none;box-shadow:none;gap:6px;padding:0}#bet-box button{width:48px;font-size:24px;line-height:20px;padding:0}#bet-mid{background:#0c080e;box-shadow:inset 0 0 0 2px #7a4416;align-self:stretch;display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0}#bet-mid small{color:var(--dim);line-height:14px!important}#bet-val{font-family:Galmuri;font-weight:700;font-size:12px;color:#ffe07a}
+#sub-row{gap:6px}#sub-row button{padding:0}#dock{gap:10px;padding-inline:12px}
+.icon-btn{background:none;border:0;box-shadow:none}
+
+/* 무대: 캐릭터와 몬스터가 슬롯 뒤에 선다 */
+#floor{height:138px;padding:0;margin-bottom:-12px;grid-template-columns:128px minmax(0,1fr) 128px;grid-template-rows:auto auto 1fr;column-gap:0;align-items:start;background:url(../img/stage.png) calc(50% + 96px) -34px/416px 300px repeat-x,#12131f;filter:none;overflow:hidden;flex-shrink:0;image-rendering:pixelated}
+#hero{width:128px;height:138px;grid-row:1/4;margin-left:-12px}#hero-img{height:138px;overflow:visible}#hero-img .girl{--z:2;margin:0}
+#mon-box{width:128px;height:128px;grid-row:1/4;margin:6px 0 0 6px}#mon i{display:block;width:128px;height:128px;background:url(../img/mons.png) calc(var(--m)*-128px) 0/auto 128px;animation:idle 1s steps(2) infinite alternate}
+#mon.hit i{animation:ouch .24s steps(3)}#mon.die i{animation:die .42s steps(5) forwards}#mon:not(.boss) i{margin-top:4px}
+#floor .fl{margin:10px -10px 4px;grid-column:2;flex-direction:column;font-size:12px;gap:0;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink)}#floor-name{font-family:Galmuri;font-size:12px;line-height:18px;color:var(--text);z-index:3;text-align:center}#floor-name b{display:block;font-size:24px;line-height:26px;color:#ffe07a}
+#floor-bar{height:24px;margin:0 -14px;background:#0c080e;box-shadow:0 0 0 2px #0c080e,0 0 0 4px #b8791f,0 0 0 6px #0c080e;z-index:3}
+#floor #floor-fill{background:linear-gradient(#ffb48c 0 2px,#f27058 2px 6px,#d23a3a 6px 16px,#9c1c2c 16px 22px,#5e1020 22px)}#floor.boss #floor-fill{background:linear-gradient(#e0c4ff 0 2px,#b07af0 2px 6px,#7c48c8 6px 16px,#50288c 16px 22px,#2c1454 22px)}#floor.boss #floor-bar{box-shadow:0 0 0 2px #0c080e,0 0 0 4px #ffe07a,0 0 0 6px #0c080e}
+#floor-goal{font-family:Galmuri;font-weight:700;color:#fff}
+.fl2{margin:9px -14px 0;gap:0 6px;z-index:3;color:var(--text);text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink);line-height:16px!important}#floor-rule{color:#ffb48c;line-height:15px}
+#hero-gauge{position:absolute;left:24px;right:24px;bottom:16px;margin:0;height:8px;box-shadow:0 0 0 2px #0c080e;z-index:4}#hero.ready #hero-gauge{box-shadow:0 0 0 2px #0c080e,0 0 0 4px #ffe07a}#hero-gauge{overflow:hidden}#hero-gauge i{background:linear-gradient(#c4f0f8 0 2px,#3a86bc 2px)}
+#hero.ready::after{font-family:Galmuri;font-size:12px;line-height:18px;top:8px;left:56%;box-shadow:0 0 0 2px var(--ink);z-index:5}
+.dmg{left:50%;top:18px;font-family:Galmuri;font-size:24px;z-index:9;text-shadow:2px 0 0 #2a0a14,-2px 0 0 #2a0a14,0 2px 0 #2a0a14,0 -2px 0 #2a0a14}
+
+/* 슬롯 캐비닛 */
+#grid-area{padding:0 8px 8px 10px;z-index:6;gap:6px;position:relative}
+#grid-wrap{background:none;border-style:solid;border-width:22px;border-image:url(../img/cab0.png) 11 round;padding:0;box-shadow:none;animation:cab .7s steps(1) infinite;image-rendering:pixelated}
+@keyframes cab{50%{border-image-source:url(../img/cab1.png)}}
+#grid-wrap::before,#grid-wrap::after{display:none}
+#grid{background:#1c121e;box-shadow:none;padding:2px;gap:2px}.reel{background:#1c121e}
+.cell,.cell.sp-wild,.cell.sp-bomb,.cell.sp-double,.cell.sp-gift,.cell.sp-mega{background:url(../img/cell.png) 0 0/100% 100%;image-rendering:pixelated;border:0}
+.cell.win,.cell.win[class*=sp-]{background:#ffe07a;box-shadow:inset 0 0 0 2px #0c080e,inset 0 0 0 6px #d23a3a}
+#lever-base{background:#4c4b5a;box-shadow:inset 0 2px 0 #807f90,inset 2px 0 0 #646374,inset 0 -6px 0 #262530,0 0 0 2px #0c080e;width:44px;height:28px}
+#lever-rod{box-shadow:0 0 0 2px #0c080e;background:linear-gradient(90deg,#fff7cf 0 2px,#ffe07a 2px 4px,#e8b23a 4px 8px,#7a4416 8px);width:10px}#lever-knob{width:64px;height:64px;margin-left:-4px;margin-top:-8px}
+#result{height:46px}#rs-amount{font-family:Galmuri;font-weight:700;font-size:24px;line-height:28px;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 var(--ink),0 4px 0 var(--ink)}#rs-amount.on{color:#ffe07a;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 #7a4416,0 4px 0 var(--ink)}#rs-detail{line-height:16px;text-shadow:2px 2px 0 var(--ink)}
+#panel{width:calc(100% - 16px);margin:0 8px 8px;border-width:12px;border-image:url(../img/f_panel.png) 8 fill;gap:4px 6px}
+.wl-item,.hi,.wl-item.wl-line,.wl-item.wl-scatter,.wl-item.wl-double,.wl-item.wl-mega,.wl-item.wl-bingo,.wl-item.wl-tax{font-family:Galmuri;font-size:12px;line-height:22px;height:22px;padding:0 6px;background:#0c080e;box-shadow:none;border:0}.wl-item .ico{width:32px;height:32px;margin:-8px 0 -8px -6px;vertical-align:-10px}.pl{line-height:22px;color:#e8b23a}#win-lines,#history{min-height:22px;gap:4px}#win-lines{max-height:48px}
+.hi.win{background:#573026;color:#ffe07a}.hi.lose{color:#8a786a}
+
+/* 그 밖 */
+.heroes button{padding:0;border-width:8px;border-image:url(../img/f_thin.png) 5 fill}.heroes button .girl{--z:1}.heroes button[aria-pressed=true]{border-image-source:url(../img/f_gold.png);background:#573026 padding-box;box-shadow:none}
+@media (min-width:380px){.heroes{gap:4px}.heroes button .girl{--z:1.5}}.heroes button{overflow:hidden;min-width:0}.heroes small{display:block;line-height:14px!important;margin-top:2px}
+.hero-info{min-height:74px;font-size:12px}
+#cutin{background:linear-gradient(#0c080e 0 2px,#ffe07a 2px 4px,#b8791f 4px 6px,#0c080e 6px 8px,transparent 8px 148px,#0c080e 148px 150px,#b8791f 150px 152px,#7a4416 152px 154px,#0c080e 154px),url(../img/stage.png) 40% 20%/624px 450px;image-rendering:pixelated}#cutin b{font-family:Galmuri;font-size:36px;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 4px 0 var(--ink)}#cutin span{font-size:15px;text-shadow:2px 2px 0 var(--ink)}
+#big{background:#0c080e url(../img/stage.png) 50% 50%/auto 100%!important;image-rendering:pixelated}#big canvas{opacity:1}
+#big-title{font-family:Galmuri;font-size:48px;line-height:56px;color:#ffe07a;border-style:solid;border-width:8px 36px 16px;border-image:url(../img/ribbon.png) 4 18 8 fill;padding:2px 0;max-width:100vw;white-space:nowrap;text-shadow:2px 0 0 #2a0a14,-2px 0 0 #2a0a14,0 -2px 0 #2a0a14,0 2px 0 #b8791f,0 4px 0 #2a0a14,2px 4px 0 #2a0a14,-2px 4px 0 #2a0a14}
+#big-sum{font-family:Galmuri;font-size:36px;line-height:44px;text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),0 4px 0 var(--ink)}#big-x{font-size:15px;color:#ffe07a;background:#0c080e;box-shadow:0 0 0 2px #7a4416}
+#floor-up{background:#06060ccc}#floor-up b{font-family:Galmuri;font-size:36px;color:#ffe07a}#floor-up span,#floor-up i,#floor-up em{font-size:15px}
+.rank-tabs{gap:4px}.rank-tabs button{border-width:10px 10px 14px;border-image:url(../img/b_wood.png) 5 5 7 fill;background:none;font-family:Galmuri;font-weight:700;font-size:12px}.rank-tabs button[aria-pressed=true]{border-image-source:url(../img/b_gold.png);background:none;color:#2a1204;box-shadow:none}
+.rank-num .on{font-size:12px;color:#ffe07a}.rank-pos{font-family:Galmuri;font-size:24px}.rf{color:#6cc0e0}
+.uni-box>.ico{width:64px;height:64px}.uni-box b{font-size:30px}.uni-box p{font-size:12px;font-family:Galmuri}.q-bar{height:10px;box-shadow:0 0 0 2px #0c080e}.q-bar i{background:linear-gradient(#c4f0f8 0 2px,#3a86bc 2px 8px,#24568c 8px)}.q-done{border-image-source:url(../img/f_gold.png)}
+.quest-pop{padding:0}.quest-pop>.ico{width:32px;height:32px}#effect-toast{border-image-source:url(../img/f_gold.png);bottom:160px;font-size:15px}
+.ms-perk-e,.ms-perk-e .ico,.ms-perk-e .ico2{width:64px;height:64px}.wipe button{border:0;font-size:12px}
+#up-emoji .ico,#up-emoji .ico2{width:64px;height:64px}
+@media (max-height:680px){#floor{height:92px;background-position:50% -56px}#hero,#hero-img{height:92px}#mon-box{margin-top:-14px}#floor .fl{margin-top:2px}#floor-name b{display:inline;font-size:12px;line-height:16px}#floor-name{line-height:16px}.fl2{margin-top:7px}#hero-gauge{bottom:14px}#lever-knob{width:64px}#dock{padding-top:14px}#grid-wrap{max-width:34dvh}#result{height:40px}.tab-btn{min-height:38px}#topbar{padding-bottom:10px}#panel{border-width:10px;margin-bottom:6px}#bet-box button{height:40px;min-height:40px}#sub-row button{min-height:40px}}
+
+.rank-me{background:#573026 padding-box}.shop-btn.owned{background:none}
+.con-use-btn{min-height:40px;height:44px;padding:0 2px}.con-use-btn .ico{margin:-10px 0 -8px -6px}#dock #con-bar:not(:empty){padding:0;gap:4px}
+@media (min-height:681px){#slot-view:has(#con-bar:not(:empty)) #grid-wrap{max-width:calc(100dvh - 566px)}#slot-view:has(#con-bar:not(:empty)) #lever{height:130px}#grid-wrap{max-width:calc(100dvh - 520px)}}
+@media (max-height:680px){#slot-view:has(#con-bar:not(:empty)) #grid-wrap{max-width:26dvh}}
+#lever-wrap{width:56px}#topbar{padding-top:8px;padding-bottom:12px;min-height:0}
+.rank-row.rank-me{background:#573026 padding-box!important}
+@media (min-height:681px){#slot-view:has(#con-bar:not(:empty)) #grid-wrap{max-width:calc(100dvh - 594px)}}
+@media (max-height:680px){#slot-view:has(#con-bar:not(:empty)) #grid-wrap{max-width:23dvh}.con-use-btn{height:36px;min-height:36px}#slot-view:has(#con-bar:not(:empty)) #result{height:28px}#slot-view:has(#con-bar:not(:empty)) #rs-detail{display:none}#grid-wrap{max-width:32dvh}#topbar{padding-block:4px 10px}}
+
+/* 랭킹: 캐릭터, 접속 상태 */
+.rank-row{grid-template-columns:none!important;display:flex!important;align-items:center;gap:6px}.rank-pos{width:20px;text-align:center;flex:none}.rank-face{width:56px;height:52px;overflow:hidden;flex:none;margin:-6px 0}.rank-face .girl{--z:1;margin-left:-4px}
+.rank-nick{flex:1;min-width:0;gap:0}.rs{font-family:Galmuri;font-size:12px;line-height:16px;color:#b09a86;display:flex;align-items:center;gap:6px}.rs::before{content:'';width:6px;height:6px;background:#646374;box-shadow:0 0 0 2px #0c080e;margin-left:2px}.rs.live{color:#9be07a}.rs.live::before{background:#9be07a;animation:blink3 1s steps(1) infinite}@keyframes blink3{50%{background:#3ba13c}}.rf{line-height:16px}
+.rank-num{flex:none;line-height:18px}
+@media (max-width:379px){.rank-face{width:48px}.rank-face .girl{margin-left:-8px}}
+@media (max-height:680px){#slot-view:not(:has(#con-bar:not(:empty))) #grid-wrap{max-width:29dvh}#panel{margin-bottom:4px}}
