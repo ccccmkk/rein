@@ -441,7 +441,7 @@ function updateSpinBtn(){
   const b=$('spin-btn');
   if(!game.spinning) b.innerHTML='SPIN'+(game.freeLeft?`<small>공짜 ${game.freeLeft}번</small>`:game.freeSpin?'<small>무료</small>':game.skillOn?`<small>${game.heroInfo.skill}!</small>`:'');
   const a=$('auto-btn'),open=game.bestFloor>=AUTO_FLOOR;
-  a.disabled=!open; a.textContent=!open?`자동 ${AUTO_FLOOR}층↑`:autoOn?'자동 끄기':'자동';
+  a.disabled=!open; a.textContent=!open?`자동 ${AUTO_FLOOR}층`:autoOn?'자동 끄기':'자동';
   a.title=open?'':`${AUTO_FLOOR}층에 가면 열려`;
   a.classList.toggle('auto-active',autoOn);
 }
@@ -724,11 +724,13 @@ function updateHero(){
   const h=game.heroInfo,el=$('hero'); el.classList.toggle('none',!h); if(!h) return;
   if($('hero-img').dataset.h!==h.id){ $('hero-img').dataset.h=h.id; $('hero-img').innerHTML=heroArt(h.id); }
   const on=game.skillOn||game.freeLeft>0,ready=game.skillReady;
-  el.classList.toggle('ready',ready); el.classList.toggle('on',on);
+  for(const x of [el,$('skill')]){ x.classList.toggle('ready',ready); x.classList.toggle('on',on); }
+  $('skill').lastElementChild.textContent=on?h.skill+' 켜짐':ready?h.skill+' 쓰기!':`필살기 ${game.charge}/${h.need}`;
   $('hero-gauge').firstElementChild.style.width=(on?100:game.charge/h.need*100)+'%';
   el.setAttribute('aria-label',ready?`필살기 ${h.skill} 쓰기`:`${h.name}, 필살기까지 ${h.need-game.charge}번`);
 }
 function heroPose(){ const i=$('hero-img'); if(!game.hero) return; i.classList.remove('jab'); void i.offsetWidth; i.classList.add('jab'); }
+$('skill').onclick=()=>$('hero').click();
 $('hero').onclick=()=>{
   const h=game.heroInfo; if(!h||game.spinning) return;
   SND.wake();
