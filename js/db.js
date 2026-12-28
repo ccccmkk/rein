@@ -55,5 +55,5 @@ async function pingSeen(nickname){
 
 // by: best_run(한 판 최고), total_coins(전체 코인), best_floor(최고 층)
 async function getLeaderboard(by='best_run'){
-  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,job:game_state->>job,play:game_state->>playSec,jobs:game_state->jobs,hs:game_state->hs,floor:game_state->>floor&order=${by}.desc,total_coins.desc&limit=20`);
+  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,job:game_state->>job,job3:game_state->>job3,job4:game_state->>job4,play:game_state->>playSec,jobs:game_state->jobs,hs:game_state->hs,floor:game_state->>floor&order=${by}.desc,total_coins.desc&limit=20`);
 }

@@ -2,7 +2,7 @@
 // 결과는 두 사람이 각자 낸 난수를 합친 씨앗 하나로 양쪽에서 똑같이 계산한다.
 // 신청자는 난수의 지문(해시)을 먼저 보내고 상대가 난수를 낸 뒤에 공개하므로, 어느 쪽도 결과를 고를 수 없다.
 const DUEL=(()=>{
-  const V=2,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const V=3,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel|'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','성장, 유물, 캐릭터 능력 없이 똑같은 슬롯'],stat:['능력치 대결','지금 판의 심볼, 강화, 유물을 그대로. 마지막 판은 필살기']};
@@ -23,17 +23,17 @@ const DUEL=(()=>{
     ws.onclose=()=>{ clearInterval(beat); ws=null; joined=false; people={}; changed(); setTimeout(connect,Math.min(30000,1500*2**retry++)); };
   }
   function put(k,metas){ const x=metas?.[metas.length-1]; if(x&&typeof x.nick==='string') people[k]={id:k,nick:x.nick.slice(0,12),hero:HEROES.some(h=>h.id===x.hero)?look(x.hero,x.job):null,floor:Math.max(1,+x.floor||1),busy:!!x.busy}; }
-  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.job,floor:game.floor,busy:!!(D||M||inv)}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
+  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.look,floor:game.floor,busy:!!(D||M||inv)}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
   const changed=()=>{ onList?.(); };
   const others=()=>Object.values(people).filter(p=>p.id!==cid&&p.nick!==playerNick);
 
   // ── 똑같은 난수로 계산
   function rng(seed){ let a=parseInt(seed.slice(0,8),16)|0,b=parseInt(seed.slice(8,16),16)|0,c=parseInt(seed.slice(16,24),16)|0,d=1; const f=()=>{ const t=(a+b|0)+d|0; d=d+1|0; a=b^b>>>9; b=c+(c<<3)|0; c=c<<21|c>>>11; c=c+t|0; return (t>>>0)/4294967296; }; for(let i=0;i<12;i++) f(); return f; }
-  const build=()=>({hero:game.hero,job:game.job,gridSize:game.gridSize,unlockedSymIds:[...game.unlockedSymIds],upgradeLevels:game.upgradeLevels,bingoPurchased:game.bingoPurchased,activePerks:game.activePerks,weightBoosts:game.weightBoosts,extraSymVal:game.extraSymVal,suppressLevels:game.suppressLevels||{},meta:{m_luck:game.meta.m_luck||0},relics:game.relics,symLv:game.symLv});
+  const build=()=>({hero:game.hero,job:game.job,job3:game.job3,job4:game.job4,gridSize:game.gridSize,unlockedSymIds:[...game.unlockedSymIds],upgradeLevels:game.upgradeLevels,bingoPurchased:game.bingoPurchased,activePerks:game.activePerks,weightBoosts:game.weightBoosts,extraSymVal:game.extraSymVal,suppressLevels:game.suppressLevels||{},meta:{m_luck:game.meta.m_luck||0},relics:game.relics,symLv:game.symLv});
   function clean(b){ // 상대가 보낸 값은 아는 이름과 숫자만 받는다
     const nums=(o,ok,max)=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>ok(k)&&Number.isFinite(+v)).map(([k,v])=>[k,Math.max(0,Math.min(max,+v))])); b=b&&typeof b==='object'?b:{};
     const syms=(Array.isArray(b.unlockedSymIds)?b.unlockedSymIds:[]).filter(s=>SYM[s]);
-    return {hero:HEROES.some(h=>h.id===b.hero)?b.hero:null,job:JOB(b.job)?.hero===b.hero?b.job:null,gridSize:[3,4,5].includes(b.gridSize)?b.gridSize:3,unlockedSymIds:[...new Set([...FRUITS,...syms])],upgradeLevels:nums(b.upgradeLevels,k=>UPGRADES.some(u=>u.id===k),999),bingoPurchased:!!b.bingoPurchased,activePerks:(Array.isArray(b.activePerks)?b.activePerks:[]).filter(x=>typeof x==='string').slice(0,40),weightBoosts:nums(b.weightBoosts,k=>SYM[k],1e6),extraSymVal:Math.max(0,+b.extraSymVal||0),suppressLevels:nums(b.suppressLevels,k=>true,99),meta:{m_luck:Math.max(0,Math.min(9999,+b.meta?.m_luck||0))},relics:nums(b.relics,k=>/^r_[a-z]+$/.test(k),9999),symLv:nums(b.symLv,k=>SYM[k],9999)};
+    return {hero:HEROES.some(h=>h.id===b.hero)?b.hero:null,job:JOB(b.job)?.hero===b.hero?b.job:null,job3:JOB(b.job3)?.hero===b.hero?b.job3:null,job4:JOB(b.job4)?.hero===b.hero?b.job4:null,gridSize:[3,4,5].includes(b.gridSize)?b.gridSize:3,unlockedSymIds:[...new Set([...FRUITS,...syms])],upgradeLevels:nums(b.upgradeLevels,k=>UPGRADES.some(u=>u.id===k),999),bingoPurchased:!!b.bingoPurchased,activePerks:(Array.isArray(b.activePerks)?b.activePerks:[]).filter(x=>typeof x==='string').slice(0,40),weightBoosts:nums(b.weightBoosts,k=>SYM[k],1e6),extraSymVal:Math.max(0,+b.extraSymVal||0),suppressLevels:nums(b.suppressLevels,k=>true,99),meta:{m_luck:Math.max(0,Math.min(9999,+b.meta?.m_luck||0))},relics:nums(b.relics,k=>/^r_[a-z]+$/.test(k),9999),symLv:nums(b.symLv,k=>SYM[k],9999)};
   }
   function simulate(seed,mode,b,n){
     const old=Math.random,out=[]; Math.random=rng(seed);
@@ -64,7 +64,7 @@ const DUEL=(()=>{
     const m=sheet(`<h2>기다리는 중</h2><p class="who"></p><div class="wait"><i></i></div><div class="btns"><button class="no">취소</button></div>`); m.querySelector('.who').textContent=`${p.nick}의 대답을 기다려. ${MODES[mode][0]}, ${n}판`;
     m.onclick=e=>{ if(e.target.closest('.no')){ say(p.id,'cancel',{id}); M=null; shut(); track(); } };
     timer=setTimeout(()=>{ if(M?.id===id){ say(p.id,'cancel',{id}); M=null; shut(); track(); toast(p.nick+' 쪽에서 대답이 없어'); } },30000);
-    say(p.id,'invite',{id,v:V,mode,n,commit:await sha(a),nick:playerNick,hero:game.hero,job:game.job});
+    say(p.id,'invite',{id,v:V,mode,n,commit:await sha(a),nick:playerNick,hero:game.hero,job:game.look});
   }
   function asked(q){
     const nick=String(q.nick||'누군가').slice(0,12),mode=MODES[q.mode]?q.mode:'luck',n=[3,5,7].includes(q.n)?q.n:3;
@@ -92,8 +92,8 @@ const DUEL=(()=>{
   async function begin(d){
     shut(); stopAuto(); D=d; track(); const h=await sha(d.seed),h2=await sha(d.seed+'2'),me=clean(d.mine); if(D!==d) return;
     // 신청자가 첫 번째 줄기를 쓴다. 양쪽에서 같은 조합이 된다
-    d.A={k:'a',id:cid,nick:playerNick,hero:game.hero||'rose',look:look(game.hero||'rose',game.job),rounds:simulate(d.host?h:h2,d.mode,me,d.n),i:0,sum:0,busy:false};
-    d.B={k:'b',id:d.opp.id,nick:d.opp.nick,hero:d.opp.hero||'rose',look:look(d.opp.hero||'rose',d.theirs.job),rounds:simulate(d.host?h2:h,d.mode,d.theirs,d.n),i:0,sum:0,busy:false,queue:0};
+    d.A={k:'a',id:cid,nick:playerNick,hero:game.hero||'rose',look:look(game.hero||'rose',game.look),rounds:simulate(d.host?h:h2,d.mode,me,d.n),i:0,sum:0,busy:false};
+    d.B={k:'b',id:d.opp.id,nick:d.opp.nick,hero:d.opp.hero||'rose',look:look(d.opp.hero||'rose',d.theirs.job4||d.theirs.job3||d.theirs.job),rounds:simulate(d.host?h2:h,d.mode,d.theirs,d.n),i:0,sum:0,busy:false,queue:0};
     let el=$('duel'); if(!el){ el=document.createElement('div'); el.id='duel'; document.body.appendChild(el); }
     const side=s=>`<div class="ds ${s.k}"><div class="dh">${pose(s.look,s.k==='a'?4:4,s.k==='b')}</div><b class="dn"></b><div class="dsum">0</div><div class="dg" style="--n:${s.rounds[0].grid.length}"></div><div class="dr">${'<span>-</span>'.repeat(d.n)}</div></div>`;
     el.innerHTML=`<div class="dtop"><b>${MODES[d.mode][0]}</b><span>${d.n}판 합계로 승부</span></div><div class="dbar"><i></i></div><div class="dstage">${side(d.A)}${side(d.B)}</div><div class="dmsg">준비됐으면 돌려!</div><div class="dbtn"><button class="quit">나가기</button><button class="dspin">SPIN</button></div>`;
@@ -108,7 +108,7 @@ const DUEL=(()=>{
   async function drain(d){ if(d.B.busy) return; while(D===d&&d.B.queue>0){ d.B.queue--; await roll(d,d.B); } }
   async function roll(d,s){
     s.busy=true; const r=d&&s.rounds[s.i],n=r.grid.length,pool=Object.keys(r.tiers).filter(x=>r.grid.flat().includes(x)||FRUITS.includes(x)),art=id=>ico(r.tiers[id]?id+'@'+r.tiers[id]:id); const btn=$('duel').querySelector('.dspin'); if(s===d.A) btn.disabled=true;
-    if(r.skill){ s.el.classList.add('sk'); setPose(s,0); if(s===d.A) SND.riser(.5); say_(d,`${s.nick}: ${LOOKS.find(h=>h.id===s.look).skill}!`); await delay(FX.calm?100:520); }
+    if(r.skill){ s.el.classList.add('sk'); setPose(s,0); if(s===d.A) SND.riser(.5); say_(d,`${s.nick}: ${(LOOKS.find(h=>h.id===s.look).skill||'필살기')}!`); await delay(FX.calm?100:520); }
     s.cells.forEach(c=>c.className='cell roll'); const t0=performance.now(),stop=c=>520+c*190; let done=0;
     await new Promise(res=>{ const id=setInterval(()=>{ const t=performance.now()-t0; for(let c=done;c<n;c++){ if(t>=stop(c)||FX.calm){ for(let y=0;y<n;y++){ const x=s.cells[y*n+c]; x.className='cell'; x.innerHTML=art(r.grid[y][c]); } done=c+1; if(s===d.A) SND.stop(c); } else for(let y=0;y<n;y++) s.cells[y*n+c].innerHTML=ico(pool[Math.floor(Math.random()*pool.length)]); } if(done>=n){ clearInterval(id); res(); } },55); });
     if(D!==d) return; r.cells.forEach(([y,c])=>s.cells[y*n+c].classList.add('win')); s.sum+=r.t; const o=s===d.A?d.B:d.A;

@@ -9,6 +9,15 @@ const JOBFX={
   star:{c:['#fffbd0','#ffe468','#6cc4ff'],shot:'#ffe468',m:'fall',g:['..b..','..b..','bbabb','.bab.','.b.b.']},
   high:{c:['#fff4b0','#ffcc48','#e4384c'],shot:'#ffcc48',m:'toss',g:['.bcb.','caaac','baaab','caaac','.bcb.']},
   magic:{c:['#ffffff','#b8d8ff','#4c84ff'],shot:'#78a8ff',m:'spin',g:['bbbb','aaab','acab','aaab','bbbb']},
+  saint:{c:['#ffffff','#fff0b0','#ffc83c'],shot:'#ffe9a0',m:'fall',g:['..a','.ab','aab','ab.','b..']},
+  asura:{c:['#fff0a0','#ff943c','#d83818'],shot:'#ff943c',m:'rise',g:['...c.','.c.b.','.bbbc','cbabb','cbaab','.cbc.']},
+  sage:{c:['#ffffff','#9ce4ff','#3c8ce0'],shot:'#9ce4ff',m:'spin',g:['..b..','.bab.','baaab','.bab.','..c..']},
+  night:{c:['#ffffff','#c89cff','#5c2ca0'],shot:'#c89cff',m:'flit',g:['c...c','bc.cb','bbabb','.bbb.','..c..']},
+  empress:{c:['#fff8d0','#ffd23c','#dc3448'],shot:'#ffd23c',m:'toss',g:['b.b.b','bbabb','bcbcb','bbbbb']},
+  phantom:{c:['#ffffff','#c8d8ff','#7c5ce0'],shot:'#d8e4ff',m:'puff',g:['aaaa','abca','acba','aaaa']},
+  bloom:{c:['#ffffff','#ffb8d8','#f060a0'],shot:'#ffb8d8',m:'fall',g:['.bb.b','babbb','.bcb.','bbbab','b.bb.']},
+  cosmos:{c:['#ffffff','#a0b8ff','#7c5ce0'],shot:'#a0b8ff',m:'spin',g:['....c','.bbc.','bacb.','.cbb.','c....']},
+  fate:{c:['#ffffff','#ffe27a','#28c8b0'],shot:'#ffe27a',m:'toss',g:['.bcb.','bc.cb','c.a.c','bc.cb','.bcb.']},
   thief:{c:['#ecd8ff','#9c60e0','#4a2080'],shot:'#c49cff',m:'puff',g:['.bb.','baab','baac','.cc.']},
 };
 // 파티클, 충격파, 빛, 당첨선. 그릴 것이 있을 때만 돈다.
