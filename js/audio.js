@@ -1,14 +1,15 @@
 // 효과음: 파일 없이 WebAudio로 합성한다. 첫 탭에서 켜진다.
 const SND=(()=>{
   let ctx=null,out=null,noise=null,comp=null,last=0;
-  let muted=false;
+  let muted=false,vs=70; try{ const v=localStorage.getItem('rein_sfx_vol'); if(v!==null) vs=Math.max(0,Math.min(100,+v||0)); }catch(e){}
+  const lv=()=>(vs/70)**1.4;
   try{ muted=localStorage.getItem('rein_mute')==='1'; }catch(e){}
   function wake(){
     if(!ctx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return;
       ctx=new AC();
-      out=ctx.createGain(); out.gain.value=muted?0:.5;
+      out=ctx.createGain(); out.gain.value=muted?0:.5*lv();
       comp=ctx.createDynamicsCompressor();
       out.connect(comp); comp.connect(ctx.destination);
       noise=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);
@@ -37,9 +38,10 @@ const SND=(()=>{
     get last(){ return last; },
     bus(){ return ctx?{ctx,to:comp,noise}:null; },
     get muted(){ return muted; },
+    get level(){ return lv(); },get vol(){ return vs; },set vol(v){ vs=Math.max(0,Math.min(100,Math.round(v))); if(out) out.gain.value=muted?0:.5*lv(); try{ localStorage.setItem('rein_sfx_vol',vs); }catch(e){} },
     toggle(){
       muted=!muted; wake();
-      if(out) out.gain.value=muted?0:.5;
+      if(out) out.gain.value=muted?0:.5*lv();
       try{ localStorage.setItem('rein_mute',muted?'1':'0'); }catch(e){}
       return muted;
     },

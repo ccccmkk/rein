@@ -208,7 +208,7 @@ let clearing=false;
 const shut=id=>$(id).classList.contains('hidden');
 function waiting(){
   clearTimeout(autoTimer);
-  if(clearing||falling||!shut('run-modal')||!shut('ask')||!shut('milestone-modal')||document.getElementById('skillfx')||$('spin-btn').disabled) return true;
+  if(clearing||falling||!shut('run-modal')||!shut('ask')||!shut('milestone-modal')||document.getElementById('skillfx')||$('spin-btn').disabled){ if(autoOn) autoTimer=setTimeout(doSpin,600); return true; }
   if(game.jobPick){ pickJob(()=>game.pendingMilestone!=null&&showMilestoneModal(game.pendingMilestone)); return true; }
   if(game.pendingMilestone!=null){ showMilestoneModal(game.pendingMilestone); return game.pendingMilestone!=null; }
   if(game.floorState==='clear'){ clearFloor(); return true; }
@@ -503,7 +503,7 @@ function updateBet(){
   const o=game.betOptions();
   $('bet-down').disabled=game.bet<=o[0];
   $('bet-up').disabled=game.bet>=o[o.length-1];
-  $('bet-mid').firstElementChild.textContent=o.length===1&&game.bet===game.balance?'올인':game.autoMax?'최대 베팅':'베팅';
+  $('bet-mid').firstElementChild.textContent=o.length===1&&game.bet===game.balance?'올인':game.autoMax?'최대':'베팅';
 }
 $('bet-down').onclick=()=>changeBet(-1);
 $('bet-up').onclick=()=>changeBet(1);
@@ -545,14 +545,27 @@ addEventListener('keydown',e=>{
   e.preventDefault(); if(!e.repeat) press();
 });
 // 소리 단추: 전부 → 효과음만 → 끔
-const sndMode=()=>SND.muted?2:MUSIC.on?0:1;
-function updateMute(){ const m=sndMode(); $('mute-btn').innerHTML=ico(m===2?'mute':'sound')+(m===0?'<i class="note">♪</i>':''); $('mute-btn').setAttribute('aria-label',['음악과 효과음 켜짐, 음악 끄기','효과음만 켜짐, 모두 끄기','소리 꺼짐, 켜기'][m]); }
-$('mute-btn').onclick=()=>{ const m=sndMode(); if(m===0) MUSIC.set(false); else if(m===1) SND.toggle(); else { SND.toggle(); MUSIC.set(true); } MUSIC.sync(); updateMute(); toast(['음악과 효과음','효과음만','소리 끔'][sndMode()]); };
+function updateMute(){ const off=SND.muted||(!SND.vol&&!MUSIC.vol); $('mute-btn').innerHTML=ico(off?'mute':'sound')+(!off&&MUSIC.vol?'<i class="note">♪</i>':''); $('mute-btn').setAttribute('aria-label','소리 크기 조절'); }
+// 소리 단추: 배경 음악과 효과음 크기를 따로 맞춘다
+function showSound(){
+  const m=$('ask'); if(!shut('ask')) return; SND.wake();
+  const line=(k,n,v)=>`<div class="vol" data-k="${k}"><div><span>${n}</span><b>${v}</b></div><div class="vr"><button aria-label="${n} 줄이기">−</button><input type="range" min="0" max="100" step="5" value="${v}" aria-label="${n} 크기"><button aria-label="${n} 키우기">+</button></div></div>`;
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>소리</h2>${line('m','배경 음악',MUSIC.vol)}${line('s','효과음',SND.vol)}<div class="btns"><button class="mt"></button><button class="go">닫기</button></div></div>`;
+  const mt=m.querySelector('.mt'),draw=()=>{ mt.textContent=SND.muted?'소리 켜기':'모두 끄기'; m.querySelectorAll('.vol').forEach(e=>{ const v=e.dataset.k==='m'?MUSIC.vol:SND.vol,r=e.querySelector('input'); r.value=v; r.style.setProperty('--v',v+'%'); e.querySelector('b').textContent=v||'끔'; e.classList.toggle('off',SND.muted||!v); }); updateMute(); };
+  m.querySelectorAll('.vol').forEach(e=>{ const music=e.dataset.k==='m',o=music?MUSIC:SND,[a,b]=e.querySelectorAll('button'),r=e.querySelector('input'); let last=0;
+    const set=v=>{ if(SND.muted) SND.toggle(); o.vol=v; if(music) updateMusic(); else if(performance.now()-last>110){ last=performance.now(); SND.hit(4); } draw(); };
+    r.oninput=()=>set(+r.value); a.onclick=()=>set(o.vol-10); b.onclick=()=>set(o.vol+10); });
+  mt.onclick=()=>{ SND.toggle(); MUSIC.sync(); draw(); }; const close=()=>{ m.onclick=null; m.classList.add('hidden'); m.innerHTML=''; };
+  m.querySelector('.go').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; draw(); m.classList.remove('hidden');
+}
+$('mute-btn').onclick=showSound;
 // 지금 상황에 맞는 곡: 층이 깊어지면 곡이 바뀌고, 보스와 대결은 따로, 스핀이 얼마 안 남으면 빨라지고, 상점에서는 멀리서 들린다
 function updateMusic(){
   const duel=$('duel')&&!$('duel').classList.contains('hidden'),f=game.floor;
   if(mood&&!duel) return MUSIC.scene(mood);
-  MUSIC.scene(duel||game.boss?'boss':f>=100?'heaven':f>=60?'abyss':f>=30?'deep':'field',{far:!duel&&(!$('tab-slot').classList.contains('active')||!$('run-modal').classList.contains('hidden')),tense:!duel&&!game.boss&&game.floorState==='play'&&game.spinsLeft<=3});
+  // 다섯 층마다 스테이지가 바뀌고 곡도 바뀐다. 여섯 곳을 다 돌면 조와 빠르기가 달라진다
+  const z=Math.floor((f-1)/5)%6,lap=Math.floor((f-1)/30),k=duel?'boss':game.boss?(f/5|0)%2?'boss':'boss2':z?['lava','deep','mush','ice','star'][z-1]:['field','abyss','heaven'][lap%3];
+  MUSIC.scene(k,{up:duel?0:[0,2,-2,3][lap%4],lap:duel?0:lap,far:!duel&&(!$('tab-slot').classList.contains('active')||!$('run-modal').classList.contains('hidden')),tense:!duel&&!game.boss&&game.floorState==='play'&&game.spinsLeft<=3});
 }
 addEventListener('pointerdown',()=>{ SND.wake(); setTimeout(updateMusic,60); },true); setInterval(()=>{ if(!document.hidden) updateMusic(); },900);
 // 제 소리가 없는 단추는 눌렀을 때 기본 소리를 낸다
@@ -604,7 +617,7 @@ function showRunModal(last,gain){
     const box=$('run-meta'); box.innerHTML='';
     for(const it of META_ITEMS){
       const lv=game.meta[it.id]||0,max=lv>=it.max,cost=game.metaPrice(it);
-      box.appendChild(row({e:it.e,name:it.name,note:it.max===Infinity?`Lv ${lv}`:'',desc:it.desc,label:max?'완료':ico('shard')+cost,owned:max,poor:game.shards<cost,
+      box.appendChild(row({e:it.e,name:it.name,note:it.max===Infinity?`Lv ${lv}`:'',desc:accText(it.id,lv,it.desc),label:max?'완료':ico('shard')+cost,owned:max,poor:game.shards<cost,
         on:()=>{ if(game.buyMeta(it.id)){ SND.buy(); draw(); persist(); } else SND.deny(); }}));
     }
   };
@@ -618,6 +631,16 @@ function showRunModal(last,gain){
   };
   m.classList.remove('hidden');
 }
+
+// ── 겹치는 효과는 한 번 분량이 아니라 지금까지 쌓인 값으로 보여 준다: [무엇, n번 쌓였을 때 값]
+const mulT=v=>'×'+(v<100?String(+v.toFixed(2)):fmt(Math.round(v))),addT=v=>'+'+fmt(Math.round(v*100))+'%';
+const ACC={
+  m_start:['시작 코인',n=>'+'+fmt(500*n)],m_luck:['모든 줄 당첨금',n=>mulT(1.1**n)],
+  up_match_mult:['줄 배율',n=>addT(.06*n)],up_sym_val:['모든 심볼 가치',n=>addT(.05*n)],up_scatter_bonus:['폭탄, 선물 보너스',n=>addT(.15*n)],up_wild_power:['줄의 WILD 1개당 배율',n=>addT(.1*n)],up_mega_jackpot:['MEGA 잭팟 보너스',n=>addT(.3*n)],
+  r_line:['모든 줄 당첨금',n=>mulT(1.15**n)],r_fruit:['과일 네 종류 당첨금',n=>mulT(1.35**n)],r_metal:['벨과 별 당첨금',n=>mulT(1.4**n)],r_gem:['다이아, 머니백, 왕관 당첨금',n=>mulT(1.5**n)],r_wild:['줄의 WILD 1개당 배율',n=>addT(.3*n)],r_scatter:['폭탄, 선물, MEGA 보너스',n=>mulT(1.5**n)],r_combo:['콤보 보너스',n=>mulT(1.6**n)],r_crit:['당첨금 3배가 될 확률',n=>Math.round((1-.92**n)*100)+'%'],r_time:['층마다 스핀',n=>'+'+n],r_first:['층의 첫 3스핀 당첨금',n=>mulT(1.4**n)],r_last:['층의 마지막 3스핀 당첨금',n=>mulT(1.5**n)],r_save:['층 보상 코인',n=>addT(.6*n)],
+};
+const accNow=(id,n)=>ACC[id]?`<b class="acc">${ACC[id][1](n)}</b>`:'';
+const accText=(id,n,desc)=>ACC[id]?`${ACC[id][0]}<br>${accNow(id,n)} <span class="nx">다음 ${ACC[id][1](n+1)}</span>`:desc;
 
 // ── 상점, 업그레이드 ──────────────────────────────────
 function row({e,name,note,desc,bars,label,owned,poor,on,extra,k}){
@@ -686,7 +709,7 @@ function buildShop(){
   add('심볼 해금 (이번 판)',PERMANENT_ITEMS.map(i=>{ const s=SYM[i.sym],own=game.unlockedSymIds.has(i.sym);
     return {e:i.sym,name:s.name,desc:i.desc,owned:own,label:own?'보유중':coin(i.price),poor:game.balance<i.price,on:buy(()=>game.unlockSymbol(i.id),buildShop,[s.e,s.name+' 해금!',i.desc])}; }));
   add('심볼 강화 (끝없음, 5레벨마다 진화)',ALL_SYMBOLS.filter(s=>!s.special&&game.unlockedSymIds.has(s.id)).map(s=>{ const lv=game.symLv[s.id]||0,p=game.symPrice(s.id),t=game.symTier(s.id);
-    return {k:'sym_'+s.id,e:t?s.id+'@'+t:s.id,name:game.symName(s.id),note:'Lv '+lv,desc:`당첨금 ×1.2${lv%5===4?', 다음은 진화! ×1.5 더':''}`,bars:barsOf(lv%5,5),label:coin(p),poor:game.balance<p,
+    return {k:'sym_'+s.id,e:t?s.id+'@'+t:s.id,name:game.symName(s.id),note:'Lv '+lv,desc:`당첨금<br><b class="acc">${mulT(game.symMult(s.id))}</b> <span class="nx">다음 ${mulT(1.2**(lv+1)*1.5**Math.floor((lv+1)/5))}${lv%5===4?' 진화!':''}</span>`,bars:barsOf(lv%5,5),label:coin(p),poor:game.balance<p,
       on:buy(()=>{ const ok=game.levelSym(s.id); if(ok&&game.symLv[s.id]%5===0){ SND.big(); toast(`${game.symName(s.id)}(으)로 진화!`); } if(ok) buildGrid(); return ok; },buildShop)}; }));
   add('그리드 확장',GRID_ITEMS.map(i=>{ const own=game.unlockedGridSizes.has(i.size);
     return {e:i.e,name:i.name,desc:i.desc,owned:own,label:own?'보유중':coin(i.price),poor:game.balance<i.price,on:buy(()=>{ const ok=game.buyGridItem(i.id); if(ok) buildGrid(); return ok; },buildShop,[i.e,i.name+' 해금!',i.desc])}; }));
@@ -716,7 +739,7 @@ function buildUpgradeTab(){
   if(own.length){
     el.appendChild(head('이번 판 유물'));
     const w=document.createElement('div'); w.className='relics'; el.appendChild(w);
-    w.innerHTML=own.map(r=>`<div class="relic" title="${r.desc}">${ico(r.e)}<b>${r.name}</b><small>×${game.relic(r.id)}</small></div>`).join('');
+    w.innerHTML=own.map(r=>`<div class="relic" title="${r.desc}">${ico(r.e)}<b>${r.name}</b><small>${game.relic(r.id)}개 · ${accNow(r.id,game.relic(r.id))}</small></div>`).join('');
   }
   if(game.activePerks.length){
     el.appendChild(head('이번 판 특수 능력'));
@@ -731,13 +754,13 @@ function buildUpgradeTab(){
   el.appendChild(head('업그레이드 (이번 판)'));
   for(const u of UPGRADES){
     const lv=game.upgradeLevels[u.id]||0,max=lv>=u.maxLevel,p=upgradePrice(u,lv);
-    el.appendChild(row({e:u.e,name:u.name,note:u.maxLevel===Infinity?`Lv ${lv}`:`${lv}/${u.maxLevel}`,desc:u.desc,bars:u.maxLevel===Infinity?'':barsOf(lv,u.maxLevel),owned:max,label:max?'MAX':coin(p),poor:game.balance<p,
+    el.appendChild(row({e:u.e,name:u.name,note:u.maxLevel===Infinity?`Lv ${lv}`:`${lv}/${u.maxLevel}`,desc:accText(u.id,lv,u.desc),bars:u.maxLevel===Infinity?'':barsOf(lv,u.maxLevel),owned:max,label:max?'MAX':coin(p),poor:game.balance<p,
       on:()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 살 수 있어'); bought(game.buyUpgrade(u.id),buildUpgradeTab); }}));
   }
   el.appendChild(head(`별조각 ${game.shards}개`));
-  const meta=META_ITEMS.filter(i=>game.meta[i.id]).map(i=>`${i.name}${i.max>1?' Lv '+game.meta[i.id]:''}`).join(' · ');
+  const meta=META_ITEMS.filter(i=>game.meta[i.id]).map(i=>`${i.name}${ACC[i.id]?' '+accNow(i.id,game.meta[i.id]):''}`).join(' · ');
   const d=document.createElement('div'); d.className='shop-desc';
-  d.textContent=(meta?meta+'. ':'')+`지금 판을 끝내면 별조각 ${game.runReward()}개를 받아 다음 판을 키울 수 있어.`;
+  d.innerHTML=(meta?meta+'. ':'')+`지금 판을 끝내면 별조각 ${game.runReward()}개를 받아 다음 판을 키울 수 있어.`;
   el.appendChild(d);
 
   el.appendChild(head('설정'));
@@ -792,7 +815,7 @@ function showMilestoneModal(at){
   const box=$('ms-perks'); box.innerHTML='';
   choices.forEach(p=>{
     const b=document.createElement('button'); b.className='ms-perk-card';
-    b.innerHTML=`<div class="ms-perk-e">${ico(p.e)}</div><div class="ms-perk-name">${p.name}${RELICS.includes(p)?` <small>${game.relic(p.id)?'지금 ×'+game.relic(p.id):'겹치기 가능'}</small>`:' <small>한 번뿐</small>'}</div><div class="ms-perk-desc">${p.desc}</div>`;
+    b.innerHTML=`<div class="ms-perk-e">${ico(p.e)}</div><div class="ms-perk-name">${p.name}${RELICS.includes(p)?` <small>${game.relic(p.id)?`지금 ${game.relic(p.id)}개`:'겹치기 가능'}</small>`:' <small>한 번뿐</small>'}</div><div class="ms-perk-desc">${game.relic(p.id)&&ACC[p.id]?accText(p.id,game.relic(p.id)):p.desc}</div>`;
     b.onclick=()=>{
       game.choosePerk(p.id); $('milestone-modal').classList.add('hidden'); SND.relic(); buzz(40);
       refreshAll(); persist(); toast(`${p.name} 획득`);
