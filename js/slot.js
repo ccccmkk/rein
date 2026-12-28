@@ -143,7 +143,9 @@ const QUESTS = [
   ['last','glass','마지막 스핀에 층 깨기',25],
   ['bust','skull','첫 파산',5],
 ];
-const MONSTERS = [['m_slime','슬라임'],['m_bat','박쥐'],['m_shroom','독버섯'],['m_ghost','유령'],['m_crab','집게발'],['m_wisp','도깨비불']];
+// 스테이지마다 사는 몬스터 두 마리. 순서는 ZONES와 같다
+const MONSTERS = [[['m_slime','슬라임'],['m_bunny','풀잎 토끼']],[['m_bat','박쥐'],['m_cat','네온 고양이']],[['m_crab','집게발'],['m_octo','소라 문어']],[['m_shroom','독버섯'],['m_acorn','도토리 병정']],[['m_fox','가면 여우'],['m_kasa','우산 도깨비']],[['m_wisp','불도깨비'],['m_ember','용암 도마뱀']],[['m_penguin','펭귄 기사'],['m_frost','얼음 정령']],[['m_ghost','유령'],['m_jelly','별 해파리']]];
+const MON_ART = ['m_slime','m_bat','m_shroom','m_ghost','m_crab','m_wisp','m_bunny','m_cat','m_octo','m_acorn','m_fox','m_kasa','m_ember','m_penguin','m_frost','m_jelly','b_nofruit','b_nodiag','b_short','b_nowild','b_noscat','b_tax']; // img/mons.png 순서
 // 고를 수 있는 캐릭터. need번 돌리면 필살기가 찬다
 const HEROES = [
   {id:'rose', name:'로제', job:'사무라이', color:'#ff8cb8', passive:'줄 당첨금 ×1.3',              skill:'일섬',      sdesc:'다음 스핀 당첨금 3배', need:7},
@@ -506,7 +508,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   get place(){ return this.boss?8:Math.floor((this.floor-1)/5)%ZONES.length; }
   get zone(){ return ZONES[Math.floor((this.floor-1)/5)%ZONES.length]; }
   // 층의 몬스터: 딴 코인이 그대로 피해가 된다
-  get monster(){ const b=this.boss; return b?['b_'+b.id,b.name]:MONSTERS[(this.floor*7+this.runNo)%MONSTERS.length]; }
+  get monster(){ const b=this.boss; return b?['b_'+b.id,b.name]:MONSTERS[Math.floor((this.floor-1)/5)%MONSTERS.length][(this.floor+this.runNo)%2]; }
   get spinsMax(){ return (this.dv>1?SPINS:FLOOR_SPINS)+(this.js.extra||0)+this.relic('r_time')-(this.rule==='short'?4:0)+(this.job==='chrono'?3:0)+(this.fxOf('spins')||0)+(this.js.carry||0); }
   get spinsLeft(){ return Math.max(0,this.spinsMax-this.floorSpins); }
   get target(){ const f=this.floor; return nice(floorBet(f)*(this.dv>1?SPINS*floorNeed(f):FLOOR_SPINS*oldNeed(f))); }
