@@ -96,7 +96,9 @@ const BOSSES = [
   {id:'noscat',  name:'젖은 화약통',  desc:'폭탄과 선물이 터지지 않는다'},
   {id:'tax',     name:'세금 돼지', desc:'당첨금 25% 빼앗김'},
 ];
-const ZONES = [['네온 골목',0],['용암 금고',95],['깊은 바다',-70],['버섯 숲',-140],['얼음 궁전',-40],['별무덤',40]];
+// 스테이지: 이름, 빛 색. 순서는 img/z 그림 번호와 같다
+const ZONES = [['햇살 초원',-140],['네온 골목',0],['여름 해변',-70],['버섯 숲',-120],['벚꽃 마을',40],['용암 금고',95],['얼음 궁전',-50],['별무덤',10]];
+const FEW=[,8,5,3.5,2.5,1.5,1.5]; // 외줄 승부: 맞은 줄 수에 따른 배수 (5×5의 20줄 기준)
 
 // 몇 번이고 겹쳐 쌓는 유물
 const RELICS = [
@@ -158,7 +160,7 @@ const JOBS = [
   {id:'chrono', hero:'luna', name:'시간술사', color:'#80f0e4', e:'glass', t:['되감기','약한 스핀은 50% 확률로 되감아 스핀과 베팅을 돌려받는다'], t2:['느린 시계','층마다 스핀 +3'], skill:'어제의 별', sdesc:'이 층에서 가장 컸던 당첨을 다음 스핀에 두 번 더 받는다', need:10},
   {id:'curse', hero:'luna', name:'흑마술사', color:'#ff5cc8', e:'eye', t:['저주','스핀마다 몬스터 체력을 갉아먹는다. 오래 싸울수록 아프다 (한 층에 최대 60%)'], t2:['제물','저주가 한 단계 깊어질 때마다 당첨금 +12% (최대 10단계). WILD가 나오면 두 단계씩 깊어진다'], skill:'영혼 계약', sdesc:'몬스터 체력의 25%를 바로 깎는다 (저주를 다 합쳐 한 층에 최대 70%)', need:14},
   {id:'star', hero:'luna', name:'점성술사', color:'#ffe468', e:'star', t:['박힌 별','WILD가 나온 자리는 다음 스핀에도 WILD로 남는다'], t2:['별빛 줄','WILD가 낀 줄은 당첨금 ×1.8'], skill:'유성우', sdesc:'다음 스핀에 WILD가 여러 칸 쏟아진다', need:12},
-  {id:'high', hero:'mint', name:'하이롤러', color:'#ffcc48', e:'coin', t:['큰손','크게 걸수록 당첨금이 붙는다. 2배 +30%, 5배 +80%, 10배 +150%'], t2:['개평','약한 스핀이면 베팅의 절반을 돌려받는다'], skill:'더블 업', sdesc:'다음 스핀 당첨금이 반반 확률로 10배 또는 그대로', need:9},
+  {id:'high', hero:'mint', name:'하이롤러', color:'#ffcc48', e:'coin', t:['외줄 승부','적게 맞을수록 세다. 1줄 ×8, 2줄 ×5, 3줄 ×3.5, 4줄 ×2.5, 6줄까지 ×1.5'], t2:['밑장 빼기','3줄 이하로 맞으면 30% 확률로 스핀 횟수를 쓰지 않는다'], skill:'더블 업', sdesc:'다음 스핀 당첨금이 반반 확률로 10배 또는 그대로', need:9},
   {id:'magic', hero:'mint', name:'마술사', color:'#78a8ff', e:'gift', t:['바꿔치기','20% 확률로 심볼 하나를 가장 비싸지는 심볼로 바꾼다'], t2:['빈 모자','약한 스핀 다음에는 반드시 바꿔치기한다'], skill:'대마술', sdesc:'다음 스핀에 심볼 세 개를 바꿔치기한다', need:9},
   {id:'thief', hero:'mint', name:'괴도', color:'#b080ff', e:'bag', t:['규칙 훔치기','보스 규칙이 통하지 않고, 보스 층 당첨금 ×2'], t2:['시간 훔치기','남긴 스핀을 다음 층으로 가져간다 (최대 5번)'], skill:'한탕', sdesc:'몬스터 남은 체력의 40%를 코인으로 훔친다', need:11},
 ];
@@ -170,7 +172,7 @@ EVO('saint','sword','천검','#ffe9a0','crown',['하늘의 검','당첨금 ×2. 
 EVO('asura','oni','수라','#ff7a3c','flame',['살의','당첨금 ×2. 같은 층에서 스핀을 쓸수록 10%씩 더 세진다'],['아수라참','15% 확률로 당첨금 ×4'],{m:2,grow:.1,crit:[.15,4]});
 EVO('sage','star','대현자','#9ce4ff','eye',['천문','당첨금 ×2. 판에 나온 WILD 하나마다 +20% (최대 6개)'],['깨달음','룰렛의 저주를 받지 않는다'],{m:2,wilds:.2,block:1});
 EVO('night','curse','밤의 여왕','#b48cff','glass',['밤의 장막','당첨금 ×3. 스핀마다 몬스터 체력을 3%씩 더 갉아먹는다 (한 층에 최대 15%)'],['저주 사랑','룰렛의 저주를 받으면 도리어 3스핀 동안 당첨금 ×3'],{m:3,dot:.03,love:3});
-EVO('empress','high','여제','#ffd24a','crown',['황금 옥좌','당첨금 ×2.5. 베팅할 때 코인을 절반만 낸다'],['조공','층 보상 코인 ×2'],{m:2.5,cost:.5,pay:2});
+EVO('empress','high','여제','#ffd24a','crown',['황금 옥좌','당첨금 ×2. 외줄 승부의 배수가 1.3배로 커진다'],['조공','층 보상 코인 ×2'],{m:2,few:1.3,pay:2});
 EVO('phantom','magic','환영','#d8e4ff','mirror',['잔상','당첨금 ×2. 20% 확률로 스핀 횟수를 쓰지 않는다'],['속임수','약한 스핀이면 필살기가 한 칸 더 찬다'],{m:2,echo:.2,trick:1});
 JOBS.push({id:'bloom'},{id:'cosmos'},{id:'fate'}); // 그림 순서 때문에 자리만 먼저 잡고 아래에서 채운다
 EVO('swordgod','saint','검신','#8cc4ff','crown',['신의 검','당첨금 ×8. 당첨 줄이 많으면 ×12 (3×3은 2줄, 4×4는 3줄, 5×5는 4줄)'],['무아지경','검기가 12번까지 쌓인다. 필살기 스핀은 ×2 더'],{m:8,lines:[3,1.5],skillx:2,edge:12});
@@ -191,8 +193,8 @@ EVO('necro','curse','사령술사','#7cffa4','skull',['망령','당첨금 ×2. �
 EVO('lich','necro','리치','#90fff8','skull',['망령 군단','당첨금 ×10. 망령 하나마다 +25% (최대 12)'],['불멸','망령은 층을 넘어도 남는다'],{m:10,ghost:[12,.25]});
 EVO('moon','star','월광술사','#fff6b0','star',['달무리','당첨금 ×2. 박힌 별이 두 스핀 동안 남는다'],['보름달','별이 3개 이상 박혀 있으면 당첨금 ×1.5'],{m:2,stay:2,full:[3,1.5]});
 EVO('eclipse','moon','일식의 마녀','#ff9c4c','star',['일식','당첨금 ×8. 박힌 별이 두 스핀 동안 남는다'],['금환','별이 3개 이상 박혀 있으면 당첨금 ×2.5'],{m:8,stay:2,full:[3,2.5]});
-EVO('midas','empress','황금의 신','#ffdc62','coin',['황금 손','당첨금 ×10. 베팅할 때 코인을 4분의 1만 낸다'],['황금 비','층 보상 코인 ×4'],{m:10,cost:.25,pay:4});
-EVO('gambler','high','승부사','#ff6c7c','clover',['승부','당첨금 ×2. 반반 확률로 당첨금 ×2 더'],['본전','약한 스핀이면 베팅을 전부 돌려받는다'],{m:2,crit:[.5,2],refund:1});
+EVO('midas','empress','황금의 신','#ffdc62','coin',['황금 손','당첨금 ×7. 외줄 승부의 배수가 1.8배로 커진다'],['황금 비','층 보상 코인 ×4'],{m:7,few:1.8,pay:4});
+EVO('gambler','high','승부사','#ff6c7c','clover',['승부','당첨금 ×2. 반반 확률로 당첨금 ×2 더'],['타짜','3줄 이하로 맞으면 절반 확률로 스핀 횟수를 쓰지 않는다'],{m:2,crit:[.5,2],keep:.5});
 EVO('dream','phantom','몽환술사','#f4c4f0','mirror',['깨지 않는 꿈','당첨금 ×8. 35% 확률로 스핀 횟수를 쓰지 않는다'],['꿈속의 꿈','약한 스핀이면 필살기가 두 칸 더 찬다'],{m:8,echo:.35,trick:2});
 EVO('jester','magic','조커','#7ca4ff','gift',['장난','당첨금 ×2. 바꿔치기가 50% 확률로 일어난다'],['마지막 장난','층의 마지막 스핀은 당첨금 ×4'],{m:2,swap:.5,last:4});
 EVO('grand','jester','대마술사','#ffd868','gift',['위대한 쇼','당첨금 ×8. 스핀마다 반드시 바꿔치기한다'],['피날레','층의 마지막 스핀은 당첨금 ×6'],{m:8,swap:1,last:6});
@@ -203,7 +205,7 @@ EVO('corsair','pirate','해적왕','#7cb0ff','coin',['대보물','당첨금 ×8.
 { const put=(id,...a)=>{ EVO(id,...a); const j=JOBS.pop(); Object.assign(JOBS.find(x=>x.id===id),j); };
   put('bloom','papillon','벚꽃의 신','#ffb4d8','star',['만개','당첨금 ×8. 3번째 스핀마다 꽃보라가 불어 ×3'],['꽃비','왼손 칼이 35% 확률로 나가고 필살기가 한 칸 더 찬다'],{m:8,every:[3,3],off:.35,nectar:1});
   put('cosmos','sage','별의 신','#a0c8ff','star',['우주','당첨금 ×5. 판에 나온 WILD 하나마다 +20% (최대 6개)'],['첫 별','층의 첫 스핀은 가운데 릴이 전부 WILD. 룰렛의 저주도 받지 않는다'],{m:5,wilds:.2,block:1,dawn:1});
-  put('fate','gambler','운명의 신','#ffe27a','clover',['운명','당첨금 ×8. 반반 확률로 당첨금 ×2 더. 약한 스핀은 베팅을 돌려받는다'],['정해진 행운','룰렛이 두 배로 자주 나오고 언제나 축복이 걸린다'],{m:8,crit:[.5,2],refund:1,bless:1}); }
+  put('fate','gambler','운명의 신','#ffe27a','clover',['운명','당첨금 ×8. 반반 확률로 당첨금 ×2 더. 3줄 이하면 절반 확률로 스핀 횟수를 안 쓴다'],['정해진 행운','룰렛이 두 배로 자주 나오고 언제나 축복이 걸린다'],{m:8,crit:[.5,2],keep:.5,bless:1}); }
 const JOB = id => JOBS.find(j=>j.id===id)||null;
 // 운명의 룰렛: 스핀 뒤에 가끔 돌아간다
 const HEX_FLOOR = 4, HEX_RATE = .05;
@@ -341,7 +343,7 @@ class SlotGame{
   // 캐릭터는 판을 시작하기 전에만 바꾼다 (예전 저장처럼 아직 없으면 언제든 고른다)
   setHero(id){
     if(!HEROES.some(h=>h.id===id)||(this.hero&&this.runSpins>0)) return false;
-    if(this.hero!==id){ this.hero=id; this._line([4,3,2].map(t=>this.jobsOf(id,t)[0]?.id).find(Boolean)); }
+    if(this.hero!==id){ this.hero=id; if(this.floor<=1) this._line(null); }
     this.charge=0; this.skillOn=false; this.js={};
     if(this.runSpins===0) this._startBonus();
     else if(id==='luna'){ this.unlockedSymIds.add('wild'); this._rebuildPool(); }
@@ -400,6 +402,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   _hurt(e,name,d){ if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; return {e,name,add:d}; }
   relic(id){ return this.relics[id]||0; }
   get boss(){ return this.floor%5?null:BOSSES[(this.floor/5-1+this.runNo-1)%BOSSES.length]; }
+  get place(){ return this.boss?8:Math.floor((this.floor-1)/5)%ZONES.length; }
   get zone(){ return ZONES[Math.floor((this.floor-1)/5)%ZONES.length]; }
   // 층의 몬스터: 딴 코인이 그대로 피해가 된다
   get monster(){ const b=this.boss; return b?['b_'+b.id,b.name]:MONSTERS[(this.floor*7+this.runNo)%MONSTERS.length]; }
@@ -447,11 +450,11 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   runReward(){ return Math.max(1,Math.floor(this.floor*0.8+this.floor**1.5/12)); }
 
-  // 새 판: 진행은 비우고 별조각과 영구 성장, 최고 기록만 남긴다
+  // 새 판: 직업도 처음부터. 진행은 비우고 별조각과 영구 성장, 최고 기록만 남긴다
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,job:this.job,job3:this.job3,job4:this.job4,playSec:this.playSec,hs:this.hs};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -571,7 +574,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   power(n=240){
     const s=this.getState(),key=JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.symLv,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js]);
     if(this._pw?.key===key) return this._pw;
-    const all=this.sample(n),hit=all.filter(x=>x>0).sort((x,y)=>x-y); return this._pw={key,min:hit[0]||0,max:hit[hit.length-1]||0,avg:all.reduce((x,y)=>x+y,0)/n};
+    const all=this.sample(n),hit=all.filter(x=>x>0).sort((x,y)=>x-y); return this._pw={key,hit,min:hit[0]||0,max:hit[hit.length-1]||0,avg:all.reduce((x,y)=>x+y,0)/n};
   }
 
   canSpin(){return !this.spinning&&(this.free||this.balance>=this.bet);}
@@ -716,7 +719,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(!this.freeSpin&&this.freeLeft>0) this.freeLeft--;
     this.skillNow=this.skillOn; this.skillOn=false;
     if(this.hero&&!this.skillNow) this.charge=Math.min(this.heroInfo.need,this.charge+(this.job==='sword'&&(this.js.edge||0)>=8?2:1));
-    if(!wasFree) this.balance-=Math.round(this.bet*(this.fxOf('cost')||1));
+    if(!wasFree) this.balance-=this.bet;
     this.freeSpin=false;
     this.spinCount++;
     this.runSpins++;
@@ -947,13 +950,14 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.relic('r_last')&&left<(this.dv>1?3:5)) boost('flame','뒷심',1.5**this.relic('r_last'));
     if(this.relic('r_crit')&&Math.random()<1-0.92**this.relic('r_crit')) boost('double','치명타!',3);
     if(this.skillNow&&this.hero==='rose'&&!this.job) boost('double','일섬',3);
+    const hitN=wins.filter(w=>!w.two).length,few=Math.ceil(hitN*20/Math.max(1,lines.length)); // 작은 판은 5×5의 20줄에 맞춰 센다
     const J=this.job,st=this.js,hp=1-Math.min(1,this.floorWin/this.target);
     if(bloom){ boosts.push({e:'flame',name:'만개',add:bloom}); total+=bloom; }
     if(this.flat){ if(['oni','curse','thief','high','chrono'].includes(J)) boost('chart','특성',this.skillNow&&J!=='high'?4:1.5); } // 대결에는 층과 보스가 없어서 배율로 대신한다
     else{
       if(J==='oni'&&this.skillNow) boost('skull','참월',2+5*(1-hp));
       if(J==='oni'&&(st.blood||0)>0){ st.blood--; boost('skull','피 냄새',1.5); }
-      if(J==='high'){ const k=this.bet/floorBet(this.floor),m=k>=9.9?2.5:k>=4.9?1.8:k>=1.9?1.3:1; if(m>1) boost('coin','큰손',m); }
+      if(J==='high'&&few&&FEW[few]) boost('coin',`외줄 승부 ${hitN}줄`,Math.round(FEW[few]*(this.fxOf('few')||1)*10)/10);
       if(J==='curse'&&st.deep) boost('eye','제물',1+.12*Math.min(10,st.deep));
       if(J==='thief'&&this.boss) boost('bag','규칙 훔치기',2);
       if(J==='chrono'&&this.skillNow&&st.best){ boosts.push({e:'glass',name:'어제의 별',add:st.best*(this.fxOf('best')||2)}); total+=st.best*(this.fxOf('best')||2); }
@@ -992,7 +996,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(F('ghost')&&weak) st.ghosts=Math.min(F('ghost')[0],(st.ghosts||0)+1);
     if(J==='chrono') st.best=Math.max(st.best||0,total);
     if(J==='magic'&&weak) st.sure=true;
-    const refund=J==='high'&&weak&&!this.wasFree?Math.round(this.bet*(F('refund')||.5)):0; this.balance+=refund;
+    const kept=J==='high'&&!this.flat&&!this.wasFree&&few<=3&&Math.random()<(F('keep')||.3); if(kept) this.floorSpins--;
     const rewind=J==='chrono'&&!this.flat&&!this.wasFree&&!this.skillNow&&weak&&!shielded&&Math.random()<(F('rewind')||.5); if(rewind){ this.floorSpins--; this.balance+=this.bet; }
     const echo=!!F('echo')&&!this.flat&&!this.wasFree&&!rewind&&Math.random()<F('echo'); if(echo) this.floorSpins--;
     if(F('trick')&&weak&&this.hero) this.charge=Math.min(this.heroInfo.need,this.charge+F('trick'));
@@ -1020,7 +1024,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       symWin,scatterWin:Math.round(scatterWin),
       fruitBonus,chargeBonus,streakBonus:Math.round(streakBonus),
       bingoBonus:Math.round(bingoBonus),bingoGroups,fullBingo,
-      total,bet:this.bet,megaCount,megaPay,doubleActive,multiplier,shielded,boosts,hits,refund,rewind,echo,weak,ult:this.skillNow&&this.hero?this.heroInfo.skill:'',lineCount:lines.length};
+      total,bet:this.bet,megaCount,megaPay,doubleActive,multiplier,shielded,boosts,hits,kept,rewind,echo,weak,ult:this.skillNow&&this.hero?this.heroInfo.skill:'',lineCount:lines.length};
   }
 
   getState(){
@@ -1128,7 +1132,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.jobs=(Array.isArray(s.jobs)?s.jobs:[]).filter(JOB);
     this.dv=s.dv??(s.runSpins>0?1:DV); this.hex=(Array.isArray(s.hex)?s.hex:[]).filter(h=>HEX.some(x=>x.id===h.id)&&h.left>0);
     // 직업은 한 줄기다: 이어지지 않는 옛 조합은 이어지는 데까지만 살린다
-    this.jobs=[...new Set(this.jobs.flatMap(LINE))]; const l=[s.job,s.job3,s.job4].filter(Boolean); let leaf=null; for(const id of l){ const j=JOB(id); if(j&&j.hero===this.hero&&(j.from||null)===leaf) leaf=id; else break; } this._line(leaf);
+    this.jobs=[...new Set(this.jobs.flatMap(LINE))]; const l=[s.job,s.job3,s.job4].filter(Boolean); let leaf=null; for(const id of l){ const j=JOB(id); if(j&&j.hero===this.hero&&(j.from||null)===leaf) leaf=id; else break; } this._line((s.floor||1)<=5?null:leaf); // 새 판은 언제나 처음 캐릭터로 시작한다
     this.jobPick=false; this._owed(); // 전직할 층을 이미 넘겼는데 아직 안 했으면 다시 묻는다
     this.js=s.js&&typeof s.js==='object'?{...s.js}:{}; this.lastHit=0; this.held=[]; this.swaps=[];
     this.activeEffects.clear();
