@@ -20,6 +20,13 @@ const JOBFX={
   fate:{c:['#ffffff','#ffe27a','#28c8b0'],shot:'#ffe27a',m:'toss',g:['.bcb.','bc.cb','c.a.c','bc.cb','.bcb.']},
   thief:{c:['#ecd8ff','#9c60e0','#4a2080'],shot:'#c49cff',m:'puff',g:['.bb.','baab','baac','.cc.']},
 };
+{ // 진화 갈래 직업들: [색 셋], 움직임, 조각 모양
+  const G={flake:['b.b.b','.bab.','baaab','.bab.','b.b.b'],leaf:['..bb','.bab','bab.','cb..'],bolt:['..bb','.bb.','bbbb','..a.','.a..'],moon:['.bb.','bb..','ba..','bb..','.bb.'],ghost:['.aa.','aaaa','acca','aaaa','a.a.'],sun:['b.b.b','.bbb.','bbabb','.bbb.','b.b.b'],eye:['.bbb.','baaab','bacab','baaab','.bbb.'],tail:['..aa','.bba','.bb.','bb..'],gem:['.bb.','baab','bbcb','.cb.','..c.'],scythe:['.bbb','bb..','b...','c...','c...'],sword:['..a','.ab','aab','ab.','b..'],coin:JOBFX.high.g,card:JOBFX.magic.g,wing:JOBFX.dance.g,flame:JOBFX.oni.g,skull:JOBFX.curse.g,clock:JOBFX.chrono.g,star:JOBFX.sage.g};
+  for(const [id,c,m,g] of [
+    ['swordgod',['#ffffff','#9cd0ff','#ffd860'],'fall','sword'],['frost',['#ffffff','#bcf0ff','#6cc4ec'],'fall','flake'],['blizzard',['#ffffff','#a8ecff','#2c80b8'],'fall','flake'],['wargod',['#e0f8ff','#6cc0ff','#2c68e8'],'rise','flame'],['reaper',['#ffffff','#c0a4ff','#5c3c9c'],'spin','scythe'],['yama',['#fff0b0','#f070d0','#7c1c94'],'spin','scythe'],['papillon',['#ffffff','#94e0ff','#a060e0'],'flit','wing'],['gale',['#f0fff4','#8ce8a8','#38a868'],'spin','leaf'],['raijin',['#fffce0','#ffe050','#f09818'],'toss','bolt'],
+    ['warp',['#fffbe8','#a0f0e4','#28a8a4'],'spin','clock'],['eternal',['#ffffff','#ffe9a0','#28b0a0'],'spin','clock'],['seer',['#ffffff','#ffb0d8','#a084f0'],'puff','eye'],['oracle',['#fff8d0','#ffc060','#b050e0'],'fall','sun'],['abyss',['#d8fffa','#5cf0e4','#6c34d0'],'rise','moon'],['necro',['#f0fff8','#8ce8b8','#1cb868'],'rise','ghost'],['lich',['#ffffff','#90fff8','#20a0a8'],'rise','ghost'],['moon',['#ffffff','#fff2a8','#b4ccf0'],'fall','moon'],['eclipse',['#fff4c0','#ffa040','#7a2010'],'spin','sun'],
+    ['midas',['#fff8d0','#ffd23c','#dc9c2c'],'toss','coin'],['gambler',['#ffffff','#ff6c7c','#382c50'],'spin','card'],['dream',['#ffffff','#f4c4f0','#a0c8ff'],'flit','wing'],['jester',['#fff0a0','#ff6c7c','#5484ec'],'toss','gem'],['grand',['#fff8d0','#ffd868','#6c94e0'],'spin','star'],['shade',['#e4fffa','#8cfff0','#1c5458'],'puff','moon'],['nightlord',['#ffffff','#ffc484','#f04c62'],'flit','tail'],['pirate',['#fff0c0','#ffa850','#c84c28'],'toss','gem'],['corsair',['#fff8d0','#7cb0ff','#dc9c2c'],'toss','coin']]) JOBFX[id]={c,m,g:G[g],shot:c[1]};
+}
 // 파티클, 충격파, 빛, 당첨선. 그릴 것이 있을 때만 돈다.
 const FX=(()=>{
   const calm=matchMedia('(prefers-reduced-motion: reduce)');

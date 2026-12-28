@@ -3,7 +3,7 @@
 // 모든 장면은 시간 t의 함수라서 아무 때나 그려볼 수 있다. stops는 시간이 멈추는 구간(히트스톱).
 const SKILL=(()=>{
   const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast=img('img/poses.png'),mob=img('img/mons.png'),bgi=img('img/stage.png'),wal=img('img/wall.png'),MN=SPRITES.filter(n=>/^[mb]_/.test(n));
-  const HI=Object.fromEntries(LOOKS.map((l,i)=>[l.id,i])),PAL={saint:['#fff4c0','#ffc83c','#8a5a14'],asura:['#ffd070','#ff5a1c','#6a1408'],sage:['#d8f4ff','#58b0ff','#1c4a90'],night:['#e0c4ff','#8c4ce0','#24104c'],empress:['#fff0a0','#f03c54','#6a1024'],phantom:['#f0f6ff','#9c84f0','#2c1c60'],bloom:['#ffe0f0','#ff70b0','#9c2c64'],cosmos:['#d8dcff','#7c6cf0','#1c1858'],fate:['#fff4c0','#2cd0b8','#8a6420'],sword:['#a8e0ff','#3c8cff','#14306c'],oni:['#ff8a70','#e01e3c','#4a0818'],dance:['#dcb8ff','#48d4e0','#3c1c78'],chrono:['#fff0c0','#40d4c8','#6a3a18'],curse:['#ff8ce0','#40e088','#3c0c4c'],star:['#fff2a0','#6cc4ff','#28508c'],high:['#ffe88a','#ff9a28','#6a1024'],magic:['#cfe0ff','#4c84ff','#14204c'],thief:['#dcb4ff','#9040e0','#24103c']}; let LOOK=null; const pal=c=>PAL[LOOK]||c;
+  const HI=Object.fromEntries(LOOKS.map((l,i)=>[l.id,i])),PAL={saint:['#fff4c0','#ffc83c','#8a5a14'],asura:['#ffd070','#ff5a1c','#6a1408'],sage:['#d8f4ff','#58b0ff','#1c4a90'],night:['#e0c4ff','#8c4ce0','#24104c'],empress:['#fff0a0','#f03c54','#6a1024'],phantom:['#f0f6ff','#9c84f0','#2c1c60'],bloom:['#ffe0f0','#ff70b0','#9c2c64'],cosmos:['#d8dcff','#7c6cf0','#1c1858'],fate:['#fff4c0','#2cd0b8','#8a6420'],sword:['#a8e0ff','#3c8cff','#14306c'],oni:['#ff8a70','#e01e3c','#4a0818'],dance:['#dcb8ff','#48d4e0','#3c1c78'],chrono:['#fff0c0','#40d4c8','#6a3a18'],curse:['#ff8ce0','#40e088','#3c0c4c'],star:['#fff2a0','#6cc4ff','#28508c'],high:['#ffe88a','#ff9a28','#6a1024'],magic:['#cfe0ff','#4c84ff','#14204c'],thief:['#dcb4ff','#9040e0','#24103c']}; let LOOK=null; const pal=c=>PAL[LOOK]||(JOBFX[LOOK]?[JOBFX[LOOK].c[0],JOBFX[LOOK].c[1],JOBFX[LOOK].c[2]]:c);
   let cv=null,out0,g,world,w,h,cx,cy,gy,hx,mx,my,pats={},MON='b_tax',TOTAL=0;
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),out=k=>1-(1-k)**3,inn=k=>k*k*k,R=Math.round,mix=(a,b,k)=>a+(b-a)*k;
   const rnd=s=>{ const x=Math.sin(s*127.1+3.7)*43758.5453; return x-Math.floor(x); };
@@ -156,7 +156,7 @@ const SKILL=(()=>{
   // 2차 직업 무늬: 기 모을 때 몸을 돌고, 맞는 순간 직업마다 다르게 흩어진다
   function bit(J,x,y,z=1,w=1){ const W=J.g[0].length; J.g.forEach((r,j)=>[...r].forEach((v,i)=>{ if(v!=='.') px(x+(i-W/2)*z*w,y+(j-J.g.length/2)*z,J.c[v.charCodeAt()-97],Math.ceil(z)); })); }
   function sig(t,s){
-    const J=JOBFX[LOOK]; if(!J||t>=s.reveal) return; const T=JOB(LOOK).tier,K={saint:'sword',asura:'oni',sage:'star',night:'thief',empress:'high',phantom:'magic',bloom:'sword',cosmos:'star',fate:'chrono'}[LOOK]||LOOK;
+    const J=JOBFX[LOOK]; if(!J||t>=s.reveal) return; const T=JOB(LOOK).tier,K={saint:'sword',asura:'oni',sage:'star',night:'moon',empress:'high',phantom:'magic',bloom:'sword',cosmos:'star',fate:'chrono',swordgod:'sword',frost:'ice',blizzard:'ice',wargod:'oni',reaper:'scythe',yama:'scythe',papillon:'dance',gale:'magic',raijin:'bolt',warp:'chrono',eternal:'chrono',seer:'star',oracle:'sun',abyss:'moon',necro:'curse',lich:'curse',moon:'moon',eclipse:'sun',midas:'high',gambler:'high',dream:'magic',jester:'magic',grand:'star',shade:'moon',nightlord:'claw',pirate:'high',corsair:'high'}[LOOK]||LOOK;
     if(T>2) for(let i=0;i<(T>3?34:16);i++){ const x=((rnd(i)+t*(.1+rnd(i+9)*.16))%1.1)*w,y=J.m==='rise'?h-((rnd(i+40)+t*(.3+rnd(i+70)*.3))%1)*h:((rnd(i+40)+t*(.2+rnd(i+70)*.25))%1)*h; bit(J,x+Math.sin(t*3+i)*5,y,1,[1,.6,.25,.6][(t*8+i|0)%4]); } const hs=s.hits,f=hs[0].t,flip=q=>J.m==='spin'||J.m==='flit'?[1,.6,.25,.6][(q*14|0)%4]:1;
     if(t<f-.03&&s.tier>1) for(let i=0;i<7;i++){ const a=t*3.4+i/7*TAU,r=46*(1-.55*t/f); bit(J,hx+Math.cos(a)*r,gy-34+Math.sin(a)*r*.6,1,flip(t+i)); }
     hs.slice(-7).forEach((q,h)=>{ const k=t-q.t; if(k<0||k>.95) return; const n=q.big||q.sum?14:4;
@@ -165,6 +165,11 @@ const SKILL=(()=>{
       if(!(q.sum||q.big)||k>.5) return; const e=out(k/.5),c=J.c,on=k<.34||(k*34|0)%2;
       if(!on) return;
       if(T>2&&k<.4){ const W=(T>3?26:15)*(1-k/.4); g.fillStyle=c[2]; g.fillRect(R(mx-W),0,R(W*2),gy); g.fillStyle=c[1]; g.fillRect(R(mx-W*.65),0,R(W*1.3),gy); g.fillStyle=c[0]; g.fillRect(R(mx-W*.3),0,R(W*.6),gy); wave(mx,gy,90*e,k/.4,c[1],.3); if(T>3) for(let i=0;i<12;i++){ const a=i/12*TAU+.26; line(mx+Math.cos(a)*30,my+Math.sin(a)*30,mx+Math.cos(a)*(40+90*e),my+Math.sin(a)*(40+90*e),i%2?c[0]:c[1],2); } } // 빛기둥
+      if(K==='ice') for(let i=0;i<8;i++){ const a=i/8*TAU+.2,l=(i%2?34:52)*Math.min(1,k/.08); line(mx,my,mx+Math.cos(a)*l,my+Math.sin(a)*l,c[2],z=>9*(1-z)+1); line(mx,my,mx+Math.cos(a)*l*.94,my+Math.sin(a)*l*.94,c[1],z=>6*(1-z)+1); line(mx,my,mx+Math.cos(a)*l*.7,my+Math.sin(a)*l*.7,c[0],z=>3*(1-z)+1); } // 얼음 기둥
+      if(K==='bolt') for(let j=-1;j<2;j++){ let x=mx+j*30,y=0; for(let i=0;i<7;i++){ const nx=mx+j*30*(1-i/6)+(rnd(i+j*9+(k*20|0))-.5)*26,ny=(i+1)/7*gy; line(x,y,nx,ny,c[1],j?2:5); line(x,y,nx,ny,c[0],j?1:2); x=nx; y=ny; } } // 벼락
+      if(K==='sun'){ const r=30*Math.min(1,k/.1); for(let i=0;i<16;i++){ const a=i/16*TAU+e*.6,l=r+(i%2?10:22)*e; line(mx+Math.cos(a)*r,my+Math.sin(a)*r,mx+Math.cos(a)*l,my+Math.sin(a)*l,c[1],3); } disc(mx,my,r+3,c[1]); disc(mx,my,r+1,c[0]); disc(mx+4*e,my,r-1,c[2]); } // 해와 금환
+      if(K==='scythe'){ crescent(mx,my,56,-2.9,.5,t,q.t,.12,15,[c[0],c[1]],.8); crescent(mx,my,44,.3,3.6,t,q.t+.07,.12,12,[c[1],c[2]],.8); } // 큰 낫
+      if(K==='claw') for(let i=0;i<9;i++){ const z=(i-4)*11; line(mx+z-16,my-46,mx+z+12,my-46+96*Math.min(1,k/.1),c[i%2+1],u=>5*Math.sin(u*3.14)*(1-k/.5)+1); } // 아홉 꼬리 할퀴기
       if(K==='sword') for(let i=0;i<5;i++){ const a=i/5*TAU-1.57+e*.5; crescent(mx+Math.cos(a)*20*e,my+Math.sin(a)*20*e,22,a-1,a+1,t,q.t+i*.02,.1,4,c); }           // 다섯 꽃잎 검기
       if(K==='oni') for(const d of [-1,1]) line(mx-54*d,my-46,mx+54*d,my+46,c[1],z=>7*Math.sin(z*3.14)*(1-k/.5),0,Math.min(1,k/.07));                                  // 엇갈린 참격
       if(K==='dance'){ crescent(mx,my,46,2.6,-1.2,t,q.t,.1,8,[c[1],c[2]],.7); crescent(mx,my,40,.5,4.3,t,q.t+.05,.1,7,[c[2],c[1]],.7); }                                  // 두 칼의 원무
@@ -173,7 +178,7 @@ const SKILL=(()=>{
       if(K==='star'){ const P5=[[-46,-20],[-20,-44],[8,-26],[36,-40],[46,2],[18,26]]; P5.forEach(([x,y],i)=>{ if(i) line(mx+P5[i-1][0],my+P5[i-1][1],mx+x,my+y,c[2],1,0,cl(k*16-i)); if(k*16>i) star(mx+x,my+y,6,c[1]); }); } // 별자리
       if(K==='high') for(let i=0;i<9;i++){ const x=mx-40+i*10,h=R((2+rnd(i)*5)*Math.min(1,k/.12)); for(let j=0;j<h;j++){ px(x-4,gy-3-j*4,'#1a0818',9,4); px(x-3,gy-2-j*4,j%2?c[1]:c[2],7,2); } } // 칩 탑
       if(K==='magic') for(let i=0;i<34;i++){ const a=i*.34+e*5,r=10+i*1.3; px(mx+Math.cos(a)*r*e,my+Math.sin(a)*r*.7*e,c[i%3],3,2); }                                       // 리본 소용돌이
-      if(K==='thief'){ const r=40*Math.min(1,k/.1); for(let y=-r;y<=r;y++) for(let x=-r;x<=r;x++) if(x*x+y*y<=r*r){ const d=Math.hypot(x-r*.42,y+r*.22); if(d>r*.84) px(mx+x,my+y,d<r*.92?c[1]:d>r*1.24?c[0]:'#d8b8ff'); } for(let i=0;i<8;i++){ const a=i/8*TAU; puff(mx+Math.cos(a)*48*e,my+Math.sin(a)*30*e+10,9*(1-k/.6),[c[1],c[2]]); } } // 초승달과 연막
+      if(K==='thief'||K==='moon'){ const r=40*Math.min(1,k/.1); for(let y=-r;y<=r;y++) for(let x=-r;x<=r;x++) if(x*x+y*y<=r*r){ const d=Math.hypot(x-r*.42,y+r*.22); if(d>r*.84) px(mx+x,my+y,d<r*.92?c[1]:d>r*1.24?c[0]:'#d8b8ff'); } for(let i=0;i<8;i++){ const a=i/8*TAU; puff(mx+Math.cos(a)*48*e,my+Math.sin(a)*30*e+10,9*(1-k/.6),[c[1],c[2]]); } } // 초승달과 연막
     });
   }
 

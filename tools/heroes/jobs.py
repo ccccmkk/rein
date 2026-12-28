@@ -85,7 +85,7 @@ def wing(s,k,c,up=0,bat=0):
     m=S((25,54),(14,50),(4,38+up),(-3+d,20+up),(-7+d,22+up),(-5,32+up),(-10,34+up),(-5,42+up),(-9,46+up),(-1,52),(-3,58),(8,60),(18,61)) if not bat else P((25,53),(12,42),(2,24+up),(-9+d,20+up),(-5,34),(-12,40),(-4,46),(-8,56),(4,54),(8,62),(18,60))
     m=m|M(m); s.lay(m,c); L=[((22,54),(10,44),(0,30+up)),((22,56),(8,52),(-4,44+up)),((22,58),(10,57),(0,54))]; lines(s,m,L,c[1],1.2,True); lines(s,m,[tuple((x,y-2) for x,y in l) for l in L[:2]],c[3],1.1,True)
 def halo2(s,x,y,r,c,w=3,n=0,t=5):
-    s.lay(O(x,y,r,r)&~O(x,y,r-w,r-w),c)
+    s.lay(O(x,y,r,r)&~O(x,y,max(.2,r-w),max(.2,r-w)),c)
     for i in range(n): a=i/n*2*np.pi-np.pi/2; s.lay(P(*[(x+np.cos(a+q)*(r+z),y+np.sin(a+q)*(r+z)) for q,z in((-.11,-.5),(0,t),(.11,-.5))]),c)
 def crescentm(s,x,y,r,c): s.lay(O(x,y,r,r)&~O(x+r*.42,y-r*.16,r*.84,r*.84),c)
 def swordfan(s,c):
@@ -138,7 +138,133 @@ CFG.update({
  'cosmos':(1,dict(NAV=hx('6c64d8 1c1858 343098 8c84f4'),BLU=hx('8a5a14 f0a020 ffe468 fffbd0')),h_cosmos,two(lambda s,k:halo2(s,32,29,33,hx('3c2c9c 7c6cf0 c4bcff ffffff'),3,12,5),lambda s,k:wing(s,k,hx('6c64d8 3c38a8 7c74ec d4d0ff'),0),lambda s,k:[star5(s,x,y,5,GOLD) for x,y in((2,12),(62,12),(-4,50),(68,50),(32,-6))])),
  'fate':(2,dict(SU=hx('a08040 e8d8a8 fffbec ffffff'),RD=hx('14585c 28b0a0 7cf0dc e4fffa'),ST=hx('8a7448 e4d8bc fffaf0 ffffff')),h_fate,two(lambda s,k:wing(s,k,hx('a08040 f0dca0 fffbe8 ffffff'),8),lambda s,k:wheel(s))),
 })
-LATE=('saint','asura','sage','night','empress','phantom','bloom','cosmos','fate')
+# ── 갈래를 채우는 3차, 4차 27명 ──
+def flake(s,x,y,r,c):
+    for i in range(3):
+        a=i*np.pi/3+np.pi/2; dx,dy=np.cos(a),np.sin(a); s.lay(T(max(1.4,r*.13),(x-dx*r,y-dy*r),(x+dx*r,y+dy*r)),c)
+        for d in(-1,1):
+            for q in(.62,.36):
+                bx,by=x+dx*r*q*d,y+dy*r*q*d
+                for z in(-.8,.8): s.lay(T(max(1.2,r*.09),(bx,by),(bx+np.cos(a+z)*r*.3*d,by+np.sin(a+z)*r*.3*d)),c)
+def crystals(s,c):
+    for a,l in((-2.75,40),(-2.35,46),(-1.95,42),(-1.2,42),(-.8,46),(-.4,40)): s.lay(P(*rot(32,42,a,[(14,-4),(l-8,-4.6),(l,0),(l-8,4.6),(14,4)])),c); s.f(P(*rot(32,42,a,[(16,-2.6),(l-9,-3),(l-3,-.4),(16,-.6)])),c[3])
+def bfly(s,k,c,d):
+    for side in(1,-1):
+        X_f=lambda x:x if side==1 else 64-x
+        for pts,cc in([(26,46),(10,40),(-8,20),(-6,8),(8,10),(24,30)],c),([(26,50),(12,48),(-2,56),(0,68),(12,70),(24,58)],d):
+            m=S(*[(X_f(x),y) for x,y in pts]); s.lay(m,cc); i_=m&sh(m,3,3)&sh(m,-3,-3)&sh(m,3,-3)&sh(m,-3,3); s.f(m&~i_,cc[1])
+        for x,y,r in((2,18,3),(9,24,2),(5,61,2.4)): s.f(O(X_f(x),y,r,r),c[3])
+def bolts(s,c):
+    for pts in([(8,2),(-2,22),(5,23),(-5,44),(12,20),(4,19),(14,3)],[(56,2),(66,22),(59,23),(69,44),(52,20),(60,19),(50,3)]): s.lay(P(*pts),c)
+def drums(s):
+    for i in range(7):
+        a=-np.pi+i*np.pi/6; x,y=32+np.cos(a)*34,34+np.sin(a)*32; s.lay(O(x,y,5.4,5.4),hx('5a1008 a82c1c e85c3c ffb090')); s.f(O(x,y,3.6,3.6),(255,240,208)); s.f(O(x,y,1.4,1.4),(60,30,70))
+def scythe(s,c,fl=1):
+    F=lambda p:[(x if fl==1 else 64-x,y) for x,y in p]
+    s.lay(T(2.6,*F([(60,70),(12,4)])),hx('1c1018 4c3040 785464 a88894')); s.lay(S(*F([(10,2),(26,-6),(46,-2),(60,12),(46,6),(28,5),(14,11)])),c); s.f(T(1,*F([(16,5),(30,.6),(46,2.4)])),c[3])
+def ghosts(s,c,n=4):
+    for x,y,z in((-3,20,1),(67,24,1),(2,50,.8),(64,54,.8),(14,-2,.8),(50,-2,.8))[:n]:
+        s.lay(S((x-5*z,y+7*z),(x-5.4*z,y),(x-3*z,y-5.4*z),(x+3*z,y-5.4*z),(x+5.4*z,y),(x+5*z,y+7*z),(x+2.4*z,y+4.6*z),(x,y+7.6*z),(x-2.4*z,y+4.6*z)),c); s.f(O(x-1.9,y-.6,1.1,1.6)|O(x+2.1,y-.6,1.1,1.6),c[0])
+def gear(s,x,y,r,c):
+    for i in range(10): s.lay(P(*rot(x,y,i/10*2*np.pi,[(r-2,-2.6),(r+3.4,-2),(r+3.4,2),(r-2,2.6)])),c)
+    s.lay(O(x,y,r,r)&~O(x,y,max(.4,r-4),max(.4,r-4)),c)
+def bigclock(s):
+    s.lay(O(32,30,36,36),GOLD); s.f(O(32,30,32,32),(40,30,70)); s.f(O(32,30,30.6,30.6),(255,250,232))
+    for i in range(12): a=i/12*2*np.pi; s.f(T(1.6 if i%3 else 2.6,(32+np.cos(a)*24,30+np.sin(a)*24),(32+np.cos(a)*29,30+np.sin(a)*29)),(90,60,40))
+    s.f(T(2,(32,30),(9,14)),(60,40,60)); s.f(T(2,(32,30),(52,8)),(200,60,80))
+def hourglass(s):
+    s.lay(S((4,-4),(60,-4),(56,14),(37,34),(56,54),(60,70),(4,70),(8,54),(27,34),(8,14)),hx('4c7cac a8dcf4 e0f8ff ffffff')); s.f(S((14,2),(50,2),(46,10),(34,24),(30,24),(18,10)),(255,212,98)); [s.lay(B_(0,y,64,y+4),GOLD) for y in(-6,68)]
+def orbs(s,c):
+    for i in range(6): a=i/6*2*np.pi-np.pi/2+.5; s.lay(O(32+np.cos(a)*35,32+np.sin(a)*33,4.4,4.4),c); s.f(O(31+np.cos(a)*35,31+np.sin(a)*33,1.4,1.4),c[3])
+def moonfull(s,c): s.lay(O(32,28,34,34),c); [s.f(O(x,y,r,r),c[1]) for x,y,r in((6,18,4),(14,4,2.4),(56,16,3.4),(60,34,2.4),(3,36,2.6),(48,2,2))]
+def eclipse(s,c):
+    for i in range(16): a=i/16*2*np.pi; s.lay(P(*[(32+np.cos(a+q)*(z),30+np.sin(a+q)*(z)) for q,z in((-.16,29),(0,42 if i%2 else 37),(.16,29))]),c)
+    s.lay(O(32,30,32,32),c); s.f(O(32,30,28.6,28.6),(20,10,28)); s.f(O(32,30,28.6,28.6)&~O(35,33,28,28),c[2])
+def coinring(s):
+    for i in range(12): a=i/12*2*np.pi; x,y=32+np.cos(a)*35,31+np.sin(a)*34; s.lay(O(x,y,5,5),GOLD); s.f(O(x,y,2.2,2.2),GOLD[1])
+def cardfan(s):
+    for i,a in enumerate((-2.5,-2.05,-1.57,-1.09,-.64)):
+        R=lambda p:P(*rot(32,46,a,p)); s.lay(R([(26,-9),(52,-9),(52,9),(26,9)]),hx('6f639c d8ccee f8f4ff ffffff')); x,y=rot(32,46,a,[(44,0)])[0]
+        col=(224,52,76) if i%2==0 else (40,34,80); s.f(P((x,y-4),(x+3.4,y),(x,y+4),(x-3.4,y)),col)
+def tails(s,c,t):
+    for a in(-2.95,-2.55,-2.15,-1.75,-1.39,-.99,-.59,-.19):
+        p=rot(32,54,a,[(8,-2.6),(30,-6),(44,-5),(52,3),(44,5),(30,5),(8,3)]); m=S(*p); s.lay(m,c); q=rot(32,54,a,[(40,-5.4),(45,-4.6),(52,3),(44,5),(40,4.6)]); s.f(S(*q)&m,t)
+def shipwheel(s):
+    c=hx('4a2410 8c4c20 c87c3c f0b878')
+    for i in range(8): a=i/8*2*np.pi+.2; s.lay(P(*rot(32,30,a,[(6,-2),(38,-2),(41,-3),(44,0),(41,3),(38,2),(6,2)])),c)
+    s.lay(O(32,30,34,34)&~O(32,30,28,28),c); s.f(O(32,30,31.6,31.6)&~O(32,30,30.4,30.4),GOLD[2])
+def swirl(s,c):
+    for pts in([(20,60),(-4,54),(-8,36),(4,28),(10,36),(4,42),(-1,38)],[(44,60),(68,54),(72,36),(60,28),(54,36),(60,42),(65,38)],[(10,14),(24,-6),(44,-6),(56,8),(48,16),(42,10)]): s.lay(T(3.6,*pts),c)
+def clouds(s,c):
+    for x,y,r in((-4,58,8),(6,64,9),(18,68,8),(46,68,8),(58,64,9),(68,58,8)): s.lay(O(x,y,r,r*.8),c)
+def crys(s,x,y,h,c,w=3): s.lay(P((x,y-h),(x+w,y-h*.35),(x+w*.7,y+2),(x-w*.7,y+2),(x-w,y-h*.35)),c); s.f(T(1,(x-.6,y-h*.7),(x-.8,y)),c[3])
+def h_god(s): h_saint(s); s.lay(P((29,9),(32,-1),(35,9),(32,12)),hx('1c4cb0 4c98ff b0e0ff ffffff'))
+FROST=hx('2c6ca0 6cc4ec bcf0ff ffffff')
+def h_frost(s): flake(s,17,20,8,FROST); flake(s,28,15,4.4,FROST); s.f(O(17,20,1.6,1.6),(255,255,255))
+def h_bliz(s): [crys(s,x,19,h,FROST) for x,h in((20,10),(26,14),(32,19),(38,14),(44,10))]; s.lay(T(2,(18,20),(32,17.4),(46,20)),hx('6c84b0 c4d8f4 f4faff ffffff'))
+def h_reaper(s): skull(s,17,20); s.lay(T(1.6,(10,24),(8,34),(12,40)),hx('2c1c4c 5c3c9c 9c74e0 d8c0ff')); skull(s,27,14)
+def h_yama(s): c=hx('5c3c68 241434 3c2450 6c4c8c'); s.lay(P((20,18),(18,4),(26,7),(32,0),(38,7),(46,4),(44,18)),c); s.lay(B_(18,16,46,19),GOLD); s.lay(O(32,10,3,3),RD); s.f(T(1,(24,8),(24,15)),GOLD[2]); s.f(T(1,(40,8),(40,15)),GOLD[2])
+def h_gale(s):
+    c=hx('1c5c3c 38a868 8ce8a8 e4ffec')
+    for x,y,a in((18,20,-2.4),(18,20,2.6),(27,15,-1.9),(18,20,1.2)): s.lay(S(*rot(x,y,a,[(0,0),(5,-3),(11,0),(5,3)])),c)
+    s.lay(O(18,20,2,2),GOLD)
+def h_raijin(s):
+    c=hx('8a5a14 ffb020 ffe868 fffce0')
+    for f in(1,-1): F=lambda p:[(x if f==1 else 64-x,y) for x,y in p]; s.lay(P(*F([(24,19),(17,13),(21,12),(13,3),(26,10),(22,11.6),(29,17)])),c)
+    s.lay(P((32,8),(36,14),(32,19),(28,14)),c)
+def h_warp(s): clock(s,32,12,6.4); gear(s,48,9,3.4,GOLD)
+def h_eternal(s): clock(s,32,11,7.4); [star5(s,x,y,3,GOLD) for x,y in((20,17),(44,17))]
+def h_seer(s): s.lay(S((23,12),(32,6),(41,12),(32,18)),GOLD); s.f(S((25,12),(32,8),(39,12),(32,16)),(255,250,240)); s.lay(O(32,12,3,3),BLU); [s.lay(T(1,(x,26),(x,33)),GOLD) or s.lay(O(x,35,1.8,2.2),BLU) for x in(12,52)]
+def h_oracle(s): halo2(s,32,11,6,GOLD,6,10,3.4); s.f(O(32,11,3,3),(255,120,90))
+def h_abyss(s): h_curse(s); crescentm(s,31,4,4.4,BLU)
+def h_lich(s): c=hx('5c6c80 b8c8d0 f0f8f4 ffffff'); [crys(s,x,17,h,c,2.4) for x,h in((21,9),(27,12),(37,12),(43,9))]; skull(s,32,12); s.lay(T(1.6,(18,18),(32,16.6),(46,18)),c)
+def h_moon(s): crescentm(s,31,12,7,hx('5c74a4 b4ccf0 f0f8ff ffffff')); [s.lay(T(1,(x,26),(x,34)),hx('5c74a4 b4ccf0 f0f8ff ffffff')) or crescentm(s,x,37,2.8,hx('5c74a4 b4ccf0 f0f8ff ffffff')) for x in(11,53)]
+def h_ecl(s): c=hx('7a2010 e8602c ffc05c fff4c0'); halo2(s,32,11,6.6,c,2.6,12,3.6); s.f(O(32,11,3.8,3.8),(20,10,28))
+def h_midas(s): h_empress(s); star5(s,32,2,4.6,GOLD); s.lay(O(12,24,2.4,2.4),GOLD); s.lay(O(52,24,2.4,2.4),GOLD)
+def h_gamb(s): c=hx('8078a0 1c1628 342a48 6c5c8c'); s.lay(S((20,16),(21,6),(27,4),(32,6.4),(37,4),(43,6),(44,16)),c); s.f(B_(20,12,44,15),(214,44,62)); s.lay(S((10,18),(20,14.6),(32,17),(44,14.6),(54,18),(44,19.6),(32,20.6),(20,19.6)),c); s.lay(B_(42,5,49,12),WH0); s.f(O(44.4,7.4,1,1)|O(47.4,10.4,1,1),(214,44,62))
+def h_dream(s): c=hx('a87cc8 f4c4f0 fff0fc ffffff'); crescentm(s,22,15,7,GOLD); star5(s,36,14,4.6,c); star5(s,45,18,3.4,GOLD)
+def h_jest(s):
+    a=hx('6a1230 d83050 ff6c7c ffb0b0'); b=hx('1c2c74 3c60d8 7ca4ff d0e0ff')
+    s.lay(S((14,22),(16,12),(8,6),(2,14),(0,8),(8,0),(20,4),(32,12),(32,21)),a); s.lay(S((50,22),(48,12),(56,6),(62,14),(64,8),(56,0),(44,4),(32,12),(32,21)),b); s.lay(S((24,18),(26,6),(32,-3),(38,6),(40,18)),GOLD); [s.lay(O(x,y,2.6,2.6),GOLD) for x,y in((1.6,14),(62.4,14),(32,-2))]
+def h_grand(s): c=hx('8a7448 14204c 243478 5078d0'); s.lay(P((19,-1),(45,-1),(42.6,14),(21.4,14)),c); s.f(B_(21,10,43,13),GOLD[2]); s.lay(P((13,13.8),(51,13.8),(51,17),(13,17)),c); star5(s,32,6,5.4,GOLD); s.f(B_(23,1,24,8),c[3])
+def h_shade(s): c=hx('2c8c90 143438 1c5458 4cc8c4'); s.lay(S((8,26),(12,13),(24,6),(32,4.6),(40,6),(52,13),(56,26),(50,22),(42,17),(32,15.4),(22,17),(14,22)),c); s.lay(P((32,8),(35,12),(32,16),(29,12)),hx('145c60 28c8b8 8cfff0 ffffff'))
+def h_fox(s):
+    c=hx('8a7448 e8dcc8 fffaf0 ffffff'); s.lay(S((21,20),(20,8),(26,13),(32,12),(38,13),(44,8),(43,20),(37,25),(32,27.6),(27,25)),c); s.f(P((22,11),(25,14),(22.6,16))|P((42,11),(39,14),(41.4,16)),(224,52,76)); s.f(T(1.2,(25,18),(29,20)),(60,20,40)); s.f(T(1.2,(39,18),(35,20)),(60,20,40)); s.f(O(32,25,1.2,1),(60,20,40)); s.f(T(1,(32,14),(32,17)),(224,52,76))
+def tric(s,c,t): s.lay(S((8,20),(6,10),(18,6),(32,2),(46,6),(58,10),(56,20),(44,15),(32,18),(20,15)),c); lines(s,Y_>-99,[((8,18.6),(20,13.6),(32,16.6),(44,13.6),(56,18.6))],t,1.4)
+def h_pir(s): tric(s,hx('a07858 3c2018 5c3424 946048'),GOLD[2]); skull(s,32,10)
+def h_cor(s): s.lay(S((46,10),(56,0),(64,-2),(66,8),(58,14),(50,16)),hx('6f639c d8ccee f8f4ff ffffff')); tric(s,hx('8a7448 1c2c5c 2c4890 6c94e0'),GOLD[2]); star5(s,32,10,5,GOLD)
+BLK=hx('6a5870 1c1628 2e2440 5c4c78')
+CFG.update({
+ 'swordgod':(0,dict(KM0=hx('5c74a4 d0e0fc fafcff ffffff'),RD=hx('142c84 2c58d8 5c94ff b8dcff'),ST2=hx('2470b8 8ce4ff e8fcff ffffff')),h_god,two(lambda s,k:swordfan(s,hx('a87818 ffd860 fffbe0 ffffff')),lambda s,k:halo2(s,32,28,30,hx('1c4cb0 4c98ff b0e0ff ffffff'),3,14,5),lambda s,k:wing(s,k,hx('8890b8 ccd8f4 f8faff ffffff'),0))),
+ 'frost':(0,dict(KM0=hx('5c94b8 c8ecfc f4fcff ffffff'),RD=FROST,ST2=hx('3c8cc0 a8ecff f0fcff ffffff')),h_frost,two(lambda s,k:flake(s,32,28,38,FROST),lambda s,k:cape(s,k,hx('5c94b8 c4e8fc f4fcff ffffff'),FROST))),
+ 'blizzard':(0,dict(KM0=hx('4c80a8 dcf4ff ffffff ffffff'),RD=hx('14406c 2c80b8 6cc8f0 d8f8ff'),ST2=hx('3c8cc0 a8ecff f0fcff ffffff')),h_bliz,two(lambda s,k:crystals(s,FROST),lambda s,k:wing(s,k,hx('4c80a8 a8e0fc e8faff ffffff'),4))),
+ 'wargod':(0,dict(KM0=hx('a08030 1c1420 38283c 8c7440'),RD=hx('6a1008 d02c1c ff6040 ffc090'),ST2=hx('1c3c9c 50a0ff c0ecff ffffff')),h_asura,two(lambda s,k:swordfan(s,GOLD),lambda s,k:flames(s,hx('1c2c84 2c68e8 6cc0ff e0f8ff')),lambda s,k:halo2(s,32,30,27,GOLD,3,0))),
+ 'reaper':(0,dict(KM0=hx('5c4c78 14101c 28203c 544474'),RD=hx('2c1c4c 5c3c9c 9c74e0 d8c0ff'),ST2=hx('3c1c78 9c6cf0 dcc8ff ffffff')),h_reaper,two(lambda s,k:scythe(s,hx('4c4468 a8a0d0 e8e4ff ffffff')),lambda s,k:cape(s,k,BLK,hx('2c1c4c 5c3c9c 9c74e0 d8c0ff')))),
+ 'yama':(0,dict(KM0=hx('8a5a30 30101c 54202c 9c5048'),RD=hx('3c0c4c 7c1c94 c04cd8 f0b0ff'),ST2=hx('5a0a3c e048a0 ffb0dc ffffff')),h_yama,two(lambda s,k:halo2(s,32,30,32,GOLD,4,10,7),lambda s,k:scythe(s,hx('6a1450 d850a8 ffb8e4 ffffff')),lambda s,k:scythe(s,hx('6a1450 d850a8 ffb8e4 ffffff'),-1))),
+ 'papillon':(0,dict(KM0=hx('7c60a8 dcccf8 faf4ff ffffff'),RD=hx('1c6478 38b4c4 8ceef0 e4ffff'),ST2=hx('287c98 7ce4e8 dcffff ffffff')),h_dance,lambda s,k:bfly(s,k,hx('1c5c90 40a8e8 94e0ff ffffff'),hx('5c2c90 a060e0 d8b0ff ffffff'))),
+ 'gale':(0,dict(KM0=hx('5c9078 ccf0dc f6fffa ffffff'),RD=hx('1c5c3c 38a868 8ce8a8 e4ffec'),ST2=hx('287c5c 8cf0b8 e8fff0 ffffff')),h_gale,lambda s,k:swirl(s,hx('2c7c5c 74d8a0 c8ffdc ffffff'))),
+ 'raijin':(0,dict(KM0=hx('6474b8 1c2048 303878 6478d0'),RD=hx('8a5a14 f0a820 ffe050 fffbd0'),ST2=hx('8a6a14 ffe050 fffcd0 ffffff')),h_raijin,two(lambda s,k:drums(s),lambda s,k:bolts(s,hx('8a5a14 ffb820 ffec70 fffce0')))),
+ 'warp':(1,dict(NAV=hx('2c7074 a0dcd4 ecfffa ffffff'),BLU=hx('8a5a14 f0a820 ffe468 fffbd0')),h_warp,lambda s,k:gear(s,32,29,32,GOLD)),
+ 'eternal':(1,dict(NAV=hx('8a7448 ecdcb0 fffcf0 ffffff'),BLU=hx('14585c 28b0a0 90fff0 ffffff')),h_eternal,two(lambda s,k:wing(s,k,hx('a08040 f0dca0 fffbe8 ffffff'),6),lambda s,k:bigclock(s))),
+ 'seer':(1,dict(NAV=hx('6c4cb0 3c2478 5c3ca8 a084f0'),BLU=hx('8c2468 f05ca8 ffb0d8 ffffff')),h_seer,two(lambda s,k:orbs(s,hx('8c2468 f05ca8 ffb0d8 ffffff')),lambda s,k:halo2(s,32,32,28,hx('5c3ca8 a084f0 dcccff ffffff'),2,0))),
+ 'oracle':(1,dict(NAV=hx('8c4c1c e8a040 ffe09c ffffff'),BLU=hx('5c1c78 b050e0 ecb0ff ffffff')),h_oracle,two(lambda s,k:halo2(s,32,30,33,hx('a8481c ff943c ffd890 ffffff'),2.6,18,7),lambda s,k:hourglass(s))),
+ 'abyss':(1,dict(NAV=hx('1c7080 0c1824 183440 34687c'),GD=hx('0c4c5c 1ca0a8 5cf0e4 d8fffa'),BLU=hx('4c1c8c 9c4cf0 dca8ff ffffff')),h_abyss,two(lambda s,k:eclipse(s,hx('2c1464 6c34d0 b080ff ecdcff')),lambda s,k:wing(s,k,hx('1c7080 0c1c28 183848 2c6478'),6,1))),
+ 'necro':(1,dict(NAV=hx('4c8058 142418 244030 4c8060'),GD=hx('5c6c60 b0c8b0 e8fce8 ffffff'),BLU=hx('0c5034 1cb868 7cffa4 e8ffec')),lambda s:skull(s,32,13),lambda s,k:ghosts(s,hx('2c7c5c 8ce8b8 e0fff0 ffffff'),4)),
+ 'lich':(1,dict(NAV=hx('5c7088 b0c4d0 ecf4f4 ffffff'),GD=hx('0c4c5c 1ca0a8 5cf0e4 d8fffa'),BLU=hx('0c5c6c 20c0c8 90fff8 ffffff')),h_lich,two(lambda s,k:wing(s,k,hx('5c6c80 b8c8d0 f4faf8 ffffff'),6,1),lambda s,k:ghosts(s,hx('1c6c80 70e0e8 dcffff ffffff'),6))),
+ 'moon':(1,dict(NAV=hx('5c70a8 a8bce4 e8f0ff ffffff'),GD=hx('5c74a4 b4ccf0 f0f8ff ffffff'),BLU=hx('8a7a2c e8d050 fff6b0 ffffff')),h_moon,lambda s,k:moonfull(s,hx('8c8450 e4dca0 fffad8 ffffff'))),
+ 'eclipse':(1,dict(NAV=hx('a04830 24101c 441c28 984038'),BLU=hx('7a2010 e8602c ffc05c fff4c0')),h_ecl,lambda s,k:eclipse(s,hx('7a2010 f0682c ffc458 fff8c8'))),
+ 'midas':(2,dict(SU=hx('a08040 f0dca0 fffbe8 ffffff'),RD=hx('8a5a14 dc9c2c ffdc62 fff8d0'),ST=hx('8a7448 e4d8bc fffaf0 ffffff')),h_midas,two(lambda s,k:coinring(s),lambda s,k:wing(s,k,hx('8a5a14 dc9c2c ffdc62 fff8d0'),4))),
+ 'gambler':(2,dict(SU=hx('7c7098 1c1628 382c50 7c6ca4'),RD=hx('6a1230 c02846 f04c62 ff9a9a')),h_gamb,lambda s,k:cardfan(s)),
+ 'dream':(2,dict(SU=hx('8c60b8 d4b0f4 f8ecff ffffff'),RD=hx('a84488 f088cc ffc8ec ffffff'),ST=hx('8c70b0 dcc8f4 fcf4ff ffffff')),h_dream,two(lambda s,k:bfly(s,k,hx('8c60b8 d8a8f8 f8e0ff ffffff'),hx('5078c0 a0c8ff e4f4ff ffffff')),lambda s,k:clouds(s,hx('a088c8 e4d4f8 fff8ff ffffff')))),
+ 'jester':(2,dict(SU=hx('1c2c74 3c60d8 7ca4ff d0e0ff'),RD=hx('6a1230 d83050 ff6c7c ffb0b0')),h_jest,two(lambda s,k:ribbon(s,k,hx('6a1230 d83050 ff6c7c ffb0b0')),lambda s,k:cape(s,k,GOLD,hx('1c2c74 3c60d8 7ca4ff d0e0ff')))),
+ 'grand':(2,dict(SU=hx('8a7448 1c2c5c 2c4890 6c94e0'),RD=hx('8a5a14 dc9c2c ffdc62 fff8d0')),h_grand,two(lambda s,k:cardring(s),lambda s,k:halo2(s,32,32,27,GOLD,2.6,10,6),lambda s,k:cape(s,k,hx('3c5cb0 142050 203078 5078d0'),GOLD,5))),
+ 'shade':(2,dict(SU=hx('2c8c90 102428 1c4448 44a8a8'),WH=hx('4c8c90 142c30 24484c 5ca8a8'),RD=hx('145c60 28c8b8 8cfff0 ffffff')),h_shade,two(lambda s,k:crescentm(s,32,30,36,hx('2c7c80 90dcd4 e4fffa ffffff')),lambda s,k:cape(s,k,hx('2c8c90 0c1c20 183438 34787c'),hx('145c60 28c8b8 8cfff0 ffffff'),4))),
+ 'nightlord':(2,dict(SU=hx('9c4048 24101c 48202c a04850'),WH=hx('8070a8 2a2244 463c6c 8c80bc'),RD=hx('6a1230 d83050 ff6c7c ffb0b0')),h_fox,lambda s,k:tails(s,hx('8c4820 f09c48 ffd49c fff4e0'),(255,252,244))),
+ 'pirate':(2,dict(SU=hx('6a2418 a84428 e07848 ffc090'),RD=hx('4a2410 8c4c20 c87c3c f0b878'),ST=hx('5c4020 c8a878 fff0d8 ffffff')),h_pir,two(lambda s,k:swordfan(s,hx('5a5468 a8a4c0 e4e0f4 ffffff')),lambda s,k:cape(s,k,hx('5a0a20 a01830 dc3448 ff8c8c'),GOLD,2))),
+ 'corsair':(2,dict(SU=hx('8a7448 1c2c5c 2c4890 6c94e0'),RD=hx('8a5a14 dc9c2c ffdc62 fff8d0'),ST=hx('8a7448 e4d8bc fffaf0 ffffff')),h_cor,two(lambda s,k:shipwheel(s),lambda s,k:cape(s,k,hx('5c74a4 142050 24407c 6c94e0'),GOLD,5))),
+})
+LATE=tuple(j for j in CFG if j not in('sword','oni','dance','chrono','curse','star','high','magic','thief'))
+TOP={'warp':lambda s,x,y:clock(s,x,y,4.6),'eternal':lambda s,x,y:clock(s,x,y,5.4),'seer':lambda s,x,y:s.lay(O(x,y,5,5),hx('8c2468 f05ca8 ffb0d8 ffffff')),'oracle':lambda s,x,y:halo2(s,x,y,4.6,GOLD,4.6,8,3),'abyss':lambda s,x,y:crescentm(s,x,y,6,hx('4c1c8c 9c4cf0 dca8ff ffffff')),'necro':lambda s,x,y:skull(s,x,y),'lich':lambda s,x,y:(skull(s,x,y),crys(s,x,y-4,6,hx('0c5c6c 20c0c8 90fff8 ffffff'),2)),'moon':lambda s,x,y:crescentm(s,x,y,6,hx('5c74a4 b4ccf0 f0f8ff ffffff')),'eclipse':lambda s,x,y:(halo2(s,x,y,5,hx('7a2010 e8602c ffc05c fff4c0'),2,8,3),s.f(O(x,y,3,3),(20,10,28)))}
 def setup(j):
     global NOW,katana,staff,sakura,hat; globals().update(BASE); katana,staff,sakura,hat=kat0,stf0,sak0,hat0; ACC['sakura']=sak0
     if not j: return
@@ -146,12 +272,13 @@ def setup(j):
     if who==0: sakura=head_; ACC['sakura']=head_
     if who==1:
         def hat(s,c): hat0(s,c); head_(s)
-    if j=='dance': katana=k_dance
+    if j in('dance','papillon','bloom','gale'): katana=k_dance
     if j=='chrono': staff=st_wrap(lambda s,x,y:clock(s,x,y,4.4))
     if j=='curse': staff=st_wrap(lambda s,x,y:skull(s,x,y))
     if j=='sage': staff=st_wrap(lambda s,x,y:star5(s,x,y,6,ICE))
     if j=='night': staff=st_wrap(lambda s,x,y:crescentm(s,x,y,6,GOLD))
     if j=='cosmos': staff=st_wrap(lambda s,x,y:(s.lay(O(x,y,4.6,4.6),hx('3c2c7c 7c5ce0 c0a8ff ffffff')),s.lay(T(1.6,(x-7,y+2.4),(x,y),(x+7,y-2.4)),GOLD)))
+    if j in TOP: staff=st_wrap(TOP[j])
     if j=='star': staff=st_wrap(lambda s,x,y:star5(s,x,y,7,GOLD))
 def merge(top,j,k):
     if not j: return top
@@ -160,12 +287,12 @@ def merge(top,j,k):
 def idle(who,j,e,m):
     global NOW; NOW=(j,None); setup(j); at()
     if who==0:
-        a=samurai('high',bob,f1,RD,RD,'7a1c4c d84888 ff9cc4 ffe2f0','a84470 e47ca8 ffb0cc ffe2ec',e=e,m=m,acc='sakura',arm=j in('sword','oni','asura','saint'),km=KM0)
+        a=samurai('high',bob,f1,RD,RD,'7a1c4c d84888 ff9cc4 ffe2f0','a84470 e47ca8 ffb0cc ffe2ec',e=e,m=m,acc='sakura',arm=j in('sword','oni','asura','saint','swordgod','wargod','frost','blizzard','reaper','yama','raijin'),km=KM0)
     elif who==1:
         s=Fig; a=witch(b1,f1,NAV,'341a70 6a3cc8 b090ff e8dcff','4a2c88 7a50c4 a880ee dcc4ff',BLU,e=e,m=m)
         if j:
             t=Fig(); t.a=a; CFG[j][2](t)
-            {'sage':lambda:star5(t,54.4,32,6,ICE),'night':lambda:crescentm(t,54,32,6,GOLD),'cosmos':lambda:(t.lay(O(54.4,33,4.6,4.6),hx('3c2c7c 7c5ce0 c0a8ff ffffff')),t.lay(T(1.6,(47,35.6),(54.4,33.4),(61,30.6)),GOLD)),'chrono':lambda:clock(t,54.6,33,4.4),'curse':lambda:skull(t,54,33),'star':lambda:star5(t,54.4,33,7,GOLD)}[j]()
+            {'sage':lambda:star5(t,54.4,32,6,ICE),'night':lambda:crescentm(t,54,32,6,GOLD),**{q:(lambda q=q:TOP[q](t,54.4,32.6)) for q in TOP},'cosmos':lambda:(t.lay(O(54.4,33,4.6,4.6),hx('3c2c7c 7c5ce0 c0a8ff ffffff')),t.lay(T(1.6,(47,35.6),(54.4,33.4),(61,30.6)),GOLD)),'chrono':lambda:clock(t,54.6,33,4.4),'curse':lambda:skull(t,54,33),'star':lambda:star5(t,54.4,33,7,GOLD)}[j]()
     else:
         setc('57508c 1d1934 332d54 8d88cf','124652 228e84 78e8c4 ceffe8'); a=bunny3(e,m,1)
         if j: t=Fig(); t.a=a; CFG[j][2](t)

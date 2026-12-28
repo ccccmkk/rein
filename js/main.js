@@ -591,7 +591,7 @@ addEventListener('contextmenu',e=>{ if(e.target.closest('.shop-btn')) e.preventD
 // 공격력: 한 스핀에 나올 수 있는 피해
 const powerText=()=>{ const p=game.power(); return `공격력 <b>${fmtS(p.min)} ~ ${fmtS(p.max)}</b>`; };
 let powT=0;
-function updatePower(){ clearTimeout(powT); powT=setTimeout(()=>{ const el=$('pow'); if(el&&!game.spinning) el.innerHTML=powerText(); },30); }
+function updatePower(){ clearTimeout(powT); powT=setTimeout(()=>{ const el=$('pow'); if(el&&!game.spinning) el.innerHTML=game.jobNote||game.hexNote?`<em class="jn">${game.jobNote} <u>${game.hexNote}</u></em>`:powerText(); },30); }
 function powerCard(){ const p=game.power(),d=document.createElement('div'); d.className='powcard'; d.innerHTML=`<div>공격력 <small>베팅 ${fmt(game.bet)}일 때 한 스핀</small></div><b>${fmt(p.min)} ~ ${fmt(p.max)}</b><small>평균 ${fmt(Math.round(p.avg))} · 꾹 누르면 연달아 사</small>`; return d; }
 function bought(ok,redraw,pop){
   if(!ok){ SND.deny(); toast('코인이 모자라'); return; }
@@ -649,7 +649,7 @@ function buildUpgradeTab(){
       el.appendChild(d);
     }
   }
-  const hi=game.heroInfo; if(hi){ const d=document.createElement('div'); d.className='myjob'; d.innerHTML=`<span class="rank-face">${heroArt(hi.look)}</span><div class="hero-info"><p><b>${game.jobTitle} ${hi.name}</b> ${hi.passive}</p>${hi.j?[game.job,game.job3,game.job4].map(JOB).filter(Boolean).map(jobText).join(''):`<p><b class="sk">필살기 ${hi.skill}</b> ${hi.sdesc}</p><p>${JOB_FLOOR}층을 깨면 2차 전직</p>`}</div>`; el.appendChild(d); }
+  const hi=game.heroInfo; if(hi){ const d=document.createElement('div'); d.className='myjob'; d.innerHTML=`<span class="rank-face">${heroArt(hi.look)}</span><div class="hero-info"><p><b>${game.jobTitle} ${hi.name}</b> ${hi.passive}</p>${hi.j?jobInfo(game.look):`<p><b class="sk">필살기 ${hi.skill}</b> ${hi.sdesc}</p><p>${JOB_FLOOR}층을 깨면 2차 전직</p>`}</div>`; el.appendChild(d); }
   el.appendChild(head('업그레이드 (이번 판)'));
   for(const u of UPGRADES){
     const lv=game.upgradeLevels[u.id]||0,max=lv>=u.maxLevel,p=upgradePrice(u,lv);
@@ -774,8 +774,8 @@ function showProfile(r){
     <div class="stats"><div>최고 층<b>${me?game.bestFloor:num(r.best_floor)||1}층</b></div><div>한 판 최고<b>${fmt(me?game.bestRun:num(r.best_run))}</b></div><div>열린 직업<b>${open} / ${JOBS.length}</b></div></div>`+
     HEROES.map(h=>{ const x=hs[h.id],played=x&&(num(x.f)>1||num(x.n)||num(x.e)||num(x.s)),cur=now===h.id,look=cur&&JOB(nowJob)?.hero===h.id?nowJob:h.id;
       return `<section class="pf${played||cur?'':' none'}"><div class="pf-top"><span class="rank-face">${heroArt(look)}</span><div><b>${h.name}</b>${cur?'<em>지금 하는 중</em>':''}<p>${played?`최고 <i>${num(x.f)||1}층</i> · 끝낸 판 <i>${num(x.n)}</i> · 보스 <i>${num(x.b)}</i><br>한 판 최고 <i>${fmt(num(x.e))}</i><br>플레이 <i>${playText(num(x.s))}</i>`:'아직 기록이 없어'}</p></div></div>
-        <div class="job-row">${JOBS.filter(j=>j.hero===h.id).map(j=>{ const ok=jobs.includes(j.id),f=num(x?.j?.[j.id]); return `<div class="${ok?'':'lock'}">${heroArt(j.id)}<b>${j.name}</b><small>${ok?f?`최고 ${f}층`:'열림':'잠김'}</small></div>`; }).join('')}</div></section>`; }).join('')+
-    `<p class="pf-note">30층에서 2차, 60층에서 3차, 100층에서 4차 직업이 열려.${me?' 캐릭터별 기록은 이번 업데이트부터 쌓여.':''}</p><button class="big-btn">닫기</button></div>`;
+        ${treeHtml(h,jobs,cur&&JOB(nowJob)?.hero===h.id?nowJob:null,'div',(j,ok)=>{ const f=num(x?.j?.[j.id]); return `<small>${ok?f?f+'층':'열림':'잠김'}</small>`; })}</section>`; }).join('')+
+    `<p class="pf-note">30층에서 2차, 60층에서 3차, 100층에서 4차로 이어서 진화해.${me?' 캐릭터별 기록은 그 기능이 생긴 뒤부터 쌓여.':''}</p><button class="big-btn">닫기</button></div>`;
   m.querySelector('h2').textContent=(me?playerNick||'내':r.nickname)+'의 기록';
   m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
   m.classList.remove('hidden');
@@ -837,29 +837,37 @@ function heroCards(box,now,done){
 }
 const jobText=j=>`<p><b>${j.t[0]}</b> ${j.t[1]}</p><p><b>${j.t2[0]}</b> ${j.t2[1]}</p>${j.skill?`<p><b class="sk">필살기 ${j.skill}</b> ${j.sdesc}</p>`:''}`;
 const TIER_FLOOR={2:30,3:60,4:100};
-// 새 판 전에 열어 둔 직업을 고른다. 3차는 2차를, 4차는 3차를 고른 다음에
+const pathText=id=>LINE(id).map(x=>JOB(x).name).join(' › ');
+// 한 직업의 설명: 이어받은 2차 능력 + 지금 단계의 힘
+const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}`; };
+// 진화 나무: 2차 하나가 두 갈래 3차로, 3차마다 하나의 4차로
+function treeHtml(h,jobs,cur,tag,note){
+  const on=LINE(cur),node=j=>{ const ok=jobs.includes(j.id); return `<${tag} ${tag==='button'?`data-j="${j.id}" aria-pressed="${cur===j.id}" aria-label="${j.tier}차 ${j.name}${ok?'':' 잠김'}"`:''} class="nd${ok?'':' lock'}${on.includes(j.id)?' on':''}"><span>${heroArt(j.id)}</span><b>${j.name}</b>${note?note(j,ok):''}</${tag}>`; };
+  return `<div class="tree">${JOBS.filter(j=>j.tier===2&&j.hero===h.id).map(j=>`<div class="br">${node(j)}<i class="fork"></i><div class="kids">${KIN(j.id).map(k=>`<div>${node(k)}<i class="stem"></i>${KIN(k.id).map(node).join('')}</div>`).join('')}</div></div>`).join('')}</div>`;
+}
+// 새 판 전에, 열어 둔 단계 중 어디서 시작할지 고른다
 function jobRow(box,redraw){
   box.className='jobs'; const h=HEROES.find(x=>x.id===game.hero); if(!h){ box.innerHTML=''; return; }
-  const cur={2:game.job,3:game.job3,4:game.job4},of=t=>JOBS.filter(j=>j.tier===t&&j.hero===h.id),has=t=>of(t).some(j=>game.jobs.includes(j.id));
-  const row=t=>`<div class="sect">${t}차 직업 <small>${has(t)?'열린 직업으로 시작할 수 있어':TIER_FLOOR[t]+'층을 깨면 열려'}</small></div><div class="job-row">${[{id:'',name:t===2?'기본':'안 씀',look:t===2?h.id:t===3?game.job||h.id:game.job3||h.id},...of(t)].map(j=>{ const open=!j.id||game.jobs.includes(j.id); return `<button data-t="${t}" data-j="${j.id}" aria-pressed="${(cur[t]||'')===j.id}" class="${open?'':'lock'}" aria-label="${j.name}${open?'':' 잠김'}">${heroArt(j.look||j.id)}<b>${j.name}</b></button>`; }).join('')}</div>`;
-  box.innerHTML=row(2)+(has(2)?row(3):'')+(has(3)?row(4):'')+'<div class="hero-info job-info"></div>';
-  const info=l=>{ box.querySelector('.job-info').innerHTML=l.length?l.map(jobText).join(''):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>`; }; info([game.job,game.job3,game.job4].map(JOB).filter(Boolean));
-  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); const id=b.dataset.j,t=+b.dataset.t; if(id&&!game.jobs.includes(id)){ SND.deny(); info([JOB(id)]); return; } if(game.setJob(id,t)){ SND.hit(3); jobRow(box,redraw); redraw?.(); persist(); } else if(id){ SND.deny(); toast(`${t-1}차 직업을 먼저 골라 줘`); } });
+  const cur=game.look===h.id?null:game.look,any=JOBS.some(j=>j.hero===h.id&&game.jobs.includes(j.id));
+  box.innerHTML=`<div class="sect">진화 <small>${any?'열어 둔 단계를 눌러 거기서 시작해':'30층 2차, 60층 3차, 100층 4차'}</small></div>${any?`<button class="base" data-j="" aria-pressed="${!cur}">전직 전 ${h.name}로 시작</button>`:''}${treeHtml(h,game.jobs,cur,'button')}<div class="hero-info job-info"></div>`;
+  const info=id=>{ box.querySelector('.job-info').innerHTML=id?jobInfo(id):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>`; }; info(cur);
+  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); const id=b.dataset.j; if(id&&!game.jobs.includes(id)){ SND.deny(); info(id); const j=JOB(id); return toast(j.from?`${JOB(j.from).name}${josa(JOB(j.from).name,'으로','로')} ${TIER_FLOOR[j.tier]}층을 깨면 열려`:`${TIER_FLOOR[2]}층을 깨면 고를 수 있어`); } if(game.setJob(id)){ SND.hit(3); const y=box.closest('.sheet').scrollTop; jobRow(box,redraw); redraw?.(); box.closest('.sheet').scrollTop=y; persist(); } });
 }
-// 30, 60, 100층을 깨면 뜨는 전직
+const josa=(w,a,b)=>{ const e=(w.charCodeAt(w.length-1)-44032)%28; return e&&!(e===8&&b==='로')?a:b; };
+// 30, 60, 100층을 깨면 지금 직업이 다음 단계로 진화한다
 function pickJob(then){
-  stopAuto(); FX.clear(); const t=game.jobPick,m=$('run-modal'),h=HEROES.find(x=>x.id===game.hero),list=JOBS.filter(j=>j.tier===t&&j.hero===h.id);
-  m.innerHTML=`<div class="sheet jobpick" role="dialog" aria-modal="true"><h2>${t}차 전직!</h2><p>${TIER_FLOOR[t]}층을 넘은 ${h.name}${t===4?'.<br>마지막 문이 열렸어':', 어떤 길로 갈까?'}<br>${t>2?'지금 직업의 능력은 그대로 남아':'고른 직업은 영원히 열려'}</p><div class="job-row n${list.length}">${list.map(j=>`<button data-j="${j.id}" aria-pressed="false" style="--hc:${j.color}">${heroArt(j.id)}<b>${j.name}</b><small>${game.jobs.includes(j.id)?'열림':'새 직업'}</small></button>`).join('')}</div><div class="hero-info job-info"><p>눌러서 살펴봐</p></div><button class="big-btn" disabled>직업을 골라 줘</button></div>`;
+  stopAuto(); FX.clear(); const t=game.jobPick,m=$('run-modal'),h=HEROES.find(x=>x.id===game.hero),list=game.nextJobs,now=JOB(game.look)?.name||h.name; if(!list.length){ game.jobPick=false; return then?.(); }
+  m.innerHTML=`<div class="sheet jobpick" role="dialog" aria-modal="true"><h2>${t}차 전직!</h2><p>${TIER_FLOOR[t]}층을 넘은 ${now},<br>${t===4?'마지막 모습으로 진화할 때가 왔어':t===3?'어느 쪽으로 진화할까?':'어떤 길로 갈까?'}</p><div class="job-row n${list.length}">${list.map(j=>`<button data-j="${j.id}" aria-pressed="false" style="--hc:${j.color}">${heroArt(j.id)}<b>${j.name}</b><small>${game.jobs.includes(j.id)?'가 본 길':'새로운 길'}</small></button>`).join('')}</div><div class="hero-info job-info"><p>눌러서 살펴봐</p></div><button class="big-btn" disabled>직업을 골라 줘</button></div>`;
   let id=null; const go=m.querySelector('.big-btn');
-  m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ id=b.dataset.j; const j=JOB(id); m.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); m.querySelector('.job-info').innerHTML=jobText(j); go.disabled=false; const e=(j.name.charCodeAt(j.name.length-1)-44032)%28; go.textContent=j.name+(e&&e!==8?'으로':'로')+' 전직!'; SND.hit(4); });
+  m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ id=b.dataset.j; const j=JOB(id); m.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); const k=KIN(id); m.querySelector('.job-info').innerHTML=jobText(j)+(t>2?`<p class="path">${JOB(LINE(id)[0]).name}의 능력과 필살기는 그대로 이어져</p>`:'')+(k.length?`<p class="path">다음 진화: ${k.map(x=>x.name).join(' 또는 ')}</p>`:''); go.disabled=false; go.textContent=j.name+josa(j.name,'으로','로')+' 전직!'; SND.hit(4); });
   if(list.length===1) m.querySelector('[data-j]').onclick();
-  go.onclick=async()=>{ const from=game.look; if(!game.takeJob(id)) return; const j=JOB(id); m.classList.add('hidden'); m.innerHTML=''; persist(true); await jobShow(h,j,from); refreshAll(); checkQuests(); then?.(); };
+  go.onclick=async()=>{ const from=game.look; if(!game.takeJob(id)) return; const j=JOB(id); m.classList.add('hidden'); m.innerHTML=''; persist(true); await jobShow(h,j,from); refreshAll(); checkQuests(); game.jobPick?pickJob(then):then?.(); };
   SND.big(); m.classList.remove('hidden');
 }
 // 옛 모습이 빛에 싸였다가 새 모습으로 나온다
 async function jobShow(h,j,from){
   const el=document.createElement('div'); el.id='jobup'; el.style.setProperty('--hc',j.color);
-  el.innerHTML=`<div class="ju">${heroArt(from||h.id)}</div><b>${j.name}</b><span>${h.name} ${j.tier}차 전직</span>`; document.body.appendChild(el);
+  el.innerHTML=`<div class="ju">${heroArt(from||h.id)}</div><b>${j.name}</b><span>${j.from?JOB(j.from).name:h.name} → ${j.tier}차 전직</span>`; document.body.appendChild(el);
   SND.charge?.(1.1); await delay(FX.calm?200:1100);
   el.querySelector('.ju').innerHTML=heroArt(j.id,1); el.classList.add('done'); SND.jackpot(); buzz([60,30,60,30,160]);
   const p=FX.center(el.querySelector('.ju')); FX.light(...p,420,j.color); FX.ring(...p,320,j.color); FX.burst(...p,50,j.color,520); FX.fountain(40);
@@ -879,7 +887,7 @@ function updateFloor(){
   const [img,name]=game.monster,hp=Math.max(0,game.target-game.floorWin);
   if($('mon').dataset.k!==img+game.floor){ $('mon').dataset.k=img+game.floor; $('mon').innerHTML=`<i style="--m:${MON_ART.indexOf(img)}"></i>`; $('mon').className=b?'boss':''; }
   $('floor-name').innerHTML=`<b>${game.floor}층</b> ${name}`;
-  $('floor-left').innerHTML=`남은 스핀 <b>${game.spinsLeft}</b>${game.jobNote||game.hexNote?` <em class="jn">${game.jobNote} <u>${game.hexNote}</u></em>`:''}`;
+  $('floor-left').innerHTML=`남은 스핀 <b>${game.spinsLeft}</b>${game.boss&&(game.jobNote||game.hexNote)?` <em class="jn">${game.jobNote} <u>${game.hexNote}</u></em>`:''}`;
   $('floor-left').classList.toggle('low',game.spinsLeft<=5);
   $('floor-fill').style.width=(1-p)*100+'%';
   $('floor-goal').textContent=`체력 ${fmtS(hp)} / ${fmtS(game.target)}`;
