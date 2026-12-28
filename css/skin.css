@@ -221,3 +221,8 @@ button.rank-row{width:calc(100% - 6px);color:inherit;font-family:inherit;text-al
 .job-info .path{color:#8fd0ff}
 .jn,#floor-left{white-space:nowrap}#pow .jn{font-size:12px}
 .kids .nd b{letter-spacing:-1px}.kids .nd{overflow:visible}
+.powcard{background:#2a1418;background-clip:border-box;box-shadow:0 6px 0 #0e0a14}
+#mute-btn{position:relative}#mute-btn .note{position:absolute;right:0;bottom:-2px;font:700 12px/12px Galmuri,monospace;color:#7cf08c;font-style:normal;text-shadow:1px 1px 0 #1a0818,-1px 0 0 #1a0818}
+.pwhit{position:fixed;z-index:900;translate:-50% -50%;pointer-events:none;font:700 36px/44px Galmuri,monospace;color:#ffe07a;text-shadow:3px 0 0 #1a0818,-3px 0 0 #1a0818,0 3px 0 #1a0818,0 -3px 0 #1a0818;white-space:nowrap;animation:pwh .65s steps(8) forwards}.pwhit.p2{font-size:48px;color:#ff7a5c;animation-duration:.9s}
+@keyframes pwh{0%{transform:scale(2.2);opacity:0}14%{transform:scale(1);opacity:1}72%{transform:none;opacity:1}100%{transform:translateY(-28px);opacity:0}}
+#big.ult #big-title{color:#ff9cc4}

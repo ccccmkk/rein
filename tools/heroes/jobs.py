@@ -2,7 +2,12 @@
 # python3 tools/heroes/jobs.py img/heroes.png img/poses.png
 import os,sys,re
 D=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D)
-_s=open(os.path.join(D,'poses.py')).read().rsplit("if __name__==",1)[0]; exec(_s)
+_s=open(os.path.join(D,'poses.py')).read().rsplit("if __name__==",1)[0]
+STY=None; COL=None; WN=0
+for _a,_b in(("    t=S(*tail); s.lay(t,HB);","    if not STY: t=S(*tail); s.lay(t,HB);"),("    bob(s)\n","    STY[0](s,{0:-14,1:-26,2:16,3:16,4:0}[k]) if STY else bob(s)\n"),("at(*hd); head(s,f1); sakura(s)","at(*hd); head(s,STY[1] if STY else f1); sakura(s)"),("    if q==0: b1(s)\n","    if STY: STY[0](s,{0:0,1:0,2:-20,3:-16,4:0}[k])\n    elif q==0: b1(s)\n"),("head(s,f1); hat(s,c)","head(s,STY[1] if STY else f1); hat(s,c)"),("    if k in(0,1,2):\n","    if STY: STY[0](s,{0:18,1:-20,2:16,3:0,4:0}[k])\n    elif k in(0,1,2):\n"),("SK[2]); f1(s,f); s.art","SK[2]); (STY[1] if STY else f1)(s,f); s.art")):
+    assert _a in _s,_a; _s=_s.replace(_a,_b)
+exec(_s); _setc=setc
+def setc(hair,iris): _setc(COL or hair,iris)
 _b3=open(os.path.join(D,'b3.py')).read()
 # 112x96 좌표에서 평소 모습 바니도 그리게 다시 읽는다
 
@@ -265,7 +270,79 @@ CFG.update({
 })
 LATE=tuple(j for j in CFG if j not in('sword','oni','dance','chrono','curse','star','high','magic','thief'))
 TOP={'warp':lambda s,x,y:clock(s,x,y,4.6),'eternal':lambda s,x,y:clock(s,x,y,5.4),'seer':lambda s,x,y:s.lay(O(x,y,5,5),hx('8c2468 f05ca8 ffb0d8 ffffff')),'oracle':lambda s,x,y:halo2(s,x,y,4.6,GOLD,4.6,8,3),'abyss':lambda s,x,y:crescentm(s,x,y,6,hx('4c1c8c 9c4cf0 dca8ff ffffff')),'necro':lambda s,x,y:skull(s,x,y),'lich':lambda s,x,y:(skull(s,x,y),crys(s,x,y-4,6,hx('0c5c6c 20c0c8 90fff8 ffffff'),2)),'moon':lambda s,x,y:crescentm(s,x,y,6,hx('5c74a4 b4ccf0 f0f8ff ffffff')),'eclipse':lambda s,x,y:(halo2(s,x,y,5,hx('7a2010 e8602c ffc05c fff4c0'),2,8,3),s.f(O(x,y,3,3),(20,10,28)))}
+# ── 3차부터 바뀌는 머리 ──
+def wind(p,w): return [(x+w*max(0,(y-24)/44)**1.25,y-abs(w)*.2*max(0,(y-30)/40)) for x,y in p]
+def strand(s,p,w,lo=(),hi=(),mir=True,c=None):
+    c=c or HB; mm=lambda q:[(64-x,y) for x,y in q]; m=S(*wind(p,w)); m=m|S(*wind(mm(p),w)) if mir else m; s.lay(m,c)
+    for l in lo:
+        lines(s,m,[tuple(wind(l,w))],c[1],1.1); mir and lines(s,m,[tuple(wind(mm(l),w))],c[1],1.1)
+    for l in hi:
+        lines(s,m,[tuple(wind(l,w))],c[3],1.4); mir and lines(s,m,[tuple(wind(mm(l),w))],c[3],1.4)
+    return m
+def core(s,w=0,b=50): m=S((32,14),(45,16),(52,25),(53,38),(49,b),(32,b+2),(15,b),(11,38),(12,25),(19,16)); s.lay(m,HB); s.f(m&B_(17,38,46,56),HB[1])
+def h_long(s,w): m=strand(s,[(33,14),(19,16),(12,25),(10.4,40),(9,54),(7,68),(12,72),(18,69),(24,71),(33,66)],w,[((13,42),(12.4,56),(11.4,69)),((17.4,48),(17,60),(16.6,68))],[((10.8,46),(10,58)),((15,52),(14.4,64))]); s.f(m&B_(18,42,45,62),HB[1])
+def h_wave(s,w): m=strand(s,[(33,14),(19,16),(12,25),(7,35),(4,44),(8,51),(2.4,58),(7,65),(4,71),(13,73),(19,69),(25,71),(33,60)],w,[((12,40),(9,46),(13,52),(8,59),(12,67)),((17,50),(14.6,57),(18,65))],[((8,42),(7,46)),((11,52),(6.6,57)),((12,62),(10,67)),((17.6,57),(16.6,63))]); s.f(m&B_(18,42,45,64),HB[1])
+def h_twin(s,w):   # 높은 양갈래
+    core(s); strand(s,[(16,20),(8,17),(1,24),(-1,36),(2,46),(-1,56),(3,66),(9,61),(12,50),(10,38),(14,28)],w,[((9,24),(5,36),(7,48),(4,60)),],[((4,26),(2.4,36)),((7,44),(5,53))])
+    for q in(14,50): s.lay(O(q,21,2.6,2.6),RD)
+def h_low(s,w):    # 낮은 양갈래
+    core(s); strand(s,[(15,44),(8,45),(3,52),(5,60),(1,68),(8,73),(15,69),(18,60),(19,50)],w,[((12,50),(9,57),(11,63),(7,70))],[((7,51),(6.6,57)),((8,63),(6,68))])
+    for q in(14.6,49.4): s.lay(O(q+w*.3,45.6,2.6,2),RD)
+def h_braid(s,w):  # 길게 땋은 머리
+    core(s)
+    for sg in(0,1):
+        for i in range(6):
+            x,y=wind([(13-i*.9+(i%2)*1.6,46+i*5)],w)[0]; x0=x
+            if sg: x=wind([(51+i*.9-(i%2)*1.6,46+i*5)],w)[0][0]
+            r=4.4-i*.3; m=O(x,y,r,r*.86); s.lay(m,HB); s.f(T(1,(x-r*.6,y-r*.5),(x,y+r*.4),(x+r*.6,y-r*.5))&m,HB[1]); s.px(HB[3],(int(x-1),int(y-2)))
+        s.lay(O(x,y+4,2.2,1.8),GD)
+def h_drill(s,w):  # 롤빵 머리
+    core(s)
+    for sg in(1,-1):
+        for i in range(6):
+            y=30+i*7; x=9-i*.4; q=wind([(x,y)],w)[0] if sg==1 else wind([(64-x,y)],w)[0]; r=7.6-i*.9; m=O(q[0],q[1],r,4.6); s.lay(m,HB); s.f(m&(Y_>q[1]+OY+1),HB[1]); s.f(T(1.2,(q[0]-r*.6,q[1]-1.6),(q[0]+r*.2,q[1]-2.4))&m,HB[3])
+def h_bob(s,w): m=strand(s,[(33,14),(19,16),(12,25),(9.6,36),(6,46),(4,52),(11,54),(20,53),(33,53)],w*.4,[((12,38),(10,46),(9,52)),((16,44),(15.4,52))],[((9.6,42),(8,48))]); s.f(m&B_(17,38,46,56),HB[1])
+def h_wild(s,w):   # 갈기처럼 뻗친 긴 머리
+    m=strand(s,[(33,12),(19,14),(10,18),(12,24),(3,27),(8,33),(-1,39),(6,44),(-2,53),(6,55),(0,66),(10,64),(10,72),(19,66),(24,71),(33,60)],w,[((12,32),(8,42)),((13,44),(7,54)),((16,50),(11,62))],[((9,29),(6,32)),((7,40),(3,44)),((9,50),(4,56))]); s.f(m&B_(18,42,45,62),HB[1])
+def h_wolf(s,w):   # 짧게 뻗친 울프컷
+    m=strand(s,[(33,12),(20,13),(11,17),(12,22),(5,26),(10,31),(4,38),(9,41),(4,49),(12,49),(10,58),(18,54),(20,63),(25,56),(33,55)],w*.6,[((12,30),(9,38)),((14,42),(11,49)),((19,50),(18,57))],[((10,26),(8,29)),((8,36),(6.6,40))]); s.f(m&B_(17,38,46,55),HB[1])
+def h_pony(s,w):   # 더 길고 곧은 포니테일
+    strand(s,[(42,12),(48,4),(57,5),(62,14),(63,28),(60,44),(63,58),(58,73),(52,66),(53,50),(52,34),(50,22),(45,19)],w,[((50,9),(57,18),(57,36),(57,52),(57,66))],[((54,8),(59.6,18),(60,30)),((55,40),(56,52))],mir=False); core(s); s.lay(O(44.6,14.6,3,3),RD)
+def h_side(s,w):   # 한쪽으로 묶어 내린 머리
+    core(s); strand(s,[(46,42),(54,42),(61,49),(60,58),(63,66),(57,74),(50,71),(48,62),(45,54)],w,[((52,47),(55,56),(54,64),(56,71))],[((56,48),(58,54)),((58,61),(59,67))],mir=False); s.lay(O(49.4+w*.3,43.6,3,2.2),RD)
+def h_bun(s,w):    # 경단 머리와 가는 양갈래
+    strand(s,[(14,18),(6,22),(3,34),(5,48),(1,60),(4,73),(9,64),(10,50),(9,36),(14,26)],w,[((9,26),(6.6,40),(7,56))],[((6,28),(5,38))]); core(s)
+    for q in(13,51): s.lay(O(q,14,6.4,6),HB); s.f(T(1,(q-3,13),(q,16),(q+3.4,13)),HB[1]); s.f(T(1.2,(q-3,10.6),(q-.4,9.8)),HB[3])
+def h_split(s,w):  # 조커: 좌우 색이 다른 양갈래
+    core(s); a=hx('6a1230 d83050 ff6c7c ffc0c0'); b=hx('1c2c74 3c60d8 7ca4ff d8e4ff'); p=[(16,22),(7,20),(1,28),(3,38),(-1,48),(7,58),(12,50),(11,40),(14,30)]
+    strand(s,p,w,[((9,26),(6,38),(6,50))],[((5,28),(4,35))],mir=False,c=a); strand(s,[(64-x,y) for x,y in p],w,[((55,26),(58,38),(58,50))],[((59,28),(60,35))],mir=False,c=b)
+    for q in(14,50): s.lay(O(q,23,2.6,2.6),GD)
+V=hx; LOCK={
+ 'saint':(h_long,2,'9c6c28 e4b45c ffe49c fffbe0'),'swordgod':(h_long,2,'7c84b4 c8d0f4 f0f4ff ffffff'),
+ 'frost':(h_side,1,'3c78a8 7cc0e8 bce8ff f4fcff'),'blizzard':(h_wave,3,'6c98bc b8dcf0 ecf8ff ffffff'),
+ 'asura':(h_wild,1,'6a1420 c03038 f05c4c ffb490'),'wargod':(h_wild,4,'8a3c10 e87c1c ffb440 fff0a0'),
+ 'reaper':(h_bob,2,'5c5480 a49cd0 dcd4f8 ffffff'),'yama':(h_long,2,'7c5c9c 2c1840 4c2c6c a878d0'),
+ 'papillon':(h_twin,1,'8c3c90 d880d8 f8b8f4 fff0ff'),'bloom':(h_bun,3,'b44c80 f490bc ffc4dc fff4fa'),
+ 'gale':(h_pony,4,'2c7850 60c88c a8f0b8 f0fff0'),'raijin':(h_wolf,1,'9c6c14 f0b828 ffe468 fffcd8'),
+ 'warp':(h_braid,1,'1c6468 48b8b4 94ecdc ecfffa'),'eternal':(h_braid,3,'a08444 e8cc8c fff0c4 ffffff'),
+ 'seer':(h_bob,4,'8c2c70 dc60a8 ff9cd0 ffe8f6'),'oracle':(h_wave,3,'a04c18 f09438 ffc874 fff4d0'),
+ 'night':(h_long,2,'7c60ac 281838 44305c 8c6cc0'),'abyss':(h_wild,3,'2c7080 0c2430 184450 4c98a4'),
+ 'necro':(h_low,1,'2c5c3c 6ca070 a8d49c f0ffe8'),'lich':(h_long,3,'6c8494 bcd0d8 f0f8f8 ffffff'),
+ 'sage':(h_wave,4,'5c74b0 a0bcec d4e8ff ffffff'),'cosmos':(h_wave,3,'5450c0 2c2478 4c40ac 9c98ff'),
+ 'moon':(h_side,2,'7480b0 b8c4ec ecf0ff ffffff'),'eclipse':(h_wild,1,'7c1c20 c43830 f8704c ffd090'),
+ 'empress':(h_drill,1,'9c6c20 e8b444 ffe07c fffbd8'),'midas':(h_drill,3,'b08c50 f0d898 fff6d4 ffffff'),
+ 'gambler':(h_bob,4,'6a1430 b02c4c e85c70 ffb8b8'),'fate':(h_wave,3,'2c8478 70d4bc b8f8e0 f8fffc'),
+ 'phantom':(h_side,3,'70789c b4bcdc e8ecfc ffffff'),'dream':(h_twin,4,'9c5cac e49ce4 ffd0f4 fff8ff'),
+ 'jester':(h_split,1,'6c60a0 241c44 3c3068 7c70b8'),'grand':(h_long,2,'5c78c0 1c2c60 304890 7c9ce8'),
+ 'shade':(h_wolf,4,'3c8c90 143438 205458 58b4b4'),'nightlord':(h_long,3,'a85820 f09c50 ffcc90 fff4dc'),
+ 'pirate':(h_wave,1,'6a2c14 b8582c e88c50 ffd0a0'),'corsair':(h_pony,4,'24488c 4c80d8 90b8ff ecf4ff'),
+}
+def style(j):
+    global STY,COL
+    if j in LOCK: b,f,c=LOCK[j]; STY=(b,{1:f1,2:f2,3:f3,4:f4}[f]); COL=c; HAIR[9]=(lambda s:b(s,0),STY[1])
+    else: STY=COL=None
 def setup(j):
+    style(j)
     global NOW,katana,staff,sakura,hat; globals().update(BASE); katana,staff,sakura,hat=kat0,stf0,sak0,hat0; ACC['sakura']=sak0
     if not j: return
     who,pal,head_,_=CFG[j]; globals().update(pal)
@@ -287,14 +364,14 @@ def merge(top,j,k):
 def idle(who,j,e,m):
     global NOW; NOW=(j,None); setup(j); at()
     if who==0:
-        a=samurai('high',bob,f1,RD,RD,'7a1c4c d84888 ff9cc4 ffe2f0','a84470 e47ca8 ffb0cc ffe2ec',e=e,m=m,acc='sakura',arm=j in('sword','oni','asura','saint','swordgod','wargod','frost','blizzard','reaper','yama','raijin'),km=KM0)
+        a=samurai(None if STY else 'high',(lambda s:STY[0](s,0)) if STY else bob,STY[1] if STY else f1,RD,RD,'7a1c4c d84888 ff9cc4 ffe2f0','a84470 e47ca8 ffb0cc ffe2ec',e=e,m=m,acc='sakura',arm=j in('sword','oni','asura','saint','swordgod','wargod','frost','blizzard','reaper','yama','raijin'),km=KM0)
     elif who==1:
-        s=Fig; a=witch(b1,f1,NAV,'341a70 6a3cc8 b090ff e8dcff','4a2c88 7a50c4 a880ee dcc4ff',BLU,e=e,m=m)
+        s=Fig; a=witch((lambda s:STY[0](s,0)) if STY else b1,STY[1] if STY else f1,NAV,'341a70 6a3cc8 b090ff e8dcff','4a2c88 7a50c4 a880ee dcc4ff',BLU,e=e,m=m)
         if j:
             t=Fig(); t.a=a; CFG[j][2](t)
             {'sage':lambda:star5(t,54.4,32,6,ICE),'night':lambda:crescentm(t,54,32,6,GOLD),**{q:(lambda q=q:TOP[q](t,54.4,32.6)) for q in TOP},'cosmos':lambda:(t.lay(O(54.4,33,4.6,4.6),hx('3c2c7c 7c5ce0 c0a8ff ffffff')),t.lay(T(1.6,(47,35.6),(54.4,33.4),(61,30.6)),GOLD)),'chrono':lambda:clock(t,54.6,33,4.4),'curse':lambda:skull(t,54,33),'star':lambda:star5(t,54.4,33,7,GOLD)}[j]()
     else:
-        setc('57508c 1d1934 332d54 8d88cf','124652 228e84 78e8c4 ceffe8'); a=bunny3(e,m,1)
+        setc('57508c 1d1934 332d54 8d88cf','124652 228e84 78e8c4 ceffe8'); a=bunny3(e,m,9 if STY else 1)
         if j: t=Fig(); t.a=a; CFG[j][2](t)
     return merge(a,j,None)[20:96,24:88]
 def pose(who,j,k):

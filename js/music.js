@@ -1,0 +1,57 @@
+// 배경 음악: 파일 없이 오래된 게임기처럼 네 채널(선율, 화음, 저음, 북)로 직접 연주한다. 곡은 모두 이 게임을 위해 새로 쓴 것
+const MUSIC=(()=>{
+  // 한 칸이 8분음표, 한 줄이 한 마디. '-'는 길게, '.'는 쉼
+  const T={
+    field:{bpm:122,ch:'Dm Bb C Am Dm Bb Gm A F C Gm Dm Bb C A A',drum:'k.h.s.hhk.k.s.h.',bass:'R . R 5 . R 8 .',lead:`D5 . F5 A5 - G5 F5 E5|F5 - D5 . Bb4 C5 D5 .|E5 . G5 C6 - Bb5 G5 E5|A5 - - . E5 F5 G5 .|D5 . F5 A5 - G5 F5 E5|F5 - D5 . F5 G5 A5 .|Bb5 - A5 G5 - F5 E5 D5|C#5 - E5 - A5 - - .|A5 - C6 - F5 - A5 .|G5 - E5 . C5 D5 E5 .|D5 - G5 Bb5 - A5 G5 .|A5 - F5 . D5 - . .|Bb5 . Bb5 A5 G5 - F5 .|C6 . C6 Bb5 A5 - G5 .|A5 - C#6 - E6 - D6 C#6|A5 - - - . E5 G5 .`},
+    deep:{bpm:112,ch:'Cm Ab Fm G Cm Eb Bb G Ab Bb Cm Cm Fm Fm G G',drum:'k...s..hk.h.s...',bass:'R - - 5 R - 8 -',lead:`C5 - - Eb5 - G5 - -|Ab5 - G5 - Eb5 - - .|F5 - Ab5 - C6 - Bb5 Ab5|G5 - - - B4 - D5 .|C5 - Eb5 - G5 - C6 -|Bb5 - G5 - Eb5 - - .|F5 - D5 - Bb4 - F5 -|G5 - - - - - . .|C6 - Bb5 Ab5 - Eb5 - -|D6 - C6 Bb5 - F5 - -|Eb6 - D6 C6 - G5 - -|G5 - - . C5 D5 Eb5 G5|Ab5 - - G5 F5 - C5 -|F5 - G5 - Ab5 - C6 -|B5 - - - G5 - D5 -|G5 - F5 - D5 - B4 -`},
+    abyss:{bpm:136,ch:'Em C Am B Em G D B',drum:'k.hhs.h.kkh.s.hh',bass:'R R . R 8 . R 5',lead:`E5 . E5 G5 . B5 - A5|G5 - E5 . C5 - E5 .|A5 . A5 C6 . E6 - D6|B5 - - D#5 F#5 - B5 .|E6 - D6 B5 - G5 - .|D6 - B5 G5 - D5 - .|F#5 - A5 D6 - C6 A5 .|B5 - - - - - . .`},
+    heaven:{bpm:128,ch:'F C Dm Bb F C Bb C Dm Am Bb F Gm Dm C C',drum:'k.h.s.h.k.hks.hh',bass:'R . 5 . 8 . 5 R',lead:`C5 F5 - A5 C6 - A5 -|G5 - E5 - C5 - - .|D5 F5 - A5 D6 - C6 -|Bb5 - - A5 G5 F5 - .|C6 - F6 - E6 D6 C6 -|G5 - C6 - E5 - - .|D6 - C6 Bb5 - F5 - -|G5 - - - C5 D5 E5 .|F6 - E6 D6 - A5 - -|C6 - A5 E5 - - - .|D6 - Bb5 F5 - D5 F5 Bb5|A5 - - - C6 - - .|Bb5 - A5 G5 - D5 G5 -|A5 - G5 F5 - D5 F5 -|G5 - - A5 Bb5 - C6 -|E5 - G5 - C6 - - .`},
+    boss:{bpm:154,ch:'Dm Dm Bb C Dm Dm Gm A',drum:'k.k.s.k.k.k.s.ss',bass:'R R 8 R R 8 R 5',lead:`D5 D5 . D5 F5 . E5 D5|A5 . G#5 A5 . F5 D5 .|Bb5 . A5 Bb5 . F5 D5 .|C6 . Bb5 C6 . G5 E5 .|D6 - C6 A5 - F5 D5 .|F5 . G5 A5 . D6 - .|Bb5 . A5 G5 . D5 G5 .|A5 - C#6 - E6 - - .`},
+  };
+  const N={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+  const midi=s=>N[s.slice(0,-1)]+12*(+s.slice(-1)+1),hz=m=>440*2**((m-69)/12);
+  for(const k in T){ const t=T[k]; t.ch=t.ch.split(' '); t.lead=t.lead.split('|').map(b=>b.trim().split(/\s+/)); t.bass=t.bass.split(' '); t.bars=t.lead.length; }
+  let on=true,cur=null,want=null,timer=0,step=0,next=0,bus=null,filt=null,wave={},tense=false; try{ on=localStorage.getItem('rein_music')!=='0'; }catch(e){}
+  const VOL=.42;
+  function setup(){
+    const b=SND.bus(); if(!b) return false; if(bus) return true; const {ctx,to}=b;
+    bus=ctx.createGain(); filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; bus.gain.value=0; bus.connect(filt); filt.connect(to);
+    // 옛 게임기의 네모파: 폭을 바꾸면 음색이 달라진다
+    for(const [k,d] of [['lead',.25],['arp',.125]]){ const n=24,re=new Float32Array(n),im=new Float32Array(n); for(let i=1;i<n;i++) re[i]=2/(i*Math.PI)*Math.sin(Math.PI*i*d); wave[k]=ctx.createPeriodicWave(re,im); }
+    return true;
+  }
+  function note(ctx,f,at,len,vol,w){ const o=ctx.createOscillator(),g=ctx.createGain(); if(w==='tri') o.type='triangle'; else o.setPeriodicWave(wave[w]); o.frequency.setValueAtTime(f,at);
+    if(w==='lead'&&len>.3){ o.frequency.setValueAtTime(f,at+.16); for(let i=1;i<=6;i++) o.frequency.linearRampToValueAtTime(f*(i%2?1.006:.994),at+.16+i*.045); } // 긴 음은 살짝 떤다
+    g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+.006); g.gain.linearRampToValueAtTime(vol*.6,at+len*.5); g.gain.linearRampToValueAtTime(0,at+len); o.connect(g); g.connect(bus); o.start(at); o.stop(at+len+.02); }
+  function drum(ctx,noise,c,at){ if(c==='.') return; const g=ctx.createGain(); g.connect(bus);
+    if(c==='k'){ const o=ctx.createOscillator(); o.type='triangle'; o.frequency.setValueAtTime(150,at); o.frequency.exponentialRampToValueAtTime(42,at+.11); g.gain.setValueAtTime(.55,at); g.gain.exponentialRampToValueAtTime(.001,at+.14); o.connect(g); o.start(at); o.stop(at+.15); return; }
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),l=c==='s'?.13:.035; s.buffer=noise; f.type=c==='s'?'bandpass':'highpass'; f.frequency.value=c==='s'?2200:7000; g.gain.setValueAtTime(c==='s'?.42:.13,at); g.gain.exponentialRampToValueAtTime(.001,at+l); s.connect(f); f.connect(g); s.start(at,Math.random()*.3); s.stop(at+l+.01); }
+  // 한 걸음은 16분음표
+  function play(ctx,noise,t,i,at,d){
+    const bar=(i>>4)%t.bars,q=i%16,ch=t.ch[bar%t.ch.length],minor=ch.endsWith('m'),r=N[minor?ch.slice(0,-1):ch],tri=[0,minor?3:4,7,12],swing=q%2?d*.12:0; at+=swing;
+    const loop=Math.floor((i>>4)/t.bars);
+    if(q%2===0){ const row=t.lead[bar],k=q>>1,s=row[k]; if(s!=='.'&&s!=='-'){ let n=1; while(k+n<8&&row[k+n]==='-') n++; const m=midi(s); note(ctx,hz(m),at,d*2*n*.92,.2,'lead'); if(loop%2) note(ctx,hz(m-12),at,d*2*n*.9,.07,'arp'); }
+      const b=t.bass[k]; if(b!=='.'&&b!=='-'){ let n=1; while(k+n<8&&t.bass[k+n]==='-') n++; note(ctx,hz(36+r+(r<4?12:0)+(b==='5'?7:b==='8'?12:0)-(r>=9?0:0)),at,d*2*n*.85,.42,'tri'); } }
+    note(ctx,hz(60+r+tri[[0,1,2,3,2,1,2,1][(q+bar)%8]]-(r>7?12:0)),at,d*.8,.05,'arp');
+    drum(ctx,noise,t.drum[q],at); if(tense&&q%2) drum(ctx,noise,'h',at);
+  }
+  function tick(){
+    const b=SND.bus(); if(!b||!bus) return; const {ctx,noise}=b; if(ctx.state!=='running') return;
+    if(want!==cur){ cur=want; step=0; next=ctx.currentTime+.08; }
+    const t=T[cur]; if(!t) return; if(next<ctx.currentTime-.1) next=ctx.currentTime+.05;
+    while(next<ctx.currentTime+.28){ const d=60/(t.bpm*(tense?1.08:1))/4; play(ctx,noise,t,step,next,d); next+=d; step++; }
+  }
+  const live=()=>on&&!SND.muted&&!document.hidden;
+  function level(v,s=.4){ if(!bus) return; const c=SND.bus().ctx,g=bus.gain; g.cancelScheduledValues(c.currentTime); g.setValueAtTime(g.value,c.currentTime); g.linearRampToValueAtTime(v,c.currentTime+s); }
+  function sync(){ if(live()&&want){ if(!setup()) return; if(!timer) timer=setInterval(tick,70); level(VOL); tick(); } else { level(0,.15); clearInterval(timer); timer=0; } }
+  document.addEventListener('visibilitychange',sync);
+  return {
+    T,midi,get on(){ return on; },
+    set(v){ on=v; try{ localStorage.setItem('rein_music',on?'1':'0'); }catch(e){} sync(); },sync,
+    // 층과 상황에 맞는 곡
+    scene(k,o={}){ tense=!!o.tense; if(want!==k){ want=k; if(timer) level(VOL,.1); } sync(); if(filt){ const c=SND.bus().ctx; filt.frequency.linearRampToValueAtTime(o.far?750:9000,c.currentTime+.35); } },
+    // 큰 연출이 나올 때 잠깐 줄인다
+    duck(sec=1.6,to=.09){ if(!timer) return; level(to,.08); clearTimeout(this._d); this._d=setTimeout(()=>timer&&level(VOL,.7),sec*1000); },
+    _play:play,_setup(ctx,to){ bus=ctx.createGain(); bus.gain.value=VOL; bus.connect(to); for(const [k,d] of [['lead',.25],['arp',.125]]){ const n=24,re=new Float32Array(n),im=new Float32Array(n); for(let i=1;i<n;i++) re[i]=2/(i*Math.PI)*Math.sin(Math.PI*i*d); wave[k]=ctx.createPeriodicWave(re,im); } },
+  };
+})();

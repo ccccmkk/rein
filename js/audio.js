@@ -1,6 +1,6 @@
 // 효과음: 파일 없이 WebAudio로 합성한다. 첫 탭에서 켜진다.
 const SND=(()=>{
-  let ctx=null,out=null,noise=null;
+  let ctx=null,out=null,noise=null,comp=null,last=0;
   let muted=false;
   try{ muted=localStorage.getItem('rein_mute')==='1'; }catch(e){}
   function wake(){
@@ -9,7 +9,7 @@ const SND=(()=>{
       if(!AC) return;
       ctx=new AC();
       out=ctx.createGain(); out.gain.value=muted?0:.5;
-      const comp=ctx.createDynamicsCompressor();
+      comp=ctx.createDynamicsCompressor();
       out.connect(comp); comp.connect(ctx.destination);
       noise=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);
       const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
@@ -18,7 +18,7 @@ const SND=(()=>{
   }
   function tone(f,t=0,len=.12,vol=.3,type='triangle',to=0){
     if(!ctx||muted) return;
-    const at=ctx.currentTime+t,o=ctx.createOscillator(),g=ctx.createGain();
+    last=performance.now(); const at=ctx.currentTime+t,o=ctx.createOscillator(),g=ctx.createGain();
     o.type=type; o.frequency.setValueAtTime(f,at);
     if(to) o.frequency.exponentialRampToValueAtTime(to,at+len);
     g.gain.setValueAtTime(vol,at); g.gain.exponentialRampToValueAtTime(.001,at+len);
@@ -26,7 +26,7 @@ const SND=(()=>{
   }
   function hiss(t,len,vol,freq){
     if(!ctx||muted) return;
-    const at=ctx.currentTime+t,s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+    last=performance.now(); const at=ctx.currentTime+t,s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();
     s.buffer=noise; s.loop=true; f.type='bandpass'; f.frequency.value=freq;
     g.gain.setValueAtTime(vol,at); g.gain.exponentialRampToValueAtTime(.001,at+len);
     s.connect(f); f.connect(g); g.connect(out); s.start(at); s.stop(at+len);
@@ -34,6 +34,8 @@ const SND=(()=>{
   const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760];
   return {
     wake,
+    get last(){ return last; },
+    bus(){ return ctx?{ctx,to:comp,noise}:null; },
     get muted(){ return muted; },
     toggle(){
       muted=!muted; wake();
@@ -71,6 +73,27 @@ const SND=(()=>{
     card(i=0){ hiss(0,.045,.7,3200+i*200); tone(210+i*18,.01,.05,.22,'square',120); },
     riffle(s){ for(let t=0,i=0;t<s;t+=.045,i++) hiss(t,.03,.35,2400+i%5*300); },
     buy(){ tone(784,0,.1,.25); tone(1175,.08,.2,.25); },
+    tap(){ tone(620,0,.045,.13,'square',760); hiss(0,.02,.12,4200); },
+    open(){ tone(392,0,.08,.12,'square'); tone(587,.05,.1,.12,'square'); hiss(0,.09,.14,2600); },
+    relic(){ [784,988,1175,1568].forEach((f,i)=>tone(f,i*.055,.26,.17)); hiss(.02,.2,.12,6000); },
+    unlock(){ hiss(0,.05,.6,2400); tone(220,0,.08,.3,'square',330); [659,880,1319].forEach((f,i)=>tone(f,.09+i*.07,.3,.2)); },
+    // 진화: 빛이 모이며 음이 차오르고, 새 모습이 나오면 단계만큼 큰 팡파르
+    evolve(s=1.1){ tone(82,0,s,.3,'sawtooth',660); tone(164,0,s,.14,'square',1320); for(let i=0,t=0;t<s;i++){ tone(523*2**([0,3,7,10,12,15,19,22][i%8]/12)*(1+t*.35),t,.1,.09+.1*t/s,'square'); t+=.13-.075*t/s; } hiss(s*.5,s*.5,.4,4200); },
+    evolved(tier=2){
+      tone(65,0,1.1,.85,'sine',30); hiss(0,.5,.8,900); hiss(.02,1.1,.25,6400);
+      const seq=tier>3?[[523,0],[523,.12],[523,.24],[698,.36],[880,.6],[784,.84],[1047,1.08],[1397,1.32]]:tier>2?[[440,0],[554,.13],[659,.26],[880,.42],[831,.68],[1109,.84]]:[[392,0],[523,.13],[659,.26],[784,.42],[1047,.6]];
+      seq.forEach(([f,t],i)=>{ const L=i===seq.length-1?1.3:.26; tone(f,t+.1,L,.26,'square'); tone(f*1.25,t+.1,L,.12,'sawtooth'); tone(f/2,t+.1,L,.26); });
+      const e=seq[seq.length-1][1]+.1; for(let i=0;i<10;i++) tone(1568*2**([0,4,7,12,16][i%5]/12),e+i*.07,.3,.05,'sine');
+    },
+    wheel(k=0){ tone(1500-k*500,0,.022,.13,'square'); hiss(0,.018,.3,5200); },
+    curse(){ tone(196,0,1.1,.36,'sawtooth',61); tone(207,.02,1.1,.3,'sawtooth',65); tone(466,.1,.8,.1,'square',220); hiss(0,1,.4,380); [370,311,262].forEach((f,i)=>tone(f,.18+i*.2,.34,.16,'square')); },
+    bless(){ [523,659,784,1047,1319,1568].forEach((f,i)=>{ tone(f,i*.06,.45,.18); tone(f*2,.03+i*.06,.3,.05,'sine'); }); hiss(0,.5,.14,7000); },
+    gnaw(){ tone(150,0,.18,.24,'sawtooth',62); hiss(0,.12,.35,650); },
+    execute(){ hiss(0,.1,1,5200); hiss(.05,.4,.6,1400); tone(2200,0,.16,.2,'sawtooth',140); tone(62,.1,.7,.9,'sine',28); },
+    rewind(){ for(let i=0;i<7;i++) tone(1400-i*150,i*.035,.05,.13,'square'); tone(300,.26,.25,.2,'triangle',900); },
+    steal(){ hiss(0,.12,.6,2600); for(let i=0;i<8;i++) tone(1175+i%3*220,.12+i*.045,.09,.12,'square'); },
+    swap(){ hiss(0,.05,.6,3600); tone(660,0,.06,.16,'square',1320); tone(990,.07,.14,.16); },
+    start(){ [330,440,554,659].forEach((f,i)=>tone(f,i*.08,.2,.2,'square')); tone(110,0,.4,.4); },
     deny(){ tone(160,0,.14,.3,'square',110); },
     over(){ [392,330,262,196].forEach((f,i)=>tone(f,i*.18,.35,.28)); },
   };

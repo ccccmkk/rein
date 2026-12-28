@@ -233,7 +233,7 @@ async function doSpin(){
 
   for(const s of game.swaps){ // 카드가 뒤집히며 심볼이 바뀐다
     const old=cellEls[s.r][s.c],el=makeCell(s.to); el.classList.add('swap'); old.replaceWith(el); cellEls[s.r][s.c]=el;
-    const p=FX.center(el); FX.burst(...p,14,'#78a8ff'); FX.ring(...p,70,'#78a8ff'); SND.hit(5); buzz(20); await wait(260);
+    const p=FX.center(el); FX.burst(...p,14,'#78a8ff'); FX.ring(...p,70,'#78a8ff'); SND.swap(); buzz(20); await wait(260);
   }
   const allIn=game.bet>0&&game.balance===0;
   const result=game.resolve();
@@ -265,12 +265,12 @@ async function hexShow({h,how}){
   const el=document.createElement('div'),i=HEX.indexOf(h),good=!h.bad||how==='love'||how==='block'; el.id='hexwheel'; el.innerHTML='<b class="ht">운명의 룰렛</b><div class="wh"><i></i></div><div class="hr"><b></b><span></span></div>'; el.querySelector('.wh').prepend(wheelArt());
   document.body.appendChild(el); SND.charge?.(.6); let skip=false; const tap=new Promise(r=>el.onclick=()=>{ skip=true; r(); });
   const cv=el.querySelector('canvas'),turn=(autoOn?2:4)*360-i*360/HEX.length,ms=FX.calm?50:autoOn?900:1900;
-  const a=cv.animate([{transform:'rotate(0deg)'},{transform:`rotate(${turn}deg)`}],{duration:ms,easing:'cubic-bezier(.12,.6,.12,1)',fill:'forwards'}); const tick=setInterval(()=>SND.tick(),110);
-  await Promise.race([a.finished,tap]); a.finish(); clearInterval(tick);
+  const a=cv.animate([{transform:'rotate(0deg)'},{transform:`rotate(${turn}deg)`}],{duration:ms,easing:'cubic-bezier(.12,.6,.12,1)',fill:'forwards'}); let tk=true; (async()=>{ for(let k=0,w=45;tk;k++){ SND.wheel(Math.min(1,k/26)); await delay(w); w*=1.085; } })(); MUSIC.duck(ms/1000+2,.03);
+  await Promise.race([a.finished,tap]); a.finish(); tk=false;
   el.classList.add(good?'good':'bad'); el.querySelector('.hr b').textContent=(how==='block'?'깨달음! ':how==='love'?'저주 사랑! ':h.bad?'저주: ':'축복: ')+h.name; el.querySelector('.hr span').textContent=how==='block'?'대현자에게는 저주가 통하지 않는다':how==='love'?'저주가 힘이 된다. 3스핀 동안 당첨금 ×3':h.desc;
   const p=FX.center(cv);
-  if(good){ SND.big(); buzz([30,30,60]); FX.light(...p,300,'#fff0c0'); FX.ring(...p,260,'#ffe07a'); FX.burst(...p,40,'#ffd23c',480); }
-  else{ SND.boom?.(); SND.wind?.(.6); buzz([90,40,140]); FX.quake(); FX.ring(...p,260,'#b05cff'); FX.burst(...p,34,'#7a2ca8',420); for(let k=0;k<4;k++) setTimeout(()=>FX.job(p[0]+(Math.random()-.5)*160,p[1]+60,'curse',6),k*140);
+  if(good){ SND.bless(); buzz([30,30,60]); FX.light(...p,300,'#fff0c0'); FX.ring(...p,260,'#ffe07a'); FX.burst(...p,40,'#ffd23c',480); }
+  else{ SND.curse(); buzz([90,40,140]); FX.quake(); FX.ring(...p,260,'#b05cff'); FX.burst(...p,34,'#7a2ca8',420); for(let k=0;k<4;k++) setTimeout(()=>FX.job(p[0]+(Math.random()-.5)*160,p[1]+60,'curse',6),k*140);
     const m=$('hero-img'); m.classList.add('cursed'); setTimeout(()=>m.classList.remove('cursed'),2200); }
   skip=false; await Promise.race([delay(autoOn?900:1900),new Promise(r=>el.onclick=r)]); el.remove();
 }
@@ -329,6 +329,7 @@ async function clearFloor(){
 }
 
 // ── 당첨 연출 ─────────────────────────────────────────
+const pctText=x=>x>=1?'전부':x>=.1?Math.floor(x*100)+'%':x>=.001?(x*100).toFixed(1)+'%':'0.1% 미만';
 function setResult(a,d,cls=''){ const el=$('rs-amount'); el.innerHTML=a; el.className=cls; $('rs-detail').innerHTML=d; }
 const wait=ms=>delay(fast?Math.min(ms,60):ms);
 
@@ -366,14 +367,22 @@ function strike(from,add,sum){
   },JOBFX[game.look]?.shot);
 }
 
+// 잭팟은 판이 잘 맞았을 때만: 얼마나 많은 줄이 맞았는지로 정한다 (공격력으로 터진 건 powerOf)
 function tierOf(res){
-  const x=res.total/res.bet;
-  return res.fullBingo||(res.megaCount>=3&&res.megaPay)||x>=100?3:x>=30?2:x>=10?1:0;
+  const f=res.wins.filter(w=>!w.two).length/res.lineCount;
+  return res.fullBingo||(res.megaCount>=3&&res.megaPay)||f>=.65?3:f>=.5?2:f>=.34&&res.wins.length>2?1:0;
+}
+// 한 스핀에 몬스터 체력을 얼마나 깎았나. 2 일격, 1 강타
+const powerOf=res=>{ const p=res.total/game.target; return p>=1?2:p>=.35?1:0; };
+// 연출을 막지 않고 짧게 뜨는 타격 글자
+function powerHit(k){
+  const el=document.createElement('div'),[x,y]=FX.center(gridEl); el.className='pwhit p'+k; el.textContent=k===2?'일격!':'강타!'; el.style.left=x+'px'; el.style.top=y+'px'; document.body.appendChild(el); setTimeout(()=>el.remove(),k===2?900:650);
+  SND.hitHeavy(k); buzz(k===2?[50,20,70]:35); FX.quake(); FX.ring(x,y,k===2?300:200,JOBFX[game.look]?.shot||'#ffd23c'); FX.job(x,y,game.look,k===2?14:7);
 }
 
 async function reveal(res){
   if(!res.total){
-    if(res.hits.length||res.refund||res.rewind||res.echo){ setResult('꽝','다음 판에'); SND.miss(); await wait(120); return extras(res); }
+    if(res.hits.length||res.refund||res.rewind||res.echo){ setResult('꽝','약한 스핀'); SND.miss(); await wait(120); return extras(res); }
     if(res.shielded){ setResult(ico('shield')+'베팅 반환','','small'); SND.hit(0); }
     else { setResult('꽝','다음 판에'); SND.miss(); await wait(120); }
     return;
@@ -408,9 +417,10 @@ async function reveal(res){
   }
   if(game.history[0]) game.history[0].why=Object.values(groups).map(g=>[g.text,g.line?g.n+'줄':'',g.sum]);
   // 베팅보다 적게 돌아온 판은 당첨처럼 띄우지 않고 그대로 알려준다
-  setResult('+'+fmt(res.total),res.total<res.bet?`베팅 ${fmt(res.bet)} 중 일부만 돌아왔어`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.total<res.bet?'small':'on');
+  setResult('+'+fmt(res.total),game.dv>1?`체력 ${pctText(res.total/game.target)} · ${res.weak?'약한 스핀':'센 스핀'}`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.weak?'small':'on');
   if(res.hits.length||res.rewind||res.echo) await extras(res);
-  if(tier) await bigWin(res,tier);
+  // 큰 연출은 판이 잘 맞았거나, 필살기를 썼거나, 보스를 한 방에 잡았을 때만
+  const pw=powerOf(res); if(tier) await bigWin(res,tier); else if(res.ult&&pw) await bigWin(res,Math.max(1,pw),res.ult); else if(pw===2&&game.boss) await bigWin(res,2,'일격!'); else if(pw){ powerHit(pw); await wait(autoOn?160:320); }
   else if(!FX.calm&&res.total>=res.bet*3){ const [x,y]=FX.center(gridEl); FX.ring(x,y,190); FX.light(x,y); }
 }
 
@@ -418,21 +428,21 @@ async function reveal(res){
 async function extras(res){
   const tag=(e,t,cls)=>{ const s=document.createElement('span'); s.className='wl-item wl-reveal '+cls; s.innerHTML=ico(e)+t; $('win-lines').appendChild(s); };
   let sum=res.total;
-  for(const h of res.hits){ sum+=h.add; const kill=h.name==='처형!'; tag(h.e,`${h.name} <b>피해 ${fmt(h.add)}</b>`,'wl-curse'); if(kill){ SND.slash?.(1); FX.quake(); buzz([30,20,60]); } strike(FX.center($('hero')),h.add,sum); await wait(kill?420:200); }
-  if(res.refund){ tag('coin',`개평 <b>+${fmt(res.refund)}</b>`,'wl-perk'); await wait(160); }
-  if(res.echo){ tag('mirror','잔상! 스핀 횟수를 안 썼어','wl-double'); await wait(200); }
-  if(res.rewind){ tag('glass','되감기! 스핀을 돌려받았어','wl-double'); SND.chime?.(0); await wait(260); }
+  for(const h of res.hits){ sum+=h.add; const kill=h.name==='처형!'; kill?SND.execute():SND.gnaw(); tag(h.e,`${h.name} <b>피해 ${fmt(h.add)}</b>`,'wl-curse'); if(kill){ FX.quake(); buzz([30,20,60]); } strike(FX.center($('hero')),h.add,sum); await wait(kill?420:200); }
+  if(res.refund){ SND.steal(); tag('coin',`개평 <b>+${fmt(res.refund)}</b>`,'wl-perk'); await wait(160); }
+  if(res.echo){ SND.whoosh(); tag('mirror','잔상! 스핀 횟수를 안 썼어','wl-double'); await wait(200); }
+  if(res.rewind){ tag('glass','되감기! 스핀을 돌려받았어','wl-double'); SND.rewind(); await wait(260); }
 }
 
-async function bigWin(res,tier){
+async function bigWin(res,tier,name){
   fast=false; heroFace(1);
   await SKILL.play(game.hero,tier,{look:game.look,mon:game.monster[0],total:res.total});
   const el=document.createElement('div'); el.id='big'; el.className='t'+tier;
   el.innerHTML='<div id="big-title"></div><div id="big-sum"></div><div id="big-x"></div>';
   const [title,sum,x]=el.children;
   const stopRays=rays(el,tier);
-  title.textContent=['','BIG WIN','MEGA WIN','JACKPOT'][tier];
-  x.textContent=`베팅의 ${Math.round(res.total/res.bet)}배`;
+  title.textContent=name||['','BIG WIN','MEGA WIN','JACKPOT'][tier]; if(name) el.classList.add('ult');
+  x.textContent=(name?'':`${res.wins.filter(w=>!w.two).length}줄 당첨 · `)+`체력 ${pctText(res.total/game.target)}`;
   document.body.appendChild(el);
   tier===3?SND.jackpot():SND.big(); buzz(tier===3?[80,40,80,40,220]:[60,40,120]);
   const cx=innerWidth/2,cy=innerHeight/2;
@@ -510,8 +520,18 @@ addEventListener('keydown',e=>{
   if(['nick-modal','milestone-modal','unlock-popup','mult-modal'].some(i=>!$(i).classList.contains('hidden'))) return;
   e.preventDefault(); if(!e.repeat) press();
 });
-function updateMute(){ $('mute-btn').innerHTML=ico(SND.muted?'mute':'sound'); $('mute-btn').setAttribute('aria-label',SND.muted?'소리 켜기':'소리 끄기'); }
-$('mute-btn').onclick=()=>{ SND.toggle(); updateMute(); };
+// 소리 단추: 전부 → 효과음만 → 끔
+const sndMode=()=>SND.muted?2:MUSIC.on?0:1;
+function updateMute(){ const m=sndMode(); $('mute-btn').innerHTML=ico(m===2?'mute':'sound')+(m===0?'<i class="note">♪</i>':''); $('mute-btn').setAttribute('aria-label',['음악과 효과음 켜짐, 음악 끄기','효과음만 켜짐, 모두 끄기','소리 꺼짐, 켜기'][m]); }
+$('mute-btn').onclick=()=>{ const m=sndMode(); if(m===0) MUSIC.set(false); else if(m===1) SND.toggle(); else { SND.toggle(); MUSIC.set(true); } MUSIC.sync(); updateMute(); toast(['음악과 효과음','효과음만','소리 끔'][sndMode()]); };
+// 지금 상황에 맞는 곡: 층이 깊어지면 곡이 바뀌고, 보스와 대결은 따로, 스핀이 얼마 안 남으면 빨라지고, 상점에서는 멀리서 들린다
+function updateMusic(){
+  const duel=$('duel')&&!$('duel').classList.contains('hidden'),f=game.floor;
+  MUSIC.scene(duel||game.boss?'boss':f>=100?'heaven':f>=60?'abyss':f>=30?'deep':'field',{far:!duel&&(!$('tab-slot').classList.contains('active')||!$('run-modal').classList.contains('hidden')),tense:!duel&&!game.boss&&game.floorState==='play'&&game.spinsLeft<=3});
+}
+addEventListener('pointerdown',()=>{ SND.wake(); setTimeout(updateMusic,60); },true); setInterval(()=>{ if(!document.hidden) updateMusic(); },900);
+// 제 소리가 없는 단추는 눌렀을 때 기본 소리를 낸다
+addEventListener('click',e=>{ const b=e.target.closest?.('button,[role=button]'); if(!b||b.disabled) return; const t=performance.now(); setTimeout(()=>{ if(SND.last<t-2) SND.tap(); },30); },true);
 
 // 판을 누르면 최근 12번의 내역을 자세히 보여 준다
 $('panel').onclick=()=>{
@@ -716,7 +736,7 @@ function showMilestoneModal(at){
     const b=document.createElement('button'); b.className='ms-perk-card';
     b.innerHTML=`<div class="ms-perk-e">${ico(p.e)}</div><div class="ms-perk-name">${p.name}${RELICS.includes(p)?` <small>${game.relic(p.id)?'지금 ×'+game.relic(p.id):'겹치기 가능'}</small>`:' <small>한 번뿐</small>'}</div><div class="ms-perk-desc">${p.desc}</div>`;
     b.onclick=()=>{
-      game.choosePerk(p.id); $('milestone-modal').classList.add('hidden'); SND.big(); buzz(40);
+      game.choosePerk(p.id); $('milestone-modal').classList.add('hidden'); SND.relic(); buzz(40);
       refreshAll(); persist(); toast(`${p.name} 획득`);
       if(game.broke) endRun(); else if(autoOn) autoTimer=setTimeout(doSpin,500);
     };
@@ -824,7 +844,7 @@ $('hero').onclick=()=>{
   // 몬스터를 바로 때리는 필살기
   const d=game.floorWin-was; if(!d) return updateFloor();
   clearTimeout(autoTimer);
-  game.lastHit=d; game.spinning=true; $('spin-btn').classList.add('busy'); setTimeout(()=>{ strike(FX.center($('hero')),d,d); SND.hitHeavy?.(1); FX.quake(); setTimeout(()=>{ game.spinning=false; $('spin-btn').classList.remove('busy'); updateFloor(); updateSpinBtn(); if(game.floorState==='clear') clearFloor(); else if(autoOn) autoTimer=setTimeout(doSpin,320); },700); },650);
+  game.lastHit=d; game.spinning=true; $('spin-btn').classList.add('busy'); setTimeout(()=>{ strike(FX.center($('hero')),d,d); game.job==='thief'?SND.steal():SND.gnaw(); SND.hitHeavy(1); FX.quake(); setTimeout(()=>{ game.spinning=false; $('spin-btn').classList.remove('busy'); updateFloor(); updateSpinBtn(); if(game.floorState==='clear') clearFloor(); else if(autoOn) autoTimer=setTimeout(doSpin,320); },700); },650);
 };
 
 // 캐릭터 고르기 카드. 고르면 done(id)
@@ -839,7 +859,8 @@ const jobText=j=>`<p><b>${j.t[0]}</b> ${j.t[1]}</p><p><b>${j.t2[0]}</b> ${j.t2[1
 const TIER_FLOOR={2:30,3:60,4:100};
 const pathText=id=>LINE(id).map(x=>JOB(x).name).join(' › ');
 // 한 직업의 설명: 이어받은 2차 능력 + 지금 단계의 힘
-const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}`; };
+const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}${weakNote(l)}`; };
+const weakNote=l=>/약한 스핀|센 스핀/.test(l.map(j=>j.t[1]+j.t2[1]).join())?'<p class="path">약한 스핀은 몬스터 체력의 12분의 1도 못 깎은 스핀, 센 스핀은 그보다 많이 깎은 스핀</p>':'';
 // 진화 나무: 2차 하나가 두 갈래 3차로, 3차마다 하나의 4차로
 function treeHtml(h,jobs,cur,tag,note){
   const on=LINE(cur),node=j=>{ const ok=jobs.includes(j.id); return `<${tag} ${tag==='button'?`data-j="${j.id}" aria-pressed="${cur===j.id}" aria-label="${j.tier}차 ${j.name}${ok?'':' 잠김'}"`:''} class="nd${ok?'':' lock'}${on.includes(j.id)?' on':''}"><span>${heroArt(j.id)}</span><b>${j.name}</b>${note?note(j,ok):''}</${tag}>`; };
@@ -859,7 +880,7 @@ function pickJob(then){
   stopAuto(); FX.clear(); const t=game.jobPick,m=$('run-modal'),h=HEROES.find(x=>x.id===game.hero),list=game.nextJobs,now=JOB(game.look)?.name||h.name; if(!list.length){ game.jobPick=false; return then?.(); }
   m.innerHTML=`<div class="sheet jobpick" role="dialog" aria-modal="true"><h2>${t}차 전직!</h2><p>${TIER_FLOOR[t]}층을 넘은 ${now},<br>${t===4?'마지막 모습으로 진화할 때가 왔어':t===3?'어느 쪽으로 진화할까?':'어떤 길로 갈까?'}</p><div class="job-row n${list.length}">${list.map(j=>`<button data-j="${j.id}" aria-pressed="false" style="--hc:${j.color}">${heroArt(j.id)}<b>${j.name}</b><small>${game.jobs.includes(j.id)?'가 본 길':'새로운 길'}</small></button>`).join('')}</div><div class="hero-info job-info"><p>눌러서 살펴봐</p></div><button class="big-btn" disabled>직업을 골라 줘</button></div>`;
   let id=null; const go=m.querySelector('.big-btn');
-  m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ id=b.dataset.j; const j=JOB(id); m.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); const k=KIN(id); m.querySelector('.job-info').innerHTML=jobText(j)+(t>2?`<p class="path">${JOB(LINE(id)[0]).name}의 능력과 필살기는 그대로 이어져</p>`:'')+(k.length?`<p class="path">다음 진화: ${k.map(x=>x.name).join(' 또는 ')}</p>`:''); go.disabled=false; go.textContent=j.name+josa(j.name,'으로','로')+' 전직!'; SND.hit(4); });
+  m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ id=b.dataset.j; const j=JOB(id); m.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); const k=KIN(id); m.querySelector('.job-info').innerHTML=jobText(j)+weakNote([j])+(t>2?`<p class="path">${JOB(LINE(id)[0]).name}의 능력과 필살기는 그대로 이어져</p>`:'')+(k.length?`<p class="path">다음 진화: ${k.map(x=>x.name).join(' 또는 ')}</p>`:''); go.disabled=false; go.textContent=j.name+josa(j.name,'으로','로')+' 전직!'; SND.hit(4); });
   if(list.length===1) m.querySelector('[data-j]').onclick();
   go.onclick=async()=>{ const from=game.look; if(!game.takeJob(id)) return; const j=JOB(id); m.classList.add('hidden'); m.innerHTML=''; persist(true); await jobShow(h,j,from); refreshAll(); checkQuests(); game.jobPick?pickJob(then):then?.(); };
   SND.big(); m.classList.remove('hidden');
@@ -868,8 +889,8 @@ function pickJob(then){
 async function jobShow(h,j,from){
   const el=document.createElement('div'); el.id='jobup'; el.style.setProperty('--hc',j.color);
   el.innerHTML=`<div class="ju">${heroArt(from||h.id)}</div><b>${j.name}</b><span>${j.from?JOB(j.from).name:h.name} → ${j.tier}차 전직</span>`; document.body.appendChild(el);
-  SND.charge?.(1.1); await delay(FX.calm?200:1100);
-  el.querySelector('.ju').innerHTML=heroArt(j.id,1); el.classList.add('done'); SND.jackpot(); buzz([60,30,60,30,160]);
+  MUSIC.duck(j.tier>3?4.5:3.6,.015); SND.evolve(1.1); await delay(FX.calm?200:1100);
+  el.querySelector('.ju').innerHTML=heroArt(j.id,1); el.classList.add('done'); SND.evolved(j.tier); buzz([60,30,60,30,160]);
   const p=FX.center(el.querySelector('.ju')); FX.light(...p,420,j.color); FX.ring(...p,320,j.color); FX.burst(...p,50,j.color,520); FX.fountain(40);
   await Promise.race([delay(2400),new Promise(r=>el.onclick=r)]); el.remove();
 }
