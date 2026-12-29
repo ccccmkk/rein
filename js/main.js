@@ -285,7 +285,7 @@ async function doSpin(){
   clearInterval(ticker);
 
   for(const s of game.swaps){ // 카드가 뒤집히며 심볼이 바뀐다
-    const old=cellEls[s.r][s.c],el=makeCell(s.to); el.classList.add('swap'); old.replaceWith(el); cellEls[s.r][s.c]=el;
+    const old=cellEls[s.r][s.c],el=makeCell(s.to); el.classList.add('turned'); old.replaceWith(el); cellEls[s.r][s.c]=el;
     const p=FX.center(el); FX.burst(...p,14,'#78a8ff'); FX.ring(...p,70,'#78a8ff'); SND.swap(); buzz(20); await wait(260);
   }
   const allIn=game.bet>0&&game.balance===0;
@@ -550,9 +550,11 @@ function rays(el,tier){
 }
 
 // ── 베팅, 자동, 스핀 버튼 ─────────────────────────────
+// 베팅 칸은 좁아서 10만부터 줄여 쓴다: 13만, 130만
+const fmtB=v=>v<1e5?fmt(v):v<1e8?(v%1e4&&v<1e6?(Math.floor(v/1e3)/10)+'만':fmt(Math.floor(v/1e4))+'만'):fmtS(v);
 function updateBet(){
   if(!game.spinning) game.fitBet();
-  $('bet-val').textContent=fmt(game.bet);
+  $('bet-val').textContent=fmtB(game.bet);
   const o=game.betOptions();
   $('bet-down').disabled=game.bet<=o[0];
   $('bet-up').disabled=game.bet>=o[o.length-1];
@@ -1178,7 +1180,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=49`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=50`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
