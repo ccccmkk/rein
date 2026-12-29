@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=61`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=62`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -45,7 +45,7 @@ const item=(t,s,id,at,ic='')=>A.push({t,s,id,at,ic});
 
 page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${pose('rose',1,'fl')}${pose('luna',0,'fl')}${pose('mint',2,'fl')}</div>
 <p><b>REIN SLOTS</b>는 슬롯을 돌려 몬스터를 잡고 끝없는 층을 오르는 게임이다. 이 위키는 게임에 나오는 모든 캐릭터와 아이템, 그리고 더 높이 올라가는 법을 정리한다.</p>
-<div class="cards">${[['guide','공략','lever'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
+<div class="cards">${[['guide','공략','lever'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
 == 처음이라면
 <ul><li>[[guide|공략]] 문서의 앞쪽 세 문단만 읽어도 초반 파산은 거의 막을 수 있다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
@@ -230,12 +230,20 @@ page('duel','대결과 관전','시스템',()=>`<p>랭킹 탭 아래쪽의 접�
 
 page('cards','몬스터 카드','아이템',()=>`<p>몬스터를 잡으면 절반 확률로 그 몬스터의 카드 조각이 나온다. 보스는 반드시 준다. 조각 ${CARD_NEED[0]}개를 모으면 카드가 완성된다. 카드는 판이 끝나도 남는다.</p>
 == 카드의 힘
-<ul><li><b>모으기만 해도</b> 카드 레벨 하나마다 모든 당첨금이 1%씩 오른다.</li><li><b>장착한 ${CARD_SLOTS}장</b>은 저마다 특별한 힘을 낸다. 층을 시작하기 전에만 바꿀 수 있으므로, 보스 앞에서 알맞은 카드로 갈아 끼우는 재미가 있다.</li><li>능력치 [[duel|대결]]에도 그대로 들어간다.</li></ul>
+<ul><li><b>모으기만 해도</b> 카드 레벨 하나마다 모든 당첨금이 1%씩 오른다.</li><li><b>장착한 ${CARD_SLOTS}장</b>은 저마다 특별한 힘을 낸다. 판을 준비할 때와 층을 깨고 전리품을 고를 때 바꿀 수 있으므로, 보스 앞에서 알맞은 카드로 갈아 끼우는 재미가 있다.</li><li>능력치 [[duel|대결]]에도 그대로 들어간다.</li></ul>
 == 레벨
 ${T(['레벨','필요한 조각'],CARD_NEED.map((x,i)=>['Lv '+(i+1),x+'개']),[1])}
 <p>카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐서 받는다.</p>
 == 카드 목록
 ${T(['','몬스터','장착했을 때 (1레벨)','5레벨','나오는 곳'],CARDS.map(c=>{ const i=MONSTERS.findIndex(z=>z.some(m=>m[0]===c.id)); return {id:'c-'+c.id,c:[mon(c.id),`<b>${c.name}</b>`,c.d(c.a),c.d(c.a+c.b*4),c.boss?'보스 층':`${ZONES[i][0]} (${i*5+1}~${i*5+4}층)`]}; }))}`);
+
+page('chars','캐릭터 카드','아이템',()=>`<p>해 본 캐릭터와 전직한 직업은 모두 캐릭터 카드가 된다. 카드는 <b>한 장만</b> 낄 수 있다. 끼고 있으면 스핀 중에 가끔 그 캐릭터가 나타나 패시브나 액티브 하나를 써 주고 간다. 지금 하는 캐릭터와 달라도 된다.</p>
+== 레벨
+<p>그 모습으로 층을 깰수록 레벨이 오르고, 오를수록 자주 나타난다.</p>
+${T(['레벨','그 모습으로 깬 층','패시브 확률','액티브 확률'],[1,2,3,4,5].map(l=>['Lv '+l,l>1?CHAR_LV[l-2]+'층':'얻으면 바로',...CHAR_RATE(l).map(v=>pc(v,0))]),[1,2,3])}
+== 갈래별 능력
+<p>3차와 4차 직업은 2차의 능력을 더 세게 쓴다. 표는 2차와 4차의 수치다. 약한 직업일수록 카드로는 쓸모가 크도록 맞췄다.</p>
+${T(['','카드','패시브','액티브','4차 패시브','4차 액티브'],[...HEROES.map(h=>h.id),...JOBS.filter(j=>j.tier===2).map(j=>j.id)].map(id=>{ const j=JOB(id),a=ASSIST[id](CHAR_S[j?2:0]),b=j?ASSIST[id](CHAR_S[4]):null; return {id:'cc-'+id,c:[girl(id),`<b>${LOOKS.find(l=>l.id===id).name}</b>`,`<b>${a[0]}</b><br>${a[1]}`,`<b>${a[2]}</b><br>${a[3]}`,b?b[1]:'',b?b[3]:'']}; }))}`);
 
 page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단추로 연다. 관전하는 화면에도 채팅 단추가 있고, 이때는 판을 보면서 칠 수 있게 아래쪽 절반만 덮는다.</p>
 == 전체 채팅
@@ -248,6 +256,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['62','12월 29일','캐릭터 카드와 소모품 정리',{추가:['[[chars|캐릭터 카드]]가 생겼다. 해 본 캐릭터와 전직한 직업이 카드가 되고, 한 장을 끼면 스핀 중에 가끔 나타나 능력을 써 준다.','판을 준비하는 창과 층을 깬 뒤 전리품을 고르는 창에서 카드를 바꿀 수 있다.','소모품에 WILD 한 줌, 필살기 병, 모래 한 줌이 생겼다.'],변경:['다음 스핀 2배가 3배로 올랐다.','채팅을 열면 마지막으로 보던 대화가 나온다.'],삭제:['럭키 스핀과 스핀 보호를 없앴다. 갖고 있던 것은 별조각으로 돌려준다.']}],
  ['61','12월 29일','몬스터 카드',{추가:['[[cards|몬스터 카드]]가 생겼다. 몬스터를 잡으면 조각이 나오고, 모으면 카드가 된다. 서른네 장이 저마다 다른 힘을 가졌고 세 장까지 장착한다.','카드 도전과제 네 개가 생겼다.']}],
  ['60','12월 29일','상점 개편',{변경:['상점과 업그레이드를 한 탭으로 합쳤다. 잠긴 심볼을 열면 그 자리에서 바로 강화한다.','원래 업그레이드 탭은 유물, 전리품, 직업, 유니온, 설정을 모은 정보 탭이 됐다.','다이아, 머니백, 왕관, BOMB, 번개, 선물, MEGA가 싸지고 더 자주 나온다. 다이아, 머니백, 왕관은 당첨금도 올랐다.','소모품은 별조각으로 산다. 개수 제한이 없고 판이 끝나도 남는다.'],삭제:['과일 억제를 없앴다. 이번 판에서 이미 산 효과는 남는다.']}],
  ['59','12월 29일','채팅 알림',{추가:['채팅이 오면 화면 위에 알림 띠가 뜨고, 누르면 그 대화가 열린다. 말풍선 단추에는 새 글 수가 나온다.','전체 채팅 알림은 채팅 창 위쪽에서 끌 수 있다.']}],
@@ -296,7 +305,7 @@ for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'
 for(const j of JOBS) for(const t of [j.t,j.t2]) item(t[0],j.name+' 능력','j-'+j.id);
 
 // ── 문서 그리기: == 문단, === 작은 문단, [[문서|글]], ((각주))
-const NAV=['main','patch','guide','basic','heroes','relics','cards','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','quests','duel','chat','faq'];
+const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','quests','duel','chat','faq'];
 $('nav').innerHTML=NAV.map(i=>`<a href="#${i}">${i==='main'?'대문':P[i].t}</a>`).join('');
 const J=(w,ok)=>{ const c=w.charCodeAt(w.length-1)-44032; return c>=0&&c<11172&&c%28?ok[0]:ok[1]; };
 function draw(){

@@ -310,7 +310,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=61'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=62'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -452,7 +452,7 @@ function powerHit(k){
 
 async function reveal(res){
   if(!res.total){
-    if(res.hits.length||res.kept||res.saved?.length||res.phoenix||res.rewind||res.echo){ setResult('꽝','약한 스핀'); SND.miss(); await wait(120); return extras(res); }
+    if(res.assist||res.hits.length||res.kept||res.saved?.length||res.phoenix||res.rewind||res.echo){ setResult('꽝','약한 스핀'); SND.miss(); await wait(120); return extras(res); }
     if(res.shielded){ setResult(ico('shield')+'베팅 반환','','small'); SND.hit(0); }
     else { setResult('꽝','다음 판에'); SND.miss(); await wait(120); }
     return;
@@ -503,6 +503,7 @@ async function extras(res){
   if(res.kept){ SND.steal(); tag('coin',`${JOB(game.look)?.id==='gambler'||game.look==='fate'?'타짜':'밑장 빼기'}! 스핀 횟수를 안 썼어`,'wl-perk'); await wait(200); }
   for(const [id,n] of res.saved||[]){ SND.rewind(); tag(id?'rx_'+id:'glass',`${n}! 스핀 횟수를 안 썼어`,'wl-double'); await wait(200); }
   if(game.twin) tag('rx_twin','쌍둥이 전지! 필살기 두 칸','wl-perk');
+  if(res.assist) await assistShow(res.assist);
   if(res.echo){ SKILL.event('echo',{fast:autoOn})||SND.whoosh(); tag('mirror','잔상! 스핀 횟수를 안 썼어','wl-double'); await wait(200); }
   if(res.rewind){ tag('glass','되감기! 스핀을 돌려받았어','wl-double'); SKILL.event('rewind',{fast:autoOn})||SND.rewind(); await wait(autoOn?260:600); }
   if(res.phoenix){ await story('fall'); MUSIC.duck(2.6,.02); if(FX.calm) SND.bless(); await story('revive',{sub:`불사조 깃털! 스핀 +${Math.floor(game.rv('phoenix'))}`}); updateFloor(); }
@@ -742,9 +743,9 @@ function showUnion(){ const m=$('run-modal'); if(!shut('run-modal')) return; m.i
 function showRunModal(last,gain){
   const m=$('run-modal');
   // 한 화면에 다 들어오게 탭으로 나눈다. 살 수 있는 게 있는 탭에는 불이 켜진다
-  const TB=[['st','통계'],['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물'],['uni','유니온']];
+  const TB=[['st','통계'],['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물'],['card','카드'],['uni','유니온']];
   m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>${last.why}</h2><div class="rst"><span><small>간 층</small><b>${last.floor}층</b></span><span><small>점수</small><b>${fmtS(last.earn)}</b></span><span><small>시간</small><b>${playText(last.sec)}</b></span><span><small>별조각</small><b>+${gain}</b></span></div>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}
-    <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="st">${statHtml(last.rs,last.bal)}</div><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div><div data-p="uni"></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
+    <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="st">${statHtml(last.rs,last.bal)}</div><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div><div data-p="card"><div id="cdb"></div></div><div data-p="uni"></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
   const tab=k=>{ m.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k)); m.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==k); m.querySelector('.jback')?.onclick(); body.scrollTop=0; hint(); };
   const body=m.querySelector('.rbody'),mo=m.querySelector('.rmore'),hint=()=>{ mo.hidden=body.scrollHeight-body.clientHeight-body.scrollTop<10; }; body.onscroll=hint; mo.onclick=()=>body.scrollBy({top:body.clientHeight*.8,behavior:'smooth'});
   m.querySelector('.rtabs').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ SND.tap(); tab(b.dataset.t); } };
@@ -759,11 +760,11 @@ function showRunModal(last,gain){
         on:()=>{ if(game.buyMeta(it.id)){ SND.buy(); draw(); persist(); } else SND.deny(); }}));
     }
   };
-  draw(); tab(last.rs.n?'st':m.querySelector('.lit')?.dataset.t||'hero');
-  jobRow($('jr'),draw); heroCards($('hc'),game.hero,id=>{ game.setHero(id); jobRow($('jr'),draw); draw(); persist(); });
+  cardPanel($('cdb')); draw(); tab(last.rs.n?'st':m.querySelector('.lit')?.dataset.t||'hero');
+  jobRow($('jr'),draw); heroCards($('hc'),game.hero,id=>{ game.setHero(id); jobRow($('jr'),draw); cardPanel($('cdb')); draw(); persist(); });
   const sw=m.querySelector('.swap'); sw.hidden=UNI.balance<20;
   sw.onclick=()=>{ if(UNI.spend('rein',20)){ game.shards+=5; SND.buy(); draw(); persist(); } sw.hidden=UNI.balance<20; };
-  m.querySelector('.big-btn').onclick=()=>{
+  m.querySelector('.sheet>.big-btn').onclick=()=>{
     mood=null; m.classList.add('hidden'); m.innerHTML=''; SND.wake(); MUSIC.hush(); SND.start(); refreshAll(); persist(); updateMusic();
     if(game.pendingMilestone!=null) showMilestoneModal(game.pendingMilestone);
   };
@@ -863,16 +864,38 @@ const coin=n=>ico('coin')+fmt(n);
 // ── 몬스터 카드 ──────────────────────────────────────
 const cardNew=new Set(); let cardSel='m_slime';
 const CARD_ORDER=[...MONSTERS.flat().map(m=>m[0]),...BOSSES.map(b=>'b_'+b.id)];
-function buildCards(){
-  const el=$('card-content'),own=CARDS.filter(c=>game.cardLv(c.id)).length; $('tab-card').classList.remove('lit'); if(cardNew.size&&!cardNew.has(cardSel)) cardSel=[...cardNew].at(-1);
-  const c=CARDOF(cardSel),n=game.cards[cardSel]||0,lv=game.cardLv(cardSel),on=game.deck.includes(cardSel),nx=CARD_NEED[lv],zi=MONSTERS.findIndex(z=>z.some(m=>m[0]===cardSel)),where=c.boss?'보스로 나와':`${ZONES[zi][0]}, ${zi*5+1}~${zi*5+4}층`,seen=n||game.cnt[cardSel];
-  el.innerHTML=`<div class="cdeck"><div class="sl">${Array.from({length:CARD_SLOTS},(_,i)=>{ const id=game.deck[i]; return id?`<button data-c="${id}" aria-label="${CARDOF(id).name}">${qIcon(id)}<i>${game.cardLv(id)}</i></button>`:'<span>+</span>'; }).join('')}</div><p>모은 카드 <b>${own} / ${CARDS.length}</b><br>모든 당첨금 <b>+${Math.round((game.cardPow-1)*100)}%</b></p></div>
-    <section class="cinfo"><span class="pic${lv?'':seen?' dim':' hid'}">${qIcon(cardSel)}</span><div><b>${seen?c.name:'???'}</b> <small>${lv?'Lv '+lv:'미완성'}</small><p>${c.d(c.a+c.b*Math.max(0,lv-1))}</p>${lv&&nx?`<p class="nx">다음 레벨: ${c.d(c.a+c.b*lv)}</p>`:''}<small>${where}</small><i class="cb2"><u style="width:${nx?Math.min(100,(n-(CARD_NEED[lv-1]||0))/(nx-(CARD_NEED[lv-1]||0))*100):100}%"></u></i><small>${nx?`조각 ${n} / ${nx}`:'다 키웠어'}</small></div></section>
+const faceOf=id=>`<span class="cface">${heroArt(id)}</span>`,deckHtml=()=>`${game.cc?faceOf(game.cc):'<span class="e">+</span>'}${Array.from({length:CARD_SLOTS},(_,i)=>game.deck[i]?qIcon(game.deck[i]):'<span class="e">+</span>').join('')}`;
+let cardTab='mon',ccSel=null;
+function buildCards(){ $('tab-card').classList.remove('lit'); cardPanel($('card-content')); }
+// 카드 탭, 판 준비 창, 층 사이 창이 같은 화면을 쓴다
+function cardPanel(el){
+  const scroller=el.closest('.rbody,#card-view'),again=()=>{ const t=scroller?.scrollTop||0; cardPanel(el); if(scroller){ scroller.scrollTop=t; scroller.onscroll?.(); } },own=CARDS.filter(c=>game.cardLv(c.id)).length,chars=LOOKS.filter(l=>game.ccLv(l.id)).length; el.classList.add('cardp');
+  if(cardNew.size&&!cardNew.has(cardSel)) cardSel=[...cardNew].at(-1); if(!ccSel) ccSel=game.cc||LOOKS.find(l=>game.ccLv(l.id))?.id||'rose';
+  const act=(f,no)=>{ if(game.spinning) return toast('릴이 멈춘 다음에 바꿀 수 있어'); if(!game.canDeck) return toast('이 층은 이미 시작했어. 층을 깨고 전리품을 고를 때 바꿀 수 있어'); if(f()){ SND.relic(); persist(); again(); updatePower(); checkQuests(); } else SND.deny(); };
+  let body='';
+  if(cardTab==='mon'){
+    const c=CARDOF(cardSel),n=game.cards[cardSel]||0,lv=game.cardLv(cardSel),on=game.deck.includes(cardSel),nx=CARD_NEED[lv],zi=MONSTERS.findIndex(z=>z.some(m=>m[0]===cardSel)),where=c.boss?'보스로 나와':`${ZONES[zi][0]}, ${zi*5+1}~${zi*5+4}층`,seen=n||game.cnt[cardSel];
+    body=`<section class="cinfo"><span class="pic${lv?'':seen?' dim':' hid'}">${qIcon(cardSel)}</span><div><b>${seen?c.name:'???'}</b> <small>${lv?'Lv '+lv:'미완성'}</small><p>${c.d(c.a+c.b*Math.max(0,lv-1))}</p>${lv&&nx?`<p class="nx">다음 레벨: ${c.d(c.a+c.b*lv)}</p>`:''}<small>${where}</small><i class="cb2"><u style="width:${nx?Math.min(100,(n-(CARD_NEED[lv-1]||0))/(nx-(CARD_NEED[lv-1]||0))*100):100}%"></u></i><small>${nx?`조각 ${n} / ${nx}`:'다 키웠어'}</small></div></section>
     <button class="big-btn ceq" ${lv?'':'disabled'}>${!lv?`조각 ${nx-n}개를 더 모으면 장착할 수 있어`:on?'빼기':game.deck.length>=CARD_SLOTS?'자리가 없어. 먼저 하나를 빼 줘':'장착하기'}</button>
-    <p class="own">몬스터를 잡으면 절반 확률로 조각이 나와. 보스는 반드시 나와. 장착은 층을 시작하기 전에만 바꿀 수 있고, 카드는 판이 끝나도 남아.</p>
-    <div class="cgrid">${CARD_ORDER.map(id=>{ const l=game.cardLv(id),k=game.cards[id]||0,q=CARD_NEED[l],s=k||game.cnt[id]; return `<button data-c="${id}" class="${l?'':s?'dim':'hid'}${game.deck.includes(id)?' eq':''}${cardNew.has(id)?' new':''}" aria-pressed="${id===cardSel}" aria-label="${s?CARDOF(id).name:'아직 못 만난 몬스터'}${l?' 레벨 '+l:''}">${qIcon(id)}<small>${l?'Lv '+l:k?`${k}/${q}`:''}</small></button>`; }).join('')}</div>`;
-  cardNew.clear(); el.onclick=e=>{ const b=e.target.closest('[data-c]'); if(b){ SND.tap(); cardSel=b.dataset.c; const t=$('card-view').scrollTop; buildCards(); $('card-view').scrollTop=t; } };
-  el.querySelector('.ceq').onclick=()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 바꿀 수 있어'); if(!game.canDeck) return toast('이 층은 이미 시작했어. 다음 층에서 바꿔 줘'); if(game.setCard(cardSel)){ SND.equip?.()||SND.hit(3); persist(); buildCards(); updatePower(); checkQuests(); } else SND.deny(); };
+    <p class="own">몬스터를 잡으면 절반 확률로 조각이 나와. 보스는 반드시 나와. 세 장까지 껴.</p>
+    <div class="cgrid">${CARD_ORDER.map(id=>{ const l=game.cardLv(id),k=game.cards[id]||0,q=CARD_NEED[l],s=k||game.cnt[id]; return `<button data-c="${id}" class="${l?'':s?'dim':'hid'}${game.deck.includes(id)?' eq':''}${cardNew.has(id)?' new':''}" aria-pressed="${id===cardSel}" aria-label="${s?CARDOF(id).name:'아직 못 만난 몬스터'}${l?' 레벨 '+l:''}">${qIcon(id)}<small>${l?'Lv '+l:k?`${k}/${q}`:''}</small></button>`; }).join('')}</div>`; cardNew.clear();
+  } else {
+    const L=LOOKS.find(l=>l.id===ccSel),J=JOB(ccSel),lv=game.ccLv(ccSel),s=CHAR_S[J?.tier||0],A=ASSIST[J?LINE(ccSel)[0]:ccSel](s),[p,a]=CHAR_RATE(Math.max(1,lv)),f=game.ccFloors(ccSel),nx=CHAR_LV[lv-1],pc=v=>Math.round(v*100)+'%',on=game.cc===ccSel;
+    body=`<section class="cinfo ch"><span class="pic${lv?'':' hid'}">${heroArt(ccSel)}</span><div><b>${L.name}</b> <small>${J?J.tier+'차 직업':'캐릭터'}${lv?', Lv '+lv:''}</small><p><em>패시브 ${pc(p)}</em> <b>${A[0]}</b><br>${A[1]}</p><p><em class="ac">액티브 ${pc(a)}</em> <b>${A[2]}</b><br>${A[3]}</p><i class="cb2"><u style="width:${lv?nx?Math.min(100,(f-(CHAR_LV[lv-2]||0))/(nx-(CHAR_LV[lv-2]||0))*100):100:0}%"></u></i><small>${!lv?(J?`${TIER_FLOOR[J.tier]}층에서 이 직업으로 전직하면 얻어`:'이 캐릭터로 한 판 하면 얻어'):nx?`이 모습으로 깬 층 ${f} / ${nx}`:'다 키웠어'}</small></div></section>
+    <button class="big-btn ceq" ${lv?'':'disabled'}>${!lv?'아직 없는 카드야':on?'빼기':game.cc?'이 카드로 바꾸기':'장착하기'}</button>
+    <p class="own">한 장만 껴. 스핀을 돌리다 보면 가끔 나타나서 패시브나 액티브 하나를 써 주고 가. 그 직업으로 층을 깰수록 레벨이 올라서 더 자주 나와.</p>
+    ${HEROES.map(h=>`<div class="cgrid ch">${[h,...JOBS.filter(j=>j.hero===h.id).sort((x,y)=>x.tier-y.tier)].map(l=>{ const v=game.ccLv(l.id); return `<button data-h="${l.id}" class="${v?'':'hid'}${game.cc===l.id?' eq':''}" aria-pressed="${l.id===ccSel}" aria-label="${l.name}${v?' 레벨 '+v:' 없음'}">${faceOf(l.id)}<small>${v?'Lv '+v:l.tier?l.tier+'차':''}</small></button>`; }).join('')}</div>`).join('')}`;
+  }
+  el.innerHTML=`<div class="cdeck"><div class="sl">${game.cc?`<button class="cc" data-h="${game.cc}" aria-label="캐릭터 카드">${faceOf(game.cc)}<i>${game.ccLv(game.cc)}</i></button>`:'<span class="cc" data-t2="char">캐릭터</span>'}${Array.from({length:CARD_SLOTS},(_,i)=>{ const id=game.deck[i]; return id?`<button data-c="${id}" aria-label="${CARDOF(id).name}">${qIcon(id)}<i>${game.cardLv(id)}</i></button>`:'<span data-t2="mon">+</span>'; }).join('')}</div><p>모은 카드의 힘 <b>+${Math.round((game.cardPow-1)*100)}%</b></p></div>
+    <div class="qtabs ctabs"><button data-t2="mon" aria-pressed="${cardTab==='mon'}">몬스터 ${own}/${CARDS.length}</button><button data-t2="char" aria-pressed="${cardTab==='char'}">캐릭터 ${chars}/${LOOKS.length}</button></div>${body}`;
+  el.onclick=e=>{ const b=e.target.closest('[data-c],[data-h],[data-t2]'); if(!b) return; e.stopPropagation(); SND.tap(); if(b.dataset.t2) cardTab=b.dataset.t2; else if(b.dataset.c){ cardTab='mon'; cardSel=b.dataset.c; } else { cardTab='char'; ccSel=b.dataset.h; } again(); };
+  el.querySelector('.ceq').onclick=e=>{ e.stopPropagation(); act(()=>cardTab==='mon'?game.setCard(cardSel):game.setCC(ccSel)); };
+}
+// 층 사이에서 여는 카드 창
+function cardSheet(then){
+  const m=$('run-modal'); if(!m.classList.contains('hidden')) return; SND.open(); m.classList.add('over');
+  m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>카드 고르기</h2><p class="own">${game.boss?`다음은 ${game.floor}층 보스 ${game.boss.name}: ${game.boss.desc}`:`다음은 ${game.floor}층 ${game.monster[1]}`}</p><div class="rbody"><div></div></div><button class="big-btn done">다 골랐어</button></div>`;
+  m.classList.remove('hidden'); cardPanel(m.querySelector('.rbody>div')); m.querySelector('.done').onclick=()=>{ m.classList.add('hidden'); m.classList.remove('over'); m.innerHTML=''; then?.(); };
 }
 
 let shopTab=0;
@@ -908,7 +931,7 @@ function buildConsumableBar(){
     const on=game.pendingConsumable===item.id,b=document.createElement('button');
     b.className='con-use-btn'+(on?' con-pending':''); b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',item.name);
     b.innerHTML=`${ico(item.e)}<span class="con-count">×${n}</span>${on?'<span class="con-active-dot"></span>':''}`;
-    b.onclick=()=>{ const r=game.setPendingConsumable(item.id); buildConsumableBar(); if(r==='set'){ SND.hit(2); toast(`${item.name}: 켜 둔 동안 스핀마다 하나씩 써`); } };
+    b.onclick=()=>{ if(item.now){ if(game.spinning) return toast('릴이 멈춘 다음에 쓸 수 있어'); if(!game.useNow(item.id)) return toast(item.id==='con_charge'?'필살기가 이미 가득 찼어':'지금은 쓸 수 없어'),SND.deny(); SND.bless(); buzz(40); toast(item.id==='con_charge'?'필살기가 가득 찼어!':'이 층의 스핀 +3'); persist(); refreshAll(); buildConsumableBar(); return; } const r=game.setPendingConsumable(item.id); buildConsumableBar(); if(r==='set'){ SND.hit(2); toast(`${item.name}: 켜 둔 동안 스핀마다 하나씩 써`); } };
     bar.appendChild(b);
   }
   sizeCells(); // 줄이 생기면 릴 크기가 바뀐다
@@ -1038,10 +1061,17 @@ function showMilestoneModal(at){
     };
     box.appendChild(b);
   });
+  { const old=$('ms-cards'); old?.remove(); if(game.canDeck&&(Object.keys(game.cards).length||LOOKS.some(l=>game.ccLv(l.id)))){ const b=document.createElement('button'); b.id='ms-cards'; b.type='button'; const put=()=>{ b.innerHTML=`<span>${deckHtml()}</span><b>카드 바꾸기</b>`; }; put(); b.onclick=()=>cardSheet(put); box.after(b); } }
   SND.big(); $('milestone-modal').classList.remove('hidden');
   if(autoOn&&autoFull){ // 돌아가며 비추다가 하나를 집는다. 그 전에 직접 누르면 그걸로
     const cs=[...box.children],k=Math.floor(Math.random()*cs.length); let i=0; const n=cs.length*2+k,step=()=>{ if(!cs[0].isConnected||$('milestone-modal').classList.contains('hidden')) return; if(!autoOn||!autoFull) return cs.forEach(c=>c.classList.remove('roll')); cs.forEach((c,j)=>c.classList.toggle('roll',j===i%cs.length)); if(i===n) return setTimeout(()=>{ if(autoOn&&autoFull&&cs[k].isConnected&&!$('milestone-modal').classList.contains('hidden')) cs[k].click(); },380); i++; SND.hit(0); setTimeout(step,60+i*8); }; setTimeout(step,250);
   }
+}
+
+// 캐릭터 카드가 나타나 거들고 간다
+async function assistShow(a){
+  const L=LOOKS.find(l=>l.id===a.id),e=document.createElement('div'); e.id='assist'; e.className=a.act?'act':''; e.style.setProperty('--hc',L.color); e.innerHTML=`<i class="pose" style="--g:${LOOKS.indexOf(L)};--k:${a.act?2:1};--f:1"></i><span><small>${L.name} ${a.act?'액티브':'패시브'}</small><b>${a.name}!</b></span>`;
+  document.getElementById('assist')?.remove(); document.body.appendChild(e); a.act?SND.evolved?.(2):SND.chime(2); buzz(a.act?[40,20,60]:25); setTimeout(()=>e.remove(),autoOn?900:1500); await wait(autoOn?240:520);
 }
 
 // ── 탭, 랭킹 ──────────────────────────────────────────
@@ -1230,7 +1260,7 @@ function pickJob(then){
   let id=null; const go=m.querySelector('.big-btn');
   m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ id=b.dataset.j; const j=JOB(id); m.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); const k=KIN(id); m.querySelector('.job-info').innerHTML=jobText(j)+weakNote([j])+(t>2?`<p class="path">${JOB(LINE(id)[0]).name}의 능력과 필살기는 그대로 이어져</p>`:'')+(k.length?`<p class="path">다음 진화: ${k.map(x=>x.name).join(' 또는 ')}</p>`:''); go.disabled=false; go.textContent=j.name+josa(j.name,'으로','로')+' 전직!'; SND.hit(4); });
   if(list.length===1) m.querySelector('[data-j]').onclick();
-  go.onclick=async()=>{ const from=game.look; if(!game.takeJob(id)) return; const j=JOB(id); m.classList.add('hidden'); m.innerHTML=''; persist(true); await jobShow(h,j,from); refreshAll(); checkQuests(); game.jobPick?pickJob(then):then?.(); };
+  go.onclick=async()=>{ const from=game.look; const fresh=!game.jobs.includes(id); if(!game.takeJob(id)) return; if(fresh){ ccSel=id; cardTab='char'; $('tab-card').classList.add('lit'); setTimeout(()=>toast(`${JOB(id).name} 캐릭터 카드를 얻었어`),3800); } const j=JOB(id); m.classList.add('hidden'); m.innerHTML=''; persist(true); await jobShow(h,j,from); refreshAll(); checkQuests(); game.jobPick?pickJob(then):then?.(); };
   SND.big(); m.classList.remove('hidden');
 }
 // 옛 모습이 빛에 싸였다가 새 모습으로 나온다
@@ -1267,7 +1297,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=61`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=62`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

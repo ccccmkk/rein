@@ -72,7 +72,8 @@ const CHAT=(()=>{
       visualViewport?.addEventListener('resize',fit); visualViewport?.addEventListener('scroll',fit); fit(); }
     go(v); start();
   }
-  function close(){ box?.remove(); box=null; view='all'; visualViewport?.removeEventListener('resize',fit); visualViewport?.removeEventListener('scroll',fit); SND.tap(); }
+  let last='all'; // 마지막으로 보던 대화
+  function close(){ last=view.startsWith('?')?'all':view; box?.remove(); box=null; view='all'; visualViewport?.removeEventListener('resize',fit); visualViewport?.removeEventListener('scroll',fit); SND.tap(); }
   function fit(){ const v=visualViewport; if(!box) return; box.classList.toggle('half',WATCH.on&&(!v||v.height>innerHeight*.75)); if(v){ box.style.top=v.offsetTop+'px'; box.style.height=v.height+'px'; const l=box.querySelector('.ch-list'); l.scrollTop=l.scrollHeight; } }
   function go(v){ if(v!==view) msgs=[]; view=v; older=false; if(v==='all'){ dotAll=0; badge(); } hint(''); draw(); if(v.startsWith('@')) read(); }
   function tabs(){ const q=box.querySelector('.qtabs'),u=unread(); q.replaceChildren(...[['all','전체',dotAll],['dm','개별',u]].map(([k,t,n])=>{ const b=btn('',t,()=>{ SND.tap(); go(k); }); b.setAttribute('aria-pressed',k==='all'?view==='all':view!=='all'); if(n) b.appendChild(el('i','cn',n>99?'99+':n)); return b; })); }
@@ -106,5 +107,5 @@ const CHAT=(()=>{
   }
   // 닉네임을 바꾸면 열쇠도 새 이름으로 옮긴다
   function renick(a,b){ const m=load('rein_ck',{}); if(m[a]){ m[b]=m[a]; delete m[a]; store.set('rein_ck',JSON.stringify(m)); } state=''; me=''; start(); }
-  return {open,toggle:()=>box?close():open(unread()?'dm':'all'),badge,recv,renick,start,people:()=>{ if(box&&view==='all') draw(); },to:n=>open('@'+n),get on(){ return !!box; }};
+  return {open,toggle:()=>box?close():open(last),badge,recv,renick,start,people:()=>{ if(box&&view==='all') draw(); },to:n=>open('@'+n),get on(){ return !!box; }};
 })();
