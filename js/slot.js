@@ -328,7 +328,7 @@ const LOOKS = [...HEROES,...JOBS]; // img/heroes.png, img/poses.png 순서
 const TIERS = ['','빛나는 ','황금 ','수정 ','우주 ','태양 ','오로라 ','심연 ','태초 '];
 
 // 그리드 크기별 지급 계수. 시뮬레이션으로 맞춘 값 (tools/sim.js)
-const PAY_SCALE = {3:0.37, 4:0.118, 5:0.052};
+const PAY_SCALE = {3:0.37, 4:0.118, 5:0.052, 10:0.012}; // 10은 운 대결에서만
 const MEGA_SCALE = {3:1, 4:0.3, 5:0.12};
 const COMBO_MULTS = {2:1, 3:2, 4:5, 5:15};
 const COMBO_SCALE = {3:1, 4:0.2, 5:0.06};

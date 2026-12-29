@@ -30,13 +30,13 @@ const WATCH=(()=>{
   function open(p){
     if(!p||W||DUEL.on) return; stopAuto(); SND.wake(); N.shut();
     const el=document.createElement('div'); el.id='watch'; document.body.appendChild(el);
-    el.innerHTML=`<div class="dtop"><b class="wn"></b><span class="wf"></span></div><div class="ws"><i class="pose" style="--g:0;--k:4;--f:1"></i><i class="wm"></i><div class="wfl"><b></b><span></span></div></div><div class="whp"><i></i><span></span></div><div class="wr">연결하는 중</div><div class="wgb"><div class="dg"></div><div class="wsay"></div></div><div class="wi"><span>코인 <b></b></span><span>베팅 <b></b></span><span>남은 스핀 <b></b></span></div><div class="wc">${CHEER.map((c,i)=>`<button data-i="${i}">${c}</button>`).join('')}</div><div class="dbtn"><button class="quit">나가기</button><button class="again">대결 신청</button></div>`;
+    el.innerHTML=`<div class="dtop"><b class="wn"></b><span class="wf"></span></div><div class="ws"><i class="pose" style="--g:0;--k:4;--f:1"></i><i class="wm"></i><div class="wfl"><b></b><span></span></div></div><div class="whp"><i></i><span></span></div><div class="wr">연결하는 중</div><div class="wgb"><div class="dg"></div><div class="wsay"></div></div><div class="wi"><span>코인 <b></b></span><span>베팅 <b></b></span><span>남은 스핀 <b></b></span></div><div class="wc">${CHEER.map((c,i)=>`<button data-i="${i}">${c}</button>`).join('')}</div><div class="dbtn"><button class="quit">나가기</button><button class="chat-open">채팅</button><button class="again">대결 신청</button></div>`;
     W={id:p.id,nick:p.nick,el,q:[],on:false,cells:[],n:0,s:null,at:Date.now(),ch:0}; N.peek('w:'+p.id); el.querySelector('.wn').textContent=p.nick;
-    el.querySelector('.quit').onclick=()=>close(); el.querySelector('.again').onclick=()=>{ const q=N.people()[p.id]; if(!q||q.busy) return toast('지금은 신청할 수 없어'); close(); N.choose(q); };
+    el.querySelector('.quit').onclick=()=>close(); el.querySelector('.chat-open').onclick=()=>CHAT.toggle(); CHAT.badge(); el.querySelector('.again').onclick=()=>{ const q=N.people()[p.id]; if(!q||q.busy) return toast('지금은 신청할 수 없어'); close(); N.choose(q); };
     el.querySelector('.wc').onclick=e=>{ const b=e.target.closest('button'); if(!b||!W||Date.now()-W.ch<1500) return; W.ch=Date.now(); SND.hit(0); N.say(W.id,'w_ch',{i:+b.dataset.i}); };
     const ping=()=>{ if(W?.id!==p.id) return clearInterval(W0); N.say(p.id,'w_in'); if(Date.now()-W.at>35000) end('연결이 끊겼어'); },W0=setInterval(ping,10000); W.t=W0; ping(); addEventListener('resize',fit); N.track();
   }
-  function close(why){ const w=W; if(!w) return; W=null; clearInterval(w.t); removeEventListener('resize',fit); N.peek(null); N.say(w.id,'w_out'); w.el.remove(); SKILL.place(game.place); N.track(); if(why) toast(why); }
+  function close(why){ const w=W; if(!w) return; W=null; clearInterval(w.t); removeEventListener('resize',fit); N.peek(null); N.say(w.id,'w_out'); w.el.remove(); if(CHAT.on) CHAT.toggle(); SKILL.place(game.place); N.track(); if(why) toast(why); }
   function end(t){ if(!W||W.end) return; W.end=true; clearInterval(W.t); W.q=[]; put('.wsay',t); W.el.querySelector('.wsay').classList.add('on'); W.el.querySelectorAll('.wc button,.again').forEach(b=>b.disabled=true); }
   const put=(s,t)=>{ const e=W.el.querySelector(s); if(e.textContent!==String(t)) e.textContent=t; };
   const okGrid=g=>Array.isArray(g)&&[3,4,5].includes(g.length)&&g.every(r=>Array.isArray(r)&&r.length===g.length&&r.every(s=>Object.hasOwn(SYM,s)));
@@ -47,7 +47,7 @@ const WATCH=(()=>{
   function paint(s,keep){
     const e=W.el,g=face(s.look),p=Math.floor(num(s.place,14)),pose=e.querySelector('.pose'); pose.style.visibility=g<0?'hidden':''; if(g>=0) pose.style.setProperty('--g',g); setK(4);
     const m=Math.floor(num(s.mon,MON_ART.length-1)),mo=e.querySelector('.wm'); mo.style.setProperty('--m',m); mo.className='wm'+(s.boss===true?' boss':'');
-    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=55`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
+    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=56`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
     put('.wfl b',Math.floor(num(s.floor,99999))+'층'); put('.wfl span',String(s.name||'').slice(0,14)); hp(num(s.win),num(s.goal)); put('.wf',`관전 ${Math.max(1,Math.floor(num(s.fans,99)))}명`);
     const I=e.querySelectorAll('.wi b'); I[0].textContent=fmtS(num(s.coin)); I[1].textContent=fmtS(num(s.bet)); I[2].textContent=Math.floor(num(s.left,9999));
     const t=String(s.say||'').slice(0,24); put('.wsay',t); e.querySelector('.wsay').classList.toggle('on',!!t);

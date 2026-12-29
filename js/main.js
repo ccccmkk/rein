@@ -48,7 +48,7 @@ function persist(now){
   if(!saveTimer) saveTimer=setTimeout(()=>{ saveTimer=0; serverSave(); },4000);
 }
 async function serverSave(){
-  if(!synced) return; const s0=game.getState(),ok=await saveGameState(playerNick,{...s0,uni:UNI.state,...(wiped?{wiped:true}:{})}); if(ok) wiped=false;
+  if(!synced) return; const s0=game.getState(),ok=await saveGameState(playerNick,{...s0,uni:UNI.state,pw:pwOf(),...(wiped?{wiped:true}:{})}); if(ok) wiped=false;
   // 서버가 이 기록을 받지 않았으면 (다른 기기에 더 나중 기록이 있다) 다시 맞춘다
   const g=Array.isArray(ok)&&ok[0]?.game_state; if(g&&(+g.spinCount||0)>(+s0.spinCount||0)&&(+g.spinCount||0)>game.spinCount){ synced=false; syncAt=0; syncKnownNick(); }
   if(ok===null&&!saveFailed) toast('서버 저장 실패 (이 기기엔 저장됨)');
@@ -129,7 +129,7 @@ async function changeNick(){
     clearTimeout(saveTimer); saveTimer=0; await serverSave(); const ok=await renameScore(was,v);
     if(ok==='taken') return no('이미 다른 사람이 쓰는 이름이야'); if(!ok) return no('서버에 연결하지 못했어. 잠시 뒤에 다시 해 줘');
     playerNick=v; store.set('rein_nick',v); if(p) game.pin=await pinHash(v,p.value); await persist(true);
-    $('player-nick').textContent=v; DUEL.renick?.(); close(); SND.bless(); toast(`이제 ${v}야`); if($('tab-rank').classList.contains('active')) buildRank(); if($('tab-upg').classList.contains('active')) buildUpgradeTab();
+    $('player-nick').textContent=v; DUEL.renick?.(); CHAT.renick(was,v); close(); SND.bless(); toast(`이제 ${v}야`); if($('tab-rank').classList.contains('active')) buildRank(); if($('tab-upg').classList.contains('active')) buildUpgradeTab();
   };
   go.onclick=run; i.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) run(); };
 }
@@ -247,7 +247,7 @@ let clearing=false;
 const shut=id=>$(id).classList.contains('hidden');
 function waiting(){
   clearTimeout(autoTimer);
-  if(clearing||falling||!shut('run-modal')||!shut('gacha')||!shut('ask')||!shut('milestone-modal')||document.getElementById('skillfx')||$('spin-btn').disabled){ if(autoOn) autoTimer=setTimeout(doSpin,600); return true; }
+  if(CHAT.on||clearing||falling||!shut('run-modal')||!shut('gacha')||!shut('ask')||!shut('milestone-modal')||document.getElementById('skillfx')||$('spin-btn').disabled){ if(autoOn) autoTimer=setTimeout(doSpin,600); return true; }
   if(game.jobPick){ pickJob(()=>game.pendingMilestone!=null&&showMilestoneModal(game.pendingMilestone)); return true; }
   if(game.pendingMilestone!=null){ showMilestoneModal(game.pendingMilestone); return game.pendingMilestone!=null; }
   if(game.floorState==='clear'){ clearFloor(); return true; }
@@ -658,7 +658,7 @@ function showMail(){
     mailAt=Date.now(); store.set('rein_mail',''); close(); SND.bless(); toast('고마워! 의견을 잘 받았어');
   };
 }
-$('mail-btn').onclick=showMail;
+$('mail-btn').onclick=showMail; $('chat-btn').onclick=()=>CHAT.toggle();
 const GAME_V=document.querySelector('script[src*="main.js"]')?.src.split('v=')[1]||'';
 // 지금 상황에 맞는 곡: 층이 깊어지면 곡이 바뀌고, 보스와 대결은 따로, 스핀이 얼마 안 남으면 빨라지고, 상점에서는 멀리서 들린다
 function updateMusic(){
@@ -1033,7 +1033,7 @@ async function buildRank(){
   let rows=await getLeaderboard(rankBy); const dl=r=>r.nickname===playerNick?duelOf(game.duelW,game.duelL,game.duelD):duelOf(r.dw,r.dl,r.dd);
   if(rankBy==='duel'&&rows){ rows=rows.filter(r=>dl(r).t).sort((a,b)=>dl(b).w-dl(a).w||dl(a).l-dl(b).l); if(!rows.length) return say('아직 대결한 사람이 없어. 위 목록에서 먼저 신청해 봐'); }
   if(!rows||!rows.length) return say(rows?'아직 기록이 없어':'랭킹을 불러오지 못했어');
-  list.innerHTML='';
+  list.innerHTML=''; const late=[]; setTimeout(async()=>{ for(const [r,e] of late){ if(!e.isConnected) return; const p=r.hero&&await pwFind(r); if(p) e.textContent=pwSaid(p); } });
   rows.forEach((r,i)=>{
     const d=document.createElement('button'); d.type='button'; d.setAttribute('aria-label',r.nickname+' 캐릭터별 기록 보기'); d.onclick=()=>{ SND.wake(); SND.hit(2); showProfile(r); }; d.className='rank-row'+(r.nickname===playerNick?' rank-me':'');
     const put=(c,t,to=d)=>{ const s=document.createElement('span'); s.className=c; s.textContent=t; to.appendChild(s); return s; };
@@ -1043,9 +1043,17 @@ async function buildRank(){
     put('rs'+(seen[0]?' live':''),seen[1],who); put('rf',(jb?jb.name+' ':h?h.name+' ':'')+`${me?game.floor:+r.floor||1}층`,who); put('rf',`최고 ${+r.best_floor||1}층`,who);
     const eq=rxOf(me?game.rx:r.rx,me?game.eq:r.eq).on; if(eq.length) put('rq','',who).innerHTML=eq.map(id=>rxIco(id,.75)).join('');
     const n=put('rank-num','');
-    const dv=dl(r); if(rankBy==='duel'){ put('on',dv.text,n); put('',`승률 ${dv.rate}%`,n); } else put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); if(rankBy!=='duel'){ put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n); if(dv.t) put('dl','대결 '+dv.text,n); } const ps=me?game.playSec:+r.play; if(ps>0) put('pt','플레이 '+playText(ps),n);
+    const dv=dl(r); if(rankBy==='duel'){ put('on',dv.text,n); put('',`승률 ${dv.rate}%`,n); } else put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); if(rankBy!=='duel'){ put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n); if(dv.t) put('dl','대결 '+dv.text,n); } const pw=me?pwOf():pwOk(r.pw),pe=put('pa','',n); if(pw) pe.textContent=pwSaid(pw); else late.push([r,pe]); const ps=me?game.playSec:+r.play; if(ps>0) put('pt','플레이 '+playText(ps),n);
     list.appendChild(d);
   });
+}
+
+// 공격력. 기록에 같이 저장해 두고, 아직 없는 옛 기록은 받아 와서 여기서 잰다
+const pwOf=()=>{ const p=game.power(); return [p.min,p.max]; },pwOk=p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(+v)&&+v>=0)&&+p[1]>0?p.map(Number):null,pwSaid=p=>`공격력 ${fmtS(p[0])}~${fmtS(p[1])}`,pwSeen=new Map();
+async function pwFind(r){
+  const k=r.nickname+r.updated_at; if(pwSeen.has(k)) return pwSeen.get(k); let v=null;
+  try{ const s=await loadGameState(r.nickname); if(s&&[3,4,5].includes(s.gridSize??3)&&HEROES.some(h=>h.id===s.hero)){ const g=new SlotGame(); g.applyState(JSON.parse(JSON.stringify(s))); const p=g.power(120); v=pwOk([p.min,p.max]); } }catch(e){}
+  pwSeen.set(k,v); return v;
 }
 
 // 유물 보기. 남의 값은 아는 이름과 숫자만 믿는다
@@ -1079,9 +1087,11 @@ function showProfile(r){
       return `<section class="pf${played||cur?'':' none'}"><div class="pf-top"><span class="rank-face">${heroArt(look)}</span><div><b>${h.name}</b>${cur?'<em>지금 하는 중</em>':''}<p>${played?`최고 <i>${num(x.f)||1}층</i> · 끝낸 판 <i>${num(x.n)}</i> · 보스 <i>${num(x.b)}</i><br>한 판 최고 <i>${fmt(num(x.e))}</i><br>플레이 <i>${playText(num(x.s))}</i>`:'아직 기록이 없어'}</p>${me&&(played||cur)?`<button class="fxb" data-fxh="${h.id}">▶ 기본 이펙트</button>`:''}</div></div>
         ${treeHtml(h,jobs,cur&&JOB(nowJob)?.hero===h.id?nowJob:null,me?'own':'div',(j,ok)=>{ const f=num(x?.j?.[j.id]); return `<small>${ok?f?f+'층':'열림':'잠김'}</small>`; })}</section>`; }).join('')+
     `<p class="pf-note">${me?'열린 직업을 누르면 이펙트를 다시 볼 수 있어. ':''}30층에서 2차, 60층에서 3차, 100층에서 4차로 이어서 진화해.${me?' 캐릭터별 기록은 그 기능이 생긴 뒤부터 쌓여.':''}</p><button class="big-btn">닫기</button></div>`;
+  { const e=document.createElement('div'); e.className='pwr'; e.innerHTML='공격력<b></b>'; const set=p=>e.lastChild.textContent=p?`${fmtS(p[0])} ~ ${fmtS(p[1])}`:'아직 없음',p=me?pwOf():pwOk(r.pw); set(p); if(!p&&r.hero&&r.updated_at) pwFind(r).then(set); m.querySelector('.stats').appendChild(e); }
   m.querySelector('.stats').after(rxView(me?game.rx:r.rx,me?game.eq:r.eq));
   m.querySelectorAll('.pf [data-j]').forEach(b=>b.onclick=()=>fxBook(JOB(b.dataset.j).hero,b.dataset.j)); m.querySelectorAll('[data-fxh]').forEach(b=>b.onclick=()=>fxBook(b.dataset.fxh));
   m.querySelector('h2').textContent=(me?playerNick||'내':r.nickname)+'의 기록';
+  if(!me){ const b=document.createElement('button'); b.className='fxb pc'; b.textContent='개별 채팅 보내기'; b.onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; CHAT.to(r.nickname); }; m.querySelector('h2').after(b); }
   m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
   m.classList.remove('hidden');
 }
@@ -1211,7 +1221,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=55`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=56`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
@@ -1227,7 +1237,7 @@ function refreshAll(){
   $('win-lines').innerHTML=''; setResult(game.runSpins?'':'레버를 당겨봐','');
 }
 // 고르다 만 능력이나 파산 직후에 껐다 켠 경우를 이어준다
-function afterBoot(){
+function afterBoot(){ CHAT.start();
   if(game.gift){
     game.gift=false; persist(true);
     return popup('shard',`별조각 ${SEASON_GIFT}개`,'밸런스를 새로 맞추면서 모두 처음부터 다시 시작해. 별조각은 이번 판이 끝난 뒤 캐릭터 성장에 쓸 수 있어.',afterBoot);
