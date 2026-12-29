@@ -2,7 +2,7 @@
 // 결과는 두 사람이 각자 낸 난수를 합친 씨앗 하나로 양쪽에서 똑같이 계산한다.
 // 신청자는 난수의 지문(해시)을 먼저 보내고 상대가 난수를 낸 뒤에 공개하므로, 어느 쪽도 결과를 고를 수 없다.
 const DUEL=(()=>{
-  const V=7,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const V=Number(document.querySelector('script[src*="js/duel.js"]')?.src.split('v=')[1])||0,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel|'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const LUCK={3:['cherry','grape','bell','crown','wild','bomb'],5:['cherry','grape','bell','star','crown','wild','bomb','gift','double'],10:['cherry','grape','bell','star','diamond','crown','wild','bomb','gift','double']},SIZES=Object.keys(LUCK).map(Number); // 운 대결은 판 크기마다 정해진 심볼로 한다

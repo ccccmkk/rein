@@ -7,36 +7,30 @@ const ALL_SYMBOLS = [
   {id:'grape',  e:'grape', name:'포도',   val:30,  w:12},
   {id:'bell',   e:'bell', name:'벨',     val:40,  w:9},
   {id:'star',   e:'star', name:'별',     val:60,  w:7},
-  {id:'diamond',e:'diamond', name:'다이아', val:90,  w:4},
-  {id:'money',  e:'money', name:'머니백', val:140, w:2.5},
-  {id:'crown',  e:'crown', name:'왕관',   val:240, w:1.5},
+  {id:'diamond',e:'diamond', name:'다이아', val:110,  w:6},
+  {id:'money',  e:'money', name:'머니백', val:180, w:4.5},
+  {id:'crown',  e:'crown', name:'왕관',   val:300, w:3},
   {id:'wild',   e:'wild', name:'WILD',   val:0,   w:3,  special:'wild'},
-  {id:'bomb',   e:'bomb', name:'BOMB',   val:0,   w:2,  special:'bomb'},
-  {id:'double', e:'double', name:'2배 ALL', val:0,   w:1.5,special:'double'},
-  {id:'gift',   e:'gift', name:'선물',   val:0,   w:1,  special:'gift'},
-  {id:'mega',   e:'mega', name:'MEGA',   val:0,   w:1.5,special:'mega'},
+  {id:'bomb',   e:'bomb', name:'BOMB',   val:0,   w:4,  special:'bomb'},
+  {id:'double', e:'double', name:'2배 ALL', val:0,   w:3,special:'double'},
+  {id:'gift',   e:'gift', name:'선물',   val:0,   w:3,  special:'gift'},
+  {id:'mega',   e:'mega', name:'MEGA',   val:0,   w:2.8,special:'mega'},
 ];
 const SYM = Object.fromEntries(ALL_SYMBOLS.map(s=>[s.id,s]));
 
 // Symbol suppression shop items (reduce weight by 10% per purchase, max 5 stacks)
-const SUPPRESS_ITEMS = [
-  {id:'sup_cherry', sym:'cherry', e:'cherry', name:'체리 억제', price:500,  maxStack:5, desc:'체리 출현 확률 -10% (최대 5회 구매)'},
-  {id:'sup_lemon',  sym:'lemon',  e:'lemon', name:'레몬 억제', price:600,  maxStack:5, desc:'레몬 출현 확률 -10% (최대 5회 구매)'},
-  {id:'sup_orange', sym:'orange', e:'orange', name:'오렌지 억제',price:800,  maxStack:5, desc:'오렌지 출현 확률 -10% (최대 5회 구매)'},
-  {id:'sup_grape',  sym:'grape',  e:'grape', name:'포도 억제', price:1000, maxStack:5, desc:'포도 출현 확률 -10% (최대 5회 구매)'},
-];
 
 const PERMANENT_ITEMS = [
   {id:'unlock_bell',   sym:'bell',    price:800,   desc:'벨 심볼 추가 (체리의 4배)'},
   {id:'unlock_star',   sym:'star',    price:2000,  desc:'별 심볼 추가 (희귀)'},
-  {id:'unlock_diamond',sym:'diamond', price:5000,  desc:'다이아 심볼 추가 (고배율)'},
-  {id:'unlock_money',  sym:'money',   price:12000, desc:'머니백 심볼 추가 (초고배율)'},
-  {id:'unlock_crown',  sym:'crown',   price:30000, desc:'왕관 심볼 추가 (최고배율)'},
+  {id:'unlock_diamond',sym:'diamond', price:2000,  desc:'다이아 심볼 추가 (고배율)'},
+  {id:'unlock_money',  sym:'money',   price:2500, desc:'머니백 심볼 추가 (초고배율)'},
+  {id:'unlock_crown',  sym:'crown',   price:4000, desc:'왕관 심볼 추가 (최고배율)'},
   {id:'unlock_wild',   sym:'wild',    price:3000,  desc:'WILD 심볼 추가 - 모든 심볼 대체'},
-  {id:'unlock_bomb',   sym:'bomb',    price:6000,  desc:'BOMB 심볼 추가 - 등장하면 보너스, 심볼 레벨 따라 커짐'},
-  {id:'unlock_double', sym:'double',  price:8000,  desc:'번개 심볼 추가 - 줄 당첨 2배'},
-  {id:'unlock_gift',   sym:'gift',    price:18000, desc:'선물 심볼 추가 - 등장하면 큰 보너스, 심볼 레벨 따라 커짐'},
-  {id:'unlock_mega',   sym:'mega',    price:50000, desc:'MEGA 심볼 추가 - 3개 이상이면 잭팟'},
+  {id:'unlock_bomb',   sym:'bomb',    price:800,  desc:'BOMB 심볼 추가 - 등장하면 보너스, 심볼 레벨 따라 커짐'},
+  {id:'unlock_double', sym:'double',  price:1500,  desc:'번개 심볼 추가 - 줄 당첨 2배'},
+  {id:'unlock_gift',   sym:'gift',    price:1500, desc:'선물 심볼 추가 - 등장하면 큰 보너스, 심볼 레벨 따라 커짐'},
+  {id:'unlock_mega',   sym:'mega',    price:3000, desc:'MEGA 심볼 추가 - 3개 이상이면 잭팟'},
 ];
 
 const GRID_ITEMS = [
@@ -44,11 +38,12 @@ const GRID_ITEMS = [
   {id:'grid_5x5', size:5, price:20000, e:'grid5', name:'5×5 그리드', desc:'5×5 그리드 해금 — 최대 스케일'},
 ];
 
+// 소모품은 별조각으로 산다. 개수 제한이 없고 판이 끝나도 남는다
 const CONSUMABLE_ITEMS = [
-  {id:'con_2x',      price:1,   name:'다음 스핀 2배',   e:'x2',  desc:'다음 1회 스핀 당첨금 2배', effect:'double_spin'},
-  {id:'con_lucky',   price:0.5, name:'럭키 스핀',       e:'clover',  desc:'다음 1회 스핀, 체리·레몬을 뺀 심볼 확률 2배', effect:'lucky'},
-  {id:'con_jackpot', price:3,   name:'잭팟 부스터',     e:'mega',  desc:'다음 스핀 MEGA 등장 확률 4배', effect:'jackpot_boost'},
-  {id:'con_shield',  price:0.5, name:'스핀 보호',       e:'shield',  desc:'다음 스핀이 약하면 베팅을 전부 돌려받는다', effect:'shield'},
+  {id:'con_2x',      price:2, name:'다음 스핀 2배',   e:'x2',  desc:'다음 1회 스핀 당첨금 2배', effect:'double_spin'},
+  {id:'con_lucky',   price:1, name:'럭키 스핀',       e:'clover',  desc:'다음 1회 스핀, 체리·레몬을 뺀 심볼 확률 2배', effect:'lucky'},
+  {id:'con_jackpot', price:2, name:'잭팟 부스터',     e:'mega',  desc:'다음 스핀 MEGA 등장 확률 4배', effect:'jackpot_boost'},
+  {id:'con_shield',  price:1, name:'스핀 보호',       e:'shield',  desc:'다음 스핀이 약하면 베팅을 전부 돌려받는다', effect:'shield'},
 ];
 
 const BINGO_ITEMS = [
@@ -336,7 +331,6 @@ const MEGA_SCALE = {3:1, 4:0.3, 5:0.12};
 const COMBO_MULTS = {2:1, 3:2, 4:5, 5:15};
 const COMBO_SCALE = {3:1, 4:0.2, 5:0.06};
 const COMBO_NAMES = {2:'페어', 3:'트리플', 4:'쿼드', 5:'퀸테트'};
-const CON_MAX = 5;
 const FRUITS = ['cherry','lemon','orange','grape'];
 // 시즌이 바뀌면 옛 기록은 PIN만 남기고 처음부터. 대신 별조각을 준다
 const SEASON = 2, SEASON_GIFT = 20;
@@ -623,7 +617,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -667,7 +661,6 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   fitBet(){ const o=this.betOptions(); if(this.autoMax){ this.bet=o[o.length-1]; return this.bet; } this.bet=o.filter(v=>v<=this.bet).pop()||o[0]; return this.bet; }
 
   // 소모품 값은 층의 베팅을 따라간다 (큰 베팅에 헐값으로 쓰는 것 방지)
-  conPrice(item){ return Math.max(5,nice(item.price*floorBet(this.floor)*5)); }
 
   lineMult(count){
     const base=count>=5?30:count>=4?8:3;
@@ -761,23 +754,9 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   buyConsumable(conItemId, qty=1){
     const item=CONSUMABLE_ITEMS.find(i=>i.id===conItemId);
     if(!item) return false;
-    const total=this.conPrice(item)*qty;
-    if(this.balance<total||(this.ownedConsumables[conItemId]||0)+qty>CON_MAX) return false;
-    this.balance-=total;
+    const total=item.price*qty; if(this.shards<total) return false;
+    this.shards-=total;
     this.ownedConsumables[conItemId]=(this.ownedConsumables[conItemId]||0)+qty;
-    return true;
-  }
-
-  buySuppressItem(supItemId){
-    const item=SUPPRESS_ITEMS.find(i=>i.id===supItemId);
-    if(!item||this.balance<item.price) return false;
-    const cur=this.suppressLevels?.[supItemId]||0;
-    if(cur>=item.maxStack) return false;
-    this.balance-=item.price;
-    if(!this.suppressLevels) this.suppressLevels={};
-    this.suppressLevels[supItemId]=(cur+1);
-    // Apply weight reduction: each stack * 0.9 multiplier
-    this.weightBoosts[item.sym]=(this.weightBoosts[item.sym]||1)*0.9;
     return true;
   }
 

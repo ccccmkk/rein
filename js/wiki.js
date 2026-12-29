@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=59`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=60`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -84,7 +84,7 @@ page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 무작위로
 ${bars(SIM.bet)}
 <p><b>최대가 가장 높이 간다.</b> 다만 파산도 최대에서 가장 많으니(11%, 5배는 1%), 돈이 최대 베팅 다섯 번 값 밑으로 내려가면 한 단계 낮추는 것이 안전하다. 1배로 버티는 것은 파산은 없지만 체력을 못 깎아 진다.</p>
 == 상점에서 사는 순서
-<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>가 첫 목표다. 그리드를 아예 안 산 봇은 평균 6층쯤 낮았다.</li><li>비싼 심볼을 돈이 생기는 대로 연 봇은 하나도 안 연 봇보다 4층쯤 낮았다. 초반에는 심볼 해금보다 예비금이 먼저다.</li><li>그다음은 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>. 모든 줄에 붙어서 버리는 것이 없다.</li><li>심볼 레벨은 비싼 것 하나에 몰기보다 <b>여러 종류를 고르게</b> 올린 봇이 6층쯤 더 갔다. 낮은 레벨이 싸기 때문이다. 5단계마다 ×1.5가 더 붙으니 4단계에서 멈추지 않는다.</li></ul>
+<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>가 첫 목표다. 그리드를 아예 안 산 봇은 평균 6층쯤 낮았다.</li><li>심볼은 <b>별, WILD, 벨</b>부터 연다. 하나만 열었을 때 별은 6층, WILD는 5층, 벨은 4층쯤 더 갔고 나머지는 1~3층이었다. 돈이 생기는 대로 전부 여는 것은 이득도 손해도 아니었으니 예비금이 먼저다.</li><li>그다음은 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>. 모든 줄에 붙어서 버리는 것이 없다.</li><li>심볼 레벨은 비싼 것 하나에 몰기보다 <b>여러 종류를 고르게</b> 올린 봇이 6층쯤 더 갔다. 낮은 레벨이 싸기 때문이다. 5단계마다 ×1.5가 더 붙으니 4단계에서 멈추지 않는다.</li></ul>
 == 전리품 고르기
 <p>나올 때마다 그것만 집은 봇끼리 비교하면, 앞선 것은 <b>콤보 무료, 과일 절멸 네 종류, 모래시계, WILD 자석</b>이었다. 차이는 1층 안팎이다. 저금통만 고집하면 도리어 2층쯤, 치명타와 조커의 힘은 1층쯤 낮았다.</p>
 <p>한 가지만 고집하기보다 <b>지금 판에 맞는 것</b>을 집는 편이 낫다는 뜻이다. 비싼 심볼을 키웠으면 보석 세공, WILD가 많으면 조커의 힘처럼 고른다.</p>
@@ -139,7 +139,7 @@ ${T(['','이름','하는 일','다 열었을 때','여는 값'],ALL_SYMBOLS.filt
 <p>보통 심볼은 코인으로 레벨을 올린다. 한 레벨마다 가치가 ×1.2, <b>5레벨마다 ×1.5가 더</b> 붙고 모습도 바뀐다. 모습은 ${(TIERS.length-1)*5}레벨 '${TIERS[TIERS.length-1].trim()}'까지 있고, 그 뒤로도 가치는 끝없이 오른다.</p>
 ${T(['','레벨','이름','가치'],TIERS.map((_,i)=>i*5).map(l=>[ico(l?'crown@'+l/5:'crown'),l,TIERS[l/5]+'왕관','×'+n(Math.round(1.2**l*1.5**(l/5)*10)/10)]),[1,3])}`);
 
-page('shop','상점','아이템',()=>`<p>코인으로 사는 것들이다. <b>이 문서에 있는 것은 모두 그 판에서만</b> 쓸 수 있고, 새 판을 시작하면 사라진다. 판이 끝나도 남는 것은 [[meta|별조각 성장]], [[relics|유물]], [[union|유니온]]뿐이다.</p>
+page('shop','상점','아이템',()=>`<p>상점 탭에서 사는 것들이다. 잠긴 심볼을 열고, 연 심볼은 그 자리에서 강화한다. 코인으로 산 것은 <b>그 판에서만</b> 쓸 수 있고 새 판을 시작하면 사라진다. 판이 끝나도 남는 것은 [[#소모품|소모품]], [[meta|별조각 성장]], [[relics|유물]], [[union|유니온]]뿐이다.</p>
 == 그리드
 ${T(['','이름','설명','값'],GRID_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,n(i.price)]})),[3])}
 == 심볼 해금
@@ -149,11 +149,9 @@ ${T(['','이름','설명','값'],PERMANENT_ITEMS.map(i=>[ico(i.sym),`<b>${SYM[i.
 ${T(['','이름','한 단계마다','1','5','10'],UPGRADES.map(u=>({id:'s-'+u.id,c:[ico(u.e),`<b>${u.name}</b>`,u.desc+(u.maxLevel<1e9?` (최대 ${u.maxLevel})`:''),...[0,4,9].map(l=>l<u.maxLevel?big(upgradePrice(u,l)):'')]})),[3,4,5])}
 == 콤보
 ${T(['','이름','설명','값'],BINGO_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,n(i.price)]})),[3])}
-== 심볼 억제
-${T(['','이름','설명','값'],SUPPRESS_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,n(i.price)]})),[3])}
 == 소모품
-<p>종류마다 ${CON_MAX}개까지 갖고 다닌다. 값은 지금 베팅에 맞춰 바뀐다.</p>
-${T(['','이름','설명','값 (베팅의)'],CONSUMABLE_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,i.price+'배']})),[3])}`);
+<p>코인이 아니라 별조각으로 산다. 개수 제한이 없고, 판이 끝나도 남아서 원하는 판에 쓸 수 있다.</p>
+${T(['','이름','설명','별조각'],CONSUMABLE_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,i.price]})),[3])}`);
 
 page('loot','전리품','아이템',()=>`<p>층을 깰 때마다 셋 가운데 하나를 고른다. 그 판에서만 남는다. 셋 중 하나는 한 번뿐인 능력, 둘은 겹쳐 쌓이는 전리품이다. 갖고 있지 않은 심볼에 붙는 것은 나오지 않는다.</p>
 == 겹쳐 쌓이는 전리품
@@ -241,6 +239,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['60','12월 29일','상점 개편',{변경:['상점과 업그레이드를 한 탭으로 합쳤다. 잠긴 심볼을 열면 그 자리에서 바로 강화한다.','원래 업그레이드 탭은 유물, 전리품, 직업, 유니온, 설정을 모은 정보 탭이 됐다.','다이아, 머니백, 왕관, BOMB, 번개, 선물, MEGA가 싸지고 더 자주 나온다. 다이아, 머니백, 왕관은 당첨금도 올랐다.','소모품은 별조각으로 산다. 개수 제한이 없고 판이 끝나도 남는다.'],삭제:['과일 억제를 없앴다. 이번 판에서 이미 산 효과는 남는다.']}],
  ['59','12월 29일','채팅 알림',{추가:['채팅이 오면 화면 위에 알림 띠가 뜨고, 누르면 그 대화가 열린다. 말풍선 단추에는 새 글 수가 나온다.','전체 채팅 알림은 채팅 창 위쪽에서 끌 수 있다.']}],
  ['58','12월 29일','3차 직업 강화',{변경:['3차 직업의 당첨금 배율이 네 배가 됐다. 시공술사와 예언자는 원래 세서 두 배만 올랐다.','4차 직업도 3차와 벌어지게 다섯 배로 올렸다. 영원의 마녀와 시간의 신은 1.5배만 올랐다.'],수정:['화면을 길게 눌러도 글자가 선택되거나 메뉴가 뜨지 않는다.']}],
  ['57','12월 29일','통계와 새 심볼',{추가:['판 통계가 생겼다. 배당표의 통계 탭과 판이 끝난 뒤의 통계 탭에서 딜이 나온 곳, 번 돈과 쓴 돈, 몇 배짜리 공격이 몇 번 나왔는지, 캐릭터와 직업별 평균 딜을 본다.','태초 다음으로 성운, 천둥, 용신, 차원, 영겁, 창세 [[symbols|심볼]]이 생겼다. 45레벨부터 70레벨까지 5레벨마다 바뀐다.','부활할지 고를 때 한 방에 잡을 확률과 다섯 스핀 안에 잡을 확률이 나오고, 공격력을 자세히 볼 수 있다.','별조각 성장에 버는 코인이 ×1.25가 되는 코인 배수가 생겼다.'],삭제:['벨 지참을 없앴다. 산 사람에게는 별조각 4개를 돌려준다.']}],
@@ -280,7 +279,7 @@ page('faq','자주 묻는 것','기본',()=>`== 새 판을 하면 뭐가 남나
 for(const s of ALL_SYMBOLS) item(s.name,'심볼','symbols','sym-'+s.id,ico(s.id));
 for(const r of RELICS) item(r.name,'전리품','loot','l-'+r.id,ico(r.e)); for(const r of MILESTONE_PERKS) item(r.name,'전리품','loot','l-'+r.id,ico(r.e));
 for(const x of RX) item(x.name,GRADES[x.g][0]+' 유물','relics','r-'+x.id,rxi(x.id));
-for(const i of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...SUPPRESS_ITEMS,...CONSUMABLE_ITEMS]) item(i.name,'상점','shop','s-'+i.id,ico(i.e));
+for(const i of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) item(i.name,'상점','shop','s-'+i.id,ico(i.e));
 for(const m of META_ITEMS) item(m.name,'별조각 성장','meta','m-'+m.id,ico(m.e)); for(const w of WHEELS) item(w.name,'룰렛','wheel','w-'+w.id);
 for(const h of HEX) item(h.name,'룰렛','wheel',null,ico(h.e)); for(const b of BOSSES) item(b.name,'보스','monsters','b-'+b.id); for(const m of MONSTERS.flat()) item(m[1],'몬스터','monsters');
 for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'+j.id); for(const h of HEROES) item(h.skill,h.name+' 필살기','h-'+h.id);
