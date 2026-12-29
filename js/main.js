@@ -612,6 +612,22 @@ function showSound(){
   m.querySelector('.go').onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; draw(); m.classList.remove('hidden');
 }
 $('mute-btn').onclick=showSound;
+// 편지: 의견 보내기. 쓰다 만 글은 보낼 때까지 남겨 둔다
+let mailAt=0;
+function showMail(){
+  const m=$('ask'); if(!shut('ask')) return; SND.wake(); SND.open(); const MAX=500;
+  m.innerHTML=`<div class="sheet mail" role="dialog" aria-modal="true"><h2>의견 보내기</h2><p>버그, 바라는 점, 재미없는 점까지 편하게 적어 줘.</p><textarea maxlength="${MAX}" rows="6" aria-label="의견" placeholder="예: 20층 보스가 너무 세요"></textarea><div class="mc"><span class="nerr" role="alert"></span><span class="n"></span></div><p class="claude">매일 아침 클로드가 피드백을 체크합니다</p><p class="odds">닉네임, 층, 게임 버전, 화면 크기가 같이 가. 비밀번호나 연락처는 적지 마.</p><div class="btns"><button class="no">닫기</button><button class="go">보내기</button></div></div>`;
+  const t=m.querySelector('textarea'),n=m.querySelector('.n'),er=m.querySelector('.nerr'),go=m.querySelector('.go'),cnt=()=>{ n.textContent=`${t.value.length} / ${MAX}`; go.disabled=!t.value.trim(); store.set('rein_mail',t.value); };
+  t.value=store.get('rein_mail')||''; cnt(); t.oninput=cnt; const close=()=>{ m.onclick=null; m.classList.add('hidden'); m.innerHTML=''; }; m.querySelector('.no').onclick=close; m.classList.remove('hidden');
+  go.onclick=async()=>{
+    const v=t.value.trim(); if(!v||go.disabled) return; if(DEMO) return er.textContent='체험판에서는 보낼 수 없어'; const w=Math.ceil((mailAt+20000-Date.now())/1000); if(w>0) return er.textContent=`${w}초 뒤에 다시 보낼 수 있어`;
+    go.disabled=true; er.textContent='보내는 중...'; const ok=await sendFeedback(v,{v:GAME_V,floor:game.floor,best:game.bestFloor,hero:game.look,w:innerWidth,h:innerHeight});
+    if(ok===null){ er.textContent='못 보냈어. 인터넷을 확인하고 다시 눌러 줘'; go.disabled=false; return SND.deny(); }
+    mailAt=Date.now(); store.set('rein_mail',''); close(); SND.bless(); toast('고마워! 의견을 잘 받았어');
+  };
+}
+$('mail-btn').onclick=showMail;
+const GAME_V=document.querySelector('script[src*="main.js"]')?.src.split('v=')[1]||'';
 // 지금 상황에 맞는 곡: 층이 깊어지면 곡이 바뀌고, 보스와 대결은 따로, 스핀이 얼마 안 남으면 빨라지고, 상점에서는 멀리서 들린다
 function updateMusic(){
   const duel=$('duel')&&!$('duel').classList.contains('hidden'),f=game.floor;
@@ -1103,7 +1119,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=42`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=43`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

@@ -63,3 +63,8 @@ async function renameScore(from,to){
   const has=await sbFetch(`scores?nickname=eq.${encodeURIComponent(to)}&select=nickname&limit=1`); if(!has) return null; if(has.length) return 'taken';
   const r=await sbFetch(`scores?nickname=eq.${encodeURIComponent(from)}`,{method:'PATCH',prefer:'return=representation',body:JSON.stringify({nickname:to})}); return r===null?null:Array.isArray(r)&&!r.length?'none':true;
 }
+
+// 의견 보내기. 넣기만 되고 읽을 수는 없는 표라서 돌려받는 값이 없다
+async function sendFeedback(message,info){
+  return sbFetch('feedback',{method:'POST',prefer:'return=minimal',body:JSON.stringify({game:'rein',nickname:playerNick||null,message,info})});
+}
