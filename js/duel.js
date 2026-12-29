@@ -8,6 +8,28 @@ const DUEL=(()=>{
   const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','성장, 유물, 캐릭터 능력 없이 똑같은 슬롯'],stat:['능력치 대결','지금 판의 심볼, 강화, 유물을 그대로. 마지막 판은 필살기']};
   let ws=null,ref=0,beat=0,retry=0,joined=false,meta={},people={},M=null,inv=null,onList=null,timer=0,D=null;
 
+  // ── 친구 초대: 링크에 보낸 사람 이름이 들어 있다. 눌러서 들어온 친구에게 바로 대결을 권한다
+  let host=null,told=false,came=new Set();
+  try{ const u=new URL(location.href),q=u.searchParams.get('duel'); if(q){ sessionStorage.setItem('rein_host',q.trim().slice(0,12)); u.searchParams.delete('duel'); history.replaceState(null,'',u); } host=sessionStorage.getItem('rein_host')||null; }catch(e){}
+  const via=host; // 누구의 링크로 들어왔는지 알려 준다
+  const forget=()=>{ host=null; try{ sessionStorage.removeItem('rein_host'); }catch(e){} };
+  const ga=n=>{ const c=n.charCodeAt(n.length-1)-44032; return n+(c>=0&&c<11172?(c%28?'이':'가'):' 님이'); };
+  async function share(){
+    SND.wake(); const url=location.origin+location.pathname+'?duel='+encodeURIComponent(playerNick),text=`${playerNick}의 대결 신청! 링크로 들어오면 바로 붙을 수 있어`;
+    if(navigator.share) try{ return await navigator.share({title:'REIN SLOTS',text,url}); }catch(e){ if(e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(`${text}\n${url}`); toast('초대 링크를 복사했어. 친구한테 붙여넣어 줘'); }catch(e){ await ask({title:'초대 링크',text:url,ok:'확인',cancel:'닫기'}); }
+  }
+  // 다른 창이 없고 릴이 멈췄을 때만 띄운다
+  function greet(){
+    if(!joined||!playerNick||!game.hero||D||M||inv||$('duel-ask')||document.hidden) return;
+    if(host===playerNick) forget(); const p=host&&others().find(x=>x.nick===host),busy=()=>game.spinning||document.querySelector('.modal:not(.hidden),#milestone-modal:not(.hidden),#nick-modal:not(.hidden),#unlock-popup:not(.hidden),#skillfx,#big,#hexwheel,#floor-up');
+    if(host&&!p&&!told&&!busy()){ told=true; toast(`${host}의 초대를 받았어. 접속하면 알려 줄게`); }
+    if(!p||p.busy) return; if(busy()) return stopAuto();
+    const m=sheet(`<h2>대결에 초대받았어!</h2><div class="vs-face">${p.hero?heroArt(p.hero,2):''}</div><p class="who"></p><div class="btns"><button class="no">나중에</button><button class="go">대결하기</button></div>`); m.querySelector('.who').textContent=`${ga(p.nick)} 기다리고 있어`; SND.big(); forget();
+    m.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; shut(); if(b.className==='go'){ const q=people[p.id]; q?choose(q):toast(ga(p.nick)+' 방금 나갔어'); } else toast('랭킹 탭에서 언제든 신청할 수 있어'); };
+  }
+  setInterval(()=>{ track(); greet(); },1000);
+
   // ── 연결
   const push=(event,payload,topic=TOPIC)=>{ if(ws?.readyState===1) ws.send(JSON.stringify({topic,event,payload,ref:String(++ref),join_ref:'1'})); };
   const say=(to,event,p={})=>push('broadcast',{type:'broadcast',event,payload:{...p,to,from:cid}});
@@ -22,8 +44,8 @@ const DUEL=(()=>{
       if(m.event==='broadcast'&&m.payload?.payload?.to===cid) receive(m.payload.event,m.payload.payload); };
     ws.onclose=()=>{ clearInterval(beat); ws=null; joined=false; people={}; changed(); setTimeout(connect,Math.min(30000,1500*2**retry++)); };
   }
-  function put(k,metas){ const x=metas?.[metas.length-1]; if(x&&typeof x.nick==='string') people[k]={id:k,nick:x.nick.slice(0,12),hero:HEROES.some(h=>h.id===x.hero)?look(x.hero,x.job):null,floor:Math.max(1,+x.floor||1),busy:!!x.busy}; }
-  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.look,floor:game.floor,busy:!!(D||M||inv)}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
+  function put(k,metas){ const x=metas?.[metas.length-1]; if(x&&typeof x.nick==='string') people[k]={id:k,nick:x.nick.slice(0,12),hero:HEROES.some(h=>h.id===x.hero)?look(x.hero,x.job):null,floor:Math.max(1,+x.floor||1),busy:!!x.busy}; if(x&&x.via===playerNick&&playerNick&&x.nick!==playerNick&&k!==cid&&!came.has(k)){ came.add(k); toast(`${ga(people[k].nick)} 초대 링크로 들어왔어!`); SND.bless(); } }
+  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.look,floor:game.floor,busy:!!(D||M||inv),via:via||undefined}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
   const changed=()=>{ onList?.(); };
   const others=()=>Object.values(people).filter(p=>p.id!==cid&&p.nick!==playerNick);
 
@@ -137,8 +159,9 @@ const DUEL=(()=>{
   // ── 랭킹 탭의 접속자 목록
   function lobby(box){
     const draw=()=>{ if(!box.isConnected){ onList=null; return; } const L=others(); box.innerHTML=`<div class="lob-h"><b>지금 접속 중 ${L.length}명</b><small>내 대결 전적 ${game.duelW}승 ${game.duelL}패</small></div>`;
+      box.insertAdjacentHTML('beforeend','<button class="share">친구 초대하기</button>'); box.querySelector('.share').onclick=share;
       if(!joined){ box.insertAdjacentHTML('beforeend','<p>연결하는 중...</p>'); return; }
-      if(!L.length){ box.insertAdjacentHTML('beforeend','<p>대결은 둘 다 게임을 켜 놓고 있어야 해. 친구한테 링크를 보내 봐.</p><button class="share">친구 부르기</button>'); box.querySelector('.share').onclick=async()=>{ const u=location.origin+location.pathname; try{ if(navigator.share) await navigator.share({title:'REIN SLOTS',text:'대결하자! 들어오면 랭킹 탭에서 나를 눌러',url:u}); else { await navigator.clipboard.writeText(u); toast('링크를 복사했어'); } }catch(e){} }; return; }
+      if(!L.length) box.insertAdjacentHTML('beforeend','<p>지금은 아무도 없어. 링크로 친구를 부르면 바로 대결할 수 있어. 둘 다 게임을 켜 놓고 있어야 해.</p>');
       for(const p of L.slice(0,30)){ const r=document.createElement('div'); r.className='lob'; r.innerHTML=`<span class="rank-face">${p.hero?heroArt(p.hero):''}</span><span class="ln"><b></b><small>${p.busy?'대결 중':p.floor+'층 도전 중'}</small></span><button ${p.busy?'disabled':''}>대결</button>`; r.querySelector('.ln b').textContent=p.nick; r.querySelector('button').onclick=()=>choose(p); box.appendChild(r); } };
     onList=draw; draw();
   }
