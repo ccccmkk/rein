@@ -723,7 +723,7 @@ function showRunModal(last,gain){
   const TB=[['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물'],['uni','유니온']];
   m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>${last.why}</h2><div class="rst"><span><small>간 층</small><b>${last.floor}층</b></span><span><small>점수</small><b>${fmtS(last.earn)}</b></span><span><small>시간</small><b>${playText(last.sec)}</b></span><span><small>별조각</small><b>+${gain}</b></span></div>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}
     <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div><div data-p="uni"></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
-  const tab=k=>{ m.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k)); m.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==k); body.scrollTop=0; hint(); };
+  const tab=k=>{ m.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k)); m.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==k); m.querySelector('.jback')?.onclick(); body.scrollTop=0; hint(); };
   const body=m.querySelector('.rbody'),mo=m.querySelector('.rmore'),hint=()=>{ mo.hidden=body.scrollHeight-body.clientHeight-body.scrollTop<10; }; body.onscroll=hint; mo.onclick=()=>body.scrollBy({top:body.clientHeight*.8,behavior:'smooth'});
   m.querySelector('.rtabs').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ SND.tap(); tab(b.dataset.t); } };
   const draw=()=>{
@@ -1132,7 +1132,9 @@ function jobRow(box){
   box.className='jobs'; const h=HEROES.find(x=>x.id===game.hero); if(!h){ box.innerHTML=''; return; }
   box.innerHTML=`<div class="sect">진화 <small>30층 2차, 60층 3차, 100층 4차</small></div>${treeHtml(h,game.jobs,null,'button')}<div class="hero-info job-info"></div>`;
   const info=id=>{ box.querySelector('.job-info').innerHTML=id?jobInfo(id):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>${chgText(h.id)}`; }; info(null);
-  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); SND.tap(); info(b.dataset.j); box.classList.add('sel'); box.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); box.closest('.rbody')?.onscroll?.(); });
+  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); SND.tap(); info(b.dataset.j); box.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const body=box.closest('.rbody'); if(!body) return; const top=body.scrollTop,x=document.createElement('button'); x.className='jback'; x.textContent='✕ 닫기'; box.querySelector('.job-info').prepend(x); box.classList.add('sel'); body.scrollTop=0; body.onscroll?.();
+    x.onclick=e=>{ if(e) SND.tap(); x.remove(); box.classList.remove('sel'); b.setAttribute('aria-pressed',false); body.scrollTop=top; body.onscroll?.(); }; });
 }
 const josa=(w,a,b)=>{ const e=(w.charCodeAt(w.length-1)-44032)%28; return e&&!(e===8&&b==='로')?a:b; };
 // 30, 60, 100층을 깨면 지금 직업이 다음 단계로 진화한다
@@ -1180,7 +1182,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=51`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=52`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
