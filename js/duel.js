@@ -2,10 +2,10 @@
 // 결과는 두 사람이 각자 낸 난수를 합친 씨앗 하나로 양쪽에서 똑같이 계산한다.
 // 신청자는 난수의 지문(해시)을 먼저 보내고 상대가 난수를 낸 뒤에 공개하므로, 어느 쪽도 결과를 고를 수 없다.
 const DUEL=(()=>{
-  const V=5,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const V=6,look=(h,j)=>JOB(j)?.hero===h?j:h,cid=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel|'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','성장, 유물, 캐릭터 능력 없이 똑같은 슬롯'],stat:['능력치 대결','지금 판의 심볼, 강화, 유물을 그대로. 마지막 판은 필살기']};
+  const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','성장, 유물, 캐릭터 능력 없이 똑같은 슬롯'],stat:['능력치 대결','지금 판의 직업, 심볼, 강화, 전리품을 그대로. 꾹 누르기도 되고 마지막 판은 필살기']};
   let ws=null,ref=0,beat=0,retry=0,joined=false,meta={},people={},M=null,inv=null,onList=null,timer=0,D=null,peek=null;
 
   // ── 친구 초대: 링크에 보낸 사람 이름이 들어 있다. 눌러서 들어온 친구에게 바로 대결을 권한다
@@ -57,12 +57,19 @@ const DUEL=(()=>{
     const syms=(Array.isArray(b.unlockedSymIds)?b.unlockedSymIds:[]).filter(s=>SYM[s]);
     return {hero:HEROES.some(h=>h.id===b.hero)?b.hero:null,job:JOB(b.job)?.hero===b.hero?b.job:null,job3:JOB(b.job3)?.hero===b.hero?b.job3:null,job4:JOB(b.job4)?.hero===b.hero?b.job4:null,gridSize:[3,4,5].includes(b.gridSize)?b.gridSize:3,unlockedSymIds:[...new Set([...FRUITS,...syms])],upgradeLevels:nums(b.upgradeLevels,k=>UPGRADES.some(u=>u.id===k),999),bingoPurchased:!!b.bingoPurchased,activePerks:(Array.isArray(b.activePerks)?b.activePerks:[]).filter(x=>typeof x==='string').slice(0,40),weightBoosts:nums(b.weightBoosts,k=>SYM[k],1e6),extraSymVal:Math.max(0,+b.extraSymVal||0),suppressLevels:nums(b.suppressLevels,k=>true,99),meta:{m_luck:Math.max(0,Math.min(9999,+b.meta?.m_luck||0))},relics:nums(b.relics,k=>/^r_[a-z]+$/.test(k),9999),symLv:nums(b.symLv,k=>SYM[k],9999)};
   }
-  function simulate(seed,mode,b,n){
+  // 공격력: 같은 조합으로 미리 여러 번 싸워 보고 한 판에 얼마가 나오는지 잰다 (필살기 판은 뺀다)
+  function power(mode,b,n){ const t=[]; for(let i=1;i<=80;i++) for(const r of simulate([7919,104729,1299709].map(p=>(Math.imul(i*p,2654435761)>>>0).toString(16).padStart(8,'0')).join(''),mode,b,n)) if(!r.skill&&r.t) t.push(r.t); t.sort((x,y)=>x-y); return t.length?[t[Math.floor(t.length*.05)],t[Math.floor(t.length*.95)]]:[0,0]; // 드문 꽝과 대박은 빼고 보통 나오는 폭
+  }
+  // 꾹 누르기는 능력치 대결에서만. 놓은 값(ch)을 서로 보내고 양쪽에서 똑같이 계산한다
+  const chgFor=(mode,b)=>mode==='stat'&&b.hero?CHG[b.job]||CHG[b.hero]:null;
+  const chgOk=(c,v)=>c&&(c.t==='spin'?c.seg.includes(v):Number.isInteger(v)&&v>=0&&v<=(c.t==='hold'?3:2))?v:null;
+  function simulate(seed,mode,b,n,ch=[]){
     const old=Math.random,out=[]; Math.random=rng(seed);
     try{
-      const g=new SlotGame(); g.applyState(mode==='luck'?{hero:null,meta:{},season:9,unlockedSymIds:['cherry','grape','bell','crown','wild','bomb']}:{...b,season:9});
+      const g=new SlotGame(); g.applyState(mode==='luck'?{hero:null,meta:{},season:9,unlockedSymIds:['cherry','grape','bell','crown','wild','bomb']}:{...b,season:9,floor:101});
       g.flat=true;
       for(let i=0;i<n;i++){ g.balance=1e15; g.bet=100; g.floor=1; g.floorWin=0; g.floorSpins=i; g.freeSpin=false; g.freeLeft=0; const last=mode==='stat'&&i===n-1&&!!g.hero; g.skillOn=last&&(!!g.job||g.hero!=='mint'); if(last&&g.job==='dance') g.js.wild=1;
+        const c=chgFor(mode,b),v=chgOk(c,ch[i]); g.chg=v===null?null:{t:c.t,v};
         g.spin(); const grid=g.grid.map(r=>[...r]),r=g.resolve(); let t=Math.max(0,Math.round(r.total)); if(last&&g.hero==='mint'&&!g.job) t*=2;
         const cells=[...r.wins.flatMap(w=>w.cells),...r.scatters.filter(s=>s.pay).map(s=>[s.r,s.c])]; if(r.megaPay) grid.forEach((x,y)=>x.forEach((id,c)=>{ if(id==='mega') cells.push([y,c]); }));
         out.push({grid,t,cells,skill:last,tiers:Object.fromEntries(ALL_SYMBOLS.map(s=>[s.id,g.symTier(s.id)]))}); }
@@ -106,7 +113,7 @@ const DUEL=(()=>{
     if(ev==='start'&&inv?.id===q.id&&inv.b){ if(await sha(String(q.a))!==inv.commit){ say(q.from,'leave',{id:q.id}); inv=null; shut(); track(); return toast('상대가 보낸 값이 맞지 않아서 취소했어'); }
       const x=inv; inv=null; return begin({id:x.id,mode:x.mode,n:x.n,opp:{id:x.from,nick:x.nick,hero:x.hero},seed:q.a+x.b,host:false,mine:x.build,theirs:clean(q.build)}); }
     if(!D||D.id!==q.id) return;
-    if(ev==='spin') theirSpin(); if(ev==='leave') gone(q.from);
+    if(ev==='spin') theirSpin(q.v); if(ev==='leave') gone(q.from);
   }
 
   // ── 대결 화면
@@ -114,22 +121,29 @@ const DUEL=(()=>{
   async function begin(d){
     shut(); stopAuto(); WATCH.close(); D=d; track(); const h=await sha(d.seed),h2=await sha(d.seed+'2'),me=clean(d.mine); if(D!==d) return;
     // 신청자가 첫 번째 줄기를 쓴다. 양쪽에서 같은 조합이 된다
-    d.A={k:'a',id:cid,nick:playerNick,hero:game.hero||'rose',look:look(game.hero||'rose',game.look),rounds:simulate(d.host?h:h2,d.mode,me,d.n),i:0,sum:0,busy:false};
-    d.B={k:'b',id:d.opp.id,nick:d.opp.nick,hero:d.opp.hero||'rose',look:look(d.opp.hero||'rose',d.theirs.job4||d.theirs.job3||d.theirs.job),rounds:simulate(d.host?h2:h,d.mode,d.theirs,d.n),i:0,sum:0,busy:false,queue:0};
+    d.A={k:'a',id:cid,nick:playerNick,hero:game.hero||'rose',look:look(game.hero||'rose',game.look),rounds:simulate(d.host?h:h2,d.mode,me,d.n),pow:power(d.mode,me,d.n),i:0,sum:0,busy:false};
+    d.B={k:'b',id:d.opp.id,nick:d.opp.nick,hero:d.opp.hero||'rose',look:look(d.opp.hero||'rose',d.theirs.job4||d.theirs.job3||d.theirs.job),rounds:simulate(d.host?h2:h,d.mode,d.theirs,d.n),pow:power(d.mode,d.theirs,d.n),i:0,sum:0,busy:false,queue:[]};
+    d.A.seed=d.host?h:h2; d.B.seed=d.host?h2:h; d.A.b=me; d.B.b=d.theirs; for(const s of [d.A,d.B]) s.ch=[];
     let el=$('duel'); if(!el){ el=document.createElement('div'); el.id='duel'; document.body.appendChild(el); }
     const side=s=>`<div class="ds ${s.k}"><div class="dh">${pose(s.look,s.k==='a'?4:4,s.k==='b')}</div><b class="dn"></b><div class="dsum">0</div><div class="dg" style="--n:${s.rounds[0].grid.length}"></div><div class="dr">${'<span>-</span>'.repeat(d.n)}</div></div>`;
-    el.innerHTML=`<div class="dtop"><b>${MODES[d.mode][0]}</b><span>${d.n}판 합계로 승부</span></div><div class="dbar"><i></i></div><div class="dstage">${side(d.A)}${side(d.B)}</div><div class="dmsg">준비됐으면 돌려!</div><div class="dbtn"><button class="quit">나가기</button><button class="dspin">SPIN</button></div>`;
+    el.innerHTML=`<div class="dtop"><b>${MODES[d.mode][0]}</b><span>${d.n}판 합계로 승부</span></div><div class="dpow">${[d.A,d.B].map(s=>`<span>공격력 <b>${fmtS(s.pow[0])}~${fmtS(s.pow[1])}</b></span>`).join('')}</div><div class="dbar"><i></i></div><div class="dstage">${side(d.A)}${side(d.B)}</div><div class="dmsg">준비됐으면 돌려!</div><div class="dbtn"><button class="quit">나가기</button><button class="dspin"></button><div id="dchg" class="hidden"><b></b><canvas width="100" height="13"></canvas><small></small></div></div>`; label(d);
     for(const s of [d.A,d.B]){ s.el=el.querySelector('.'+s.k); s.el.querySelector('.dn').textContent=s.nick; const g=s.el.querySelector('.dg'),n=s.rounds[0].grid.length; g.innerHTML='<span class="cell"></span>'.repeat(n*n); s.cells=[...g.children]; const r=s.rounds[0]; s.cells.forEach(c=>c.innerHTML=ico(FRUITS[Math.floor(Math.random()*4)])); }
-    el.querySelector('.dspin').onclick=mySpin; el.querySelector('.quit').onclick=async()=>{ if(D?.over||await ask({title:'대결을 그만둘까?',text:'지금 나가면 진 걸로 끝나.',ok:'나가기',danger:true})) leave(); };
+    const sb=el.querySelector('.dspin'),c=chgFor(d.mode,me); sb.onclick=()=>{ if(!holdSkip) mySpin(); }; sb.oncontextmenu=e=>e.preventDefault();
+    if(c) sb.onpointerdown=e=>{ if(e.button) return; holdSkip=false; clearTimeout(holdWait); holdWait=setTimeout(()=>{ if(D===d&&!d.over&&!d.A.busy&&d.A.i<d.n&&!hold) chgRun(c,$('dchg'),sb,mySpin); },190); };
+     el.querySelector('.quit').onclick=async()=>{ if(D?.over||await ask({title:'대결을 그만둘까?',text:'지금 나가면 진 걸로 끝나.',ok:'나가기',danger:true})) leave(); };
     fit(); addEventListener('resize',fit); SND.big(); buzz([40,30,80]); nudge();
   }
   function fit(){ if(!D) return; for(const s of [D.A,D.B]){ const w=s.cells[0].clientWidth,r=devicePixelRatio||1,k=Math.max(1,Math.floor((w-2)*r/16)/2); s.el.style.setProperty('--sym',32*k/r+'px'); } }
-  function nudge(){ clearTimeout(timer); const d=D; timer=setTimeout(()=>{ if(D===d&&!d.over&&d.A.i<d.n){ $('duel').querySelector('.dmsg').textContent='너무 오래 걸려서 대신 돌렸어'; mySpin(); } },20000); }
-  function mySpin(){ const d=D; if(!d||d.over||d.A.busy||d.A.i>=d.n) return; SND.wake(); say(d.B.id,'spin',{id:d.id,i:d.A.i}); roll(d,d.A); nudge(); }
-  function theirSpin(){ const d=D; if(!d||d.B.i+d.B.queue+(d.B.busy?1:0)>=d.n) return; d.B.queue++; drain(d); }
-  async function drain(d){ if(d.B.busy) return; while(D===d&&d.B.queue>0){ d.B.queue--; await roll(d,d.B); } }
-  async function roll(d,s){
-    s.busy=true; const r=d&&s.rounds[s.i],n=r.grid.length,pool=Object.keys(r.tiers).filter(x=>r.grid.flat().includes(x)||FRUITS.includes(x)),art=id=>ico(r.tiers[id]?id+'@'+r.tiers[id]:id); const btn=$('duel').querySelector('.dspin'); if(s===d.A) btn.disabled=true;
+  function nudge(){ clearTimeout(timer); const d=D; timer=setTimeout(()=>{ if(D===d&&!d.over&&d.A.i<d.n){ $('duel').querySelector('.dmsg').textContent='너무 오래 걸려서 대신 돌렸어'; mySpin(null); } },20000); }
+  const label=d=>{ const b=$('duel').querySelector('.dspin'),c=chgFor(d.mode,d.A.b); b.innerHTML=d.A.i>=d.n?'끝!':'SPIN'+(c?`<small>꾹 눌러 ${c.name}</small>`:''); };
+  function mySpin(v){ const d=D; if(!d||d.over||d.A.busy||d.A.i>=d.n) return; v=chgOk(chgFor(d.mode,d.A.b),v); SND.wake(); say(d.B.id,'spin',{id:d.id,i:d.A.i,v}); roll(d,d.A,v); nudge(); }
+  const top=(c,v)=>c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2;
+  function theirSpin(v){ const d=D; if(!d||d.B.i+d.B.queue.length+(d.B.busy?1:0)>=d.n) return; d.B.queue.push(v); drain(d); }
+  async function drain(d){ if(d.B.busy) return; while(D===d&&d.B.queue.length) await roll(d,d.B,d.B.queue.shift()); }
+  async function roll(d,s,v){
+    s.busy=true; const cc=chgFor(d.mode,s.b); v=chgOk(cc,v);
+    if(v!==null){ s.ch[s.i]=v; s.rounds=simulate(s.seed,d.mode,s.b,d.n,s.ch); const p=FX.center(s.el.querySelector('.dh')),t=top(cc,v); say_(d,`${s.nick}: ${cc.name} ${t?'완벽!':cc.t==='hold'?v+'칸':cc.t==='spin'?'×'+v:v?'좋아! ×1.2':'실패'}`); if(t){ FX.ring(...p,120,'#ffe07a'); FX.burst(...p,18,'#ffe07a',320); if(s===d.A){ SND.chime(3); buzz([20,20,60]); } } }
+     const r=d&&s.rounds[s.i],n=r.grid.length,pool=Object.keys(r.tiers).filter(x=>r.grid.flat().includes(x)||FRUITS.includes(x)),art=id=>ico(r.tiers[id]?id+'@'+r.tiers[id]:id); const btn=$('duel').querySelector('.dspin'); if(s===d.A) btn.disabled=true;
     if(r.skill){ s.el.classList.add('sk'); setPose(s,0); if(s===d.A) SND.riser(.5); say_(d,`${s.nick}: ${(LOOKS.find(h=>h.id===s.look).skill||'필살기')}!`); await delay(FX.calm?100:520); }
     s.cells.forEach(c=>c.className='cell roll'); const t0=performance.now(),stop=c=>520+c*190; let done=0;
     await new Promise(res=>{ const id=setInterval(()=>{ const t=performance.now()-t0; for(let c=done;c<n;c++){ if(t>=stop(c)||FX.calm){ for(let y=0;y<n;y++){ const x=s.cells[y*n+c]; x.className='cell'; x.innerHTML=art(r.grid[y][c]); } done=c+1; if(s===d.A) SND.stop(c); } else for(let y=0;y<n;y++) s.cells[y*n+c].innerHTML=ico(pool[Math.floor(Math.random()*pool.length)]); } if(done>=n){ clearInterval(id); res(); } },55); });
@@ -137,7 +151,7 @@ const DUEL=(()=>{
     const pip=s.el.querySelectorAll('.dr span')[s.i]; pip.textContent=fmt(r.t); pip.className=r.t>=1000?'hot':r.t?'on':''; s.el.querySelector('.dsum').textContent=fmt(s.sum);
     if(r.t){ hit(s,o,r.t); } else { if(s===d.A) SND.miss(); setPose(s,4); }
     bar(d); s.i++; await delay(r.t?620:300); s.el.classList.remove('sk'); setPose(s,4); s.busy=false; if(D!==d) return;
-    if(s===d.A){ btn.disabled=d.A.i>=d.n; btn.textContent=d.A.i>=d.n?'끝!':'SPIN'; }
+    if(s===d.A){ btn.disabled=d.A.i>=d.n; label(d); }
     if(d.A.i>=d.n&&d.B.i>=d.n) finish(d); else if(d.A.i>=d.n) say_(d,d.B.nick+' 차례 기다리는 중'); else say_(d,d.B.i>d.A.i?'상대가 앞서 돌리고 있어':'계속 돌려!');
   }
   const say_=(d,t)=>{ if(D===d) $('duel').querySelector('.dmsg').textContent=t; };

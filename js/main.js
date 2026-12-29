@@ -601,16 +601,20 @@ function chgText(id){ const l=JOB(id)?LINE(id)[0]:id,c=CHG[l]; return c?`<p><b c
 let hold=null,holdWait=0,holdSkip=false;
 function chgStart(){
   const c=chgOf(); if(!c||game.spinning||autoOn||hold||clearing||falling||$('spin-btn').disabled||game.pendingMilestone!=null||game.jobPick||game.floorState!=='play') return;
-  const el=$('chg'),g=el.querySelector('canvas').getContext('2d'),t0=performance.now(); hold={c,v:0}; let lit=-1; el.classList.remove('hidden'); el.querySelector('b').textContent=c.name; el.querySelector('small').textContent=c.desc; $('spin-btn').classList.add('hold'); SND.open();
+  chgRun(c,$('chg'),$('spin-btn'));
+}
+// 게이지 하나를 돌린다. 대결 화면도 같이 쓴다. done이 있으면 놓았을 때 값만 넘긴다
+function chgRun(c,el,btn,done){
+  const g=el.querySelector('canvas').getContext('2d'),t0=performance.now(),me=hold={c,v:0,el,btn,done}; let lit=-1; el.classList.remove('hidden'); el.querySelector('b').textContent=c.name; el.querySelector('small').textContent=c.desc; btn.classList.add('hold'); SND.open();
   const box=(x,w,k,y=0,h=13)=>{ g.fillStyle=k; g.fillRect(Math.round(x),y,Math.round(w),h); };
-  const f=()=>{ if(!hold) return; const t=(performance.now()-t0)/1000; box(0,100,'#1a0818'); let m=0;
+  const f=()=>{ if(hold!==me) return; const t=(performance.now()-t0)/1000; box(0,100,'#1a0818'); let m=0;
     if(c.t==='sweet'){ const p=t/.95%1; hold.v=p>.76&&p<.9?2:p>.62&&p<.97?1:0; box(2,96,'#3a2028',2,9); box(2+96*.62,96*.35,'#7a4a20',2,9); box(2+96*.76,96*.14,'#ffdc62',2,9); box(2,96*p,hold.v===2?'#fff':'#ff6c7c',4,5); box(2+96*p-1,2,'#fff',0,13); m=Math.floor(p*8); }
     else if(c.t==='hold'){ const q=t/1.5%2,p=Math.min(3,(q<1?q:2-q)*3.36); hold.v=Math.floor(p); for(let i=0;i<3;i++){ box(2+i*32,31,'#28204c',2,9); box(2+i*32,31*Math.max(0,Math.min(1,p-i)),p>=i+1?'#ffe07a':'#8f9cff',2,9); } m=hold.v+10; el.querySelector('b').textContent=`${c.name} WILD ${hold.v*20}%`; }
     else{ const q=t/.62,p=q%2<1?q%1:1-q%1,n=c.seg.length,i=Math.min(n-1,Math.floor(p*n)); hold.v=c.seg[i]; c.seg.forEach((v,k)=>box(2+k*96/n,96/n-1,v>=2?'#ffdc62':v>1?'#3cb46c':v<1?'#8c2438':'#5a4a58',2,9)); box(2+96*p-1,3,'#fff',0,13); m=i+20; el.querySelector('b').textContent=`${c.name} ×${hold.v}`; }
     if(m!==lit){ lit=m; c.t==='hold'?hold.v===3?SND.chime(3):hold.v&&SND.star(hold.v):SND.wheel(c.t==='sweet'&&hold.v===2?0:.6); } requestAnimationFrame(f); }; f();
 }
 function chgEnd(fire){
-  clearTimeout(holdWait); if(!hold) return; const {c,v}=hold; hold=null; holdSkip=true; setTimeout(()=>holdSkip=false,400); $('chg').classList.add('hidden'); $('spin-btn').classList.remove('hold'); if(!fire) return;
+  clearTimeout(holdWait); if(!hold) return; const {c,v,el,btn,done}=hold; hold=null; holdSkip=true; setTimeout(()=>holdSkip=false,400); el.classList.add('hidden'); btn.classList.remove('hold'); if(!fire) return; if(done) return done(v);
   game.chg={t:c.t,v}; const top=c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2,p=FX.center($('spin-btn')); if(top){ game.tally('perf'); FX.burst(...p,30,'#ffe07a',420); FX.ring(...p,190,'#ffe07a'); SND.chime(3); buzz([20,20,60]); toast(`${c.name} 완벽!`); } else if(c.t==='sweet') toast(v?`${c.name} 좋아! 당첨금 ×1.2`:`${c.name} 실패`); else if(c.t==='hold') toast(v?`${c.name} ${v}칸, WILD 확률 ${v*20}%`:`${c.name} 실패`); else toast(`${c.name} ×${v}`);
   press(); if(!game.spinning) game.chg=null;
 }
@@ -1037,10 +1041,21 @@ async function buildRank(){
     const me=r.nickname===playerNick,hid=me?game.hero:r.hero,h=HEROES.find(x=>x.id===hid),j=JOB(me?game.look:r.job4||r.job3||r.job),jb=j&&j.hero===hid?j:null,face=put('rank-face',''); if(h){ face.innerHTML=heroArt(jb?jb.id:h.id); face.title=h.name; }
     const who=put('rank-nick',''),seen=me||DUEL.online(r.nickname)?[true,'접속 중']:seenText(r.updated_at); put('rn',r.nickname,who);
     put('rs'+(seen[0]?' live':''),seen[1],who); put('rf',(jb?jb.name+' ':h?h.name+' ':'')+`${me?game.floor:+r.floor||1}층`,who); put('rf',`최고 ${+r.best_floor||1}층`,who);
+    const eq=rxOf(me?game.rx:r.rx,me?game.eq:r.eq).on; if(eq.length) put('rq','',who).innerHTML=eq.map(id=>rxIco(id,.75)).join('');
     const n=put('rank-num','');
     const dv=dl(r); if(rankBy==='duel'){ put('on',dv.text,n); put('',`승률 ${dv.rate}%`,n); } else put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); if(rankBy!=='duel'){ put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n); if(dv.t) put('dl','대결 '+dv.text,n); } const ps=me?game.playSec:+r.play; if(ps>0) put('pt','플레이 '+playText(ps),n);
     list.appendChild(d);
   });
+}
+
+// 유물 보기. 남의 값은 아는 이름과 숫자만 믿는다
+const rxOf=(rx,eq)=>{ const own=RX.map(x=>[x,Math.min(RX_MAX,Math.max(0,Math.floor(+rx?.[x.id]||0)))]).filter(x=>x[1]),on=(Array.isArray(eq)?eq:[]).filter(id=>own.some(([x])=>x.id===id)).slice(0,RX_SLOTS); return {own:own.sort((a,b)=>on.includes(b[0].id)-on.includes(a[0].id)||b[0].g-a[0].g),on}; };
+function rxView(rx,eq){
+  const {own,on}=rxOf(rx,eq),d=document.createElement('section'); d.className='pf rxv';
+  d.innerHTML=`<b class="rxt">유물 <small>${own.length} / ${RX.length}</small></b>`+(own.length?`<div class="rxs">${own.map(([x,l])=>`<button data-r="${x.id}" class="${on.includes(x.id)?'eq':''}" aria-label="${x.name} 레벨 ${l}${on.includes(x.id)?', 장착 중':''}" style="--gc:${GRADES[x.g][1]}">${rxIco(x.id)}<i class="l">${l}</i></button>`).join('')}</div><p class="rxn"></p>`:'<p>아직 유물이 없어</p>');
+  const show=id=>{ const [x,l]=own.find(o=>o[0].id===id); d.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===id)); d.querySelector('.rxn').innerHTML=`<b style="color:${GRADES[x.g][1]}">${x.name}</b> ${GRADES[x.g][0]} Lv ${l}${on.includes(id)?' <em>장착 중</em>':''}<br>${x.d(+(x.a+x.b*(l-1)).toFixed(2))}`; };
+  if(own.length){ show(own[0][0].id); d.querySelector('.rxs').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b){ SND.tap(); show(b.dataset.r); } }; }
+  return d;
 }
 
 // 이펙트 다시 보기. 열어 본 캐릭터와 직업만
@@ -1064,6 +1079,7 @@ function showProfile(r){
       return `<section class="pf${played||cur?'':' none'}"><div class="pf-top"><span class="rank-face">${heroArt(look)}</span><div><b>${h.name}</b>${cur?'<em>지금 하는 중</em>':''}<p>${played?`최고 <i>${num(x.f)||1}층</i> · 끝낸 판 <i>${num(x.n)}</i> · 보스 <i>${num(x.b)}</i><br>한 판 최고 <i>${fmt(num(x.e))}</i><br>플레이 <i>${playText(num(x.s))}</i>`:'아직 기록이 없어'}</p>${me&&(played||cur)?`<button class="fxb" data-fxh="${h.id}">▶ 기본 이펙트</button>`:''}</div></div>
         ${treeHtml(h,jobs,cur&&JOB(nowJob)?.hero===h.id?nowJob:null,me?'own':'div',(j,ok)=>{ const f=num(x?.j?.[j.id]); return `<small>${ok?f?f+'층':'열림':'잠김'}</small>`; })}</section>`; }).join('')+
     `<p class="pf-note">${me?'열린 직업을 누르면 이펙트를 다시 볼 수 있어. ':''}30층에서 2차, 60층에서 3차, 100층에서 4차로 이어서 진화해.${me?' 캐릭터별 기록은 그 기능이 생긴 뒤부터 쌓여.':''}</p><button class="big-btn">닫기</button></div>`;
+  m.querySelector('.stats').after(rxView(me?game.rx:r.rx,me?game.eq:r.eq));
   m.querySelectorAll('.pf [data-j]').forEach(b=>b.onclick=()=>fxBook(JOB(b.dataset.j).hero,b.dataset.j)); m.querySelectorAll('[data-fxh]').forEach(b=>b.onclick=()=>fxBook(b.dataset.fxh));
   m.querySelector('h2').textContent=(me?playerNick||'내':r.nickname)+'의 기록';
   m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
@@ -1195,7 +1211,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=54`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=55`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

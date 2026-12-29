@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=54`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=55`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -220,7 +220,7 @@ page('duel','대결과 관전','시스템',()=>`<p>랭킹 탭 아래쪽의 접�
 == 운 대결
 <p>성장, 유물, 캐릭터 능력이 하나도 들어가지 않는다. 똑같은 슬롯을 돌리므로 처음 온 사람도 이길 확률이 반반이다.</p>
 == 능력치 대결
-<p>지금 하고 있는 판의 심볼, 강화, 전리품을 그대로 들고 싸운다. 마지막 판에는 필살기가 나간다. 유물(가챠)과 몬스터 체력에 붙는 능력은 들어가지 않는다.</p>
+<p>지금 하고 있는 판의 직업, 심볼, 강화, 전리품을 그대로 들고 싸운다. SPIN을 꾹 누르면 본 게임처럼 게이지를 채워 공격한다. 마지막 판에는 필살기가 나간다. 유물(가챠)과 몬스터 체력에 붙는 능력은 들어가지 않는다.</p>
 == 공정성
 <p>결과는 두 사람이 각자 낸 난수를 합쳐서 정한다. 신청한 쪽이 먼저 자기 난수의 지문을 보내 두기 때문에 어느 쪽도 결과를 고를 수 없다.</p>
 == 친구 초대

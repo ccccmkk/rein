@@ -900,7 +900,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.fxOf('dawn')&&this.floorSpins===1&&!wasFree&&this.rule!=='nowild') this.grid.forEach(r=>r[n>>1]='wild');
     this.wasFree=wasFree; this.swaps=[];
     // 웃는 가면, 길게 눌러 모으기
-    const cg=this.cg=this.flat?null:this.chg; this.chg=null; const oneWild=()=>{ if(this.rule==='nowild'||(this.hexOn('seal')&&!this.rv('book'))) return; const c=[]; this.grid.forEach((r,i)=>r.forEach((id,k)=>{ if(id!=='wild'&&!SYM[id].special) c.push([i,k]); })); if(c.length){ const [a,b]=c[Math.floor(Math.random()*c.length)]; this.grid[a][b]='wild'; } };
+    const cg=this.cg=this.chg; this.chg=null; const oneWild=()=>{ if(this.rule==='nowild'||(this.hexOn('seal')&&!this.rv('book'))) return; const c=[]; this.grid.forEach((r,i)=>r.forEach((id,k)=>{ if(id!=='wild'&&!SYM[id].special) c.push([i,k]); })); if(c.length){ const [a,b]=c[Math.floor(Math.random()*c.length)]; this.grid[a][b]='wild'; } };
     if(Math.random()<this.rv('mask')) oneWild();
     if(cg?.t==='hold'&&Math.random()<cg.v*.2) oneWild();
     if(this.job==='star'){
@@ -1134,7 +1134,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       if(J==='chrono'&&this.skillNow&&st.best){ boosts.push({e:'glass',name:'어제의 별',add:st.best*(this.fxOf('best')||2)}); total+=st.best*(this.fxOf('best')||2); }
     }
     if(J==='sword'&&st.edge) boost('flame',`검기 ${st.edge}`,1+.15*st.edge);
-    const cg=this.flat?null:this.cg,best=cg&&(cg.t==='sweet'?cg.v===2:cg.t==='hold'?cg.v>=3:cg.v>=2);
+    const cg=this.cg,best=cg&&(cg.t==='sweet'?cg.v===2:cg.t==='hold'?cg.v>=3:cg.v>=2);
     if(cg?.t==='sweet'&&cg.v) boost('flame',CHG[J]?.name||'발도',cg.v===2?1.5:1.2);
     if(cg?.t==='spin'&&cg.v!==1) boost('ticket',CHG[J]?.name||'배짱',cg.v);
     if(best&&J==='sword') st.edge=Math.min(this.fxOf('edge')||8,(st.edge||0)+2); if(best&&J==='oni') st.blood=(st.blood||0)+1; if(best&&J==='curse') st.deep=(st.deep||0)+1;
