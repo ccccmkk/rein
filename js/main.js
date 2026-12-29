@@ -239,7 +239,7 @@ async function doSpin(){
   if(game.spinning){ hurry(); return; }
   if(waiting()) return;
   game.fitBet(); updateBet();
-  if(!game.canSpin()){ SND.deny(); if(game.broke) endRun(); return; }
+  if(!game.canSpin()&&!aid()){ SND.deny(); if(game.broke) endRun(); return; }
   game.spinning=true; fast=false;
   $('spin-btn').classList.add('busy'); $('spin-btn').textContent='STOP';
   gridEl.classList.remove('dim');
@@ -316,8 +316,10 @@ async function hexShow({h,how,wheel,slots,at}){
 // 처형 연출은 몬스터 하나에 한 번만: 잭팟으로 끝냈거나, 큰 장면 없이 보스를 잡았을 때
 let jackKill=false,sceneShown=false;
 const willKill=()=>!FX.calm&&(jackKill||(!!game.boss&&!sceneShown));
+// 코인이 바닥나면 판마다 한 번 나오는 비상금
+function aid(){ const n=game.rescue(); if(!n) return false; SND.bless(); buzz([30,40,60]); toast(`비상금 발견! 코인 +${fmt(n)} (이번 판에 한 번)`); FX.coins?.(); updateBalance(); updateBet(); persist(true); return true; }
 function afterSpin(){
-  const st=game.floorState;
+  aid(); const st=game.floorState;
   if(st==='clear') return clearFloor();
   if(st==='fail'||game.broke) return offerRevive();
   if(autoOn) autoTimer=setTimeout(doSpin,320);
@@ -889,10 +891,11 @@ function effectsNow(){
   if(g.boss) add(C,'skull',g.boss.name,g.rule?g.boss.desc:'규칙을 훔쳐서 걸리지 않는다'); return {A,C,total:A.reduce((a,x)=>a*x.v,1)};
 }
 let payTab=0;
+const openWiki=()=>{ SND.tap(); persist(true); if(!window.open('wiki.html','_blank')) location.href='wiki.html'; };
 function buildPayModal(){
   const probs=game.getSymbolProbabilities(),n=game.gridSize;
   const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmt(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
-  const tabs=`<div class="qtabs">${['배당','받는 효과'].map((t,i)=>`<button data-i="${i}" aria-pressed="${i===payTab}">${t}</button>`).join('')}</div>`; $('mult-body').onclick=e=>{ const b=e.target.closest('.qtabs [data-i]'); if(b){ payTab=+b.dataset.i; SND.tap(); buildPayModal(); } };
+  const tabs=`<div class="qtabs">${['배당','받는 효과'].map((t,i)=>`<button data-i="${i}" aria-pressed="${i===payTab}">${t}</button>`).join('')}<button class="wk">위키</button></div>`; $('mult-body').onclick=e=>{ if(e.target.closest('.wk')) return openWiki(); const b=e.target.closest('.qtabs [data-i]'); if(b){ payTab=+b.dataset.i; SND.tap(); buildPayModal(); } };
   if(payTab){ const {A,C,total}=effectsNow(),row=x=>`<div class="ef">${ico(x.e)}<div><b>${x.n}</b>${x.d?`<p>${x.d}</p>`:''}</div>${x.v?`<em>${mulT(x.v)}</em>`:''}</div>`;
     $('mult-body').innerHTML=tabs+`<div class="eft"><span>줄 당첨금에 늘 곱해지는 값</span><b>${mulT(total)}</b></div>${A.map(row).join('')||'<p class="odds">아직 없어</p>'}<div class="sect">조건이 맞으면 붙는 효과</div>${C.map(row).join('')||'<p class="odds">아직 없어</p>'}`; return; }
   $('mult-body').innerHTML=tabs+`<div class="pay hd"><span>베팅 ${fmt(game.bet)} 기준</span><span>3개</span><span>4개</span><span>5개</span></div>`+
@@ -1119,7 +1122,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=44`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=45`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

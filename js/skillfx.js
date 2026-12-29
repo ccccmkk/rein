@@ -20,7 +20,7 @@ const SKILL=(()=>{
   // 부딪힌 순간의 뾰족한 빛: 길이가 제각각인 가시
   function spike(x,y,r,cs,sd,k=0){ const n=11; for(const [z,c] of [[1.18,cs[1]],[1,cs[0]],[.66,'#fff']]) for(let i=0;i<n;i++){ const a=(i+rnd(i+sd)*.7)/n*TAU,L=r*z*(.45+rnd(i+sd+9)*.75)*(1+k*.4),w=(.09+rnd(i+sd+3)*.09)*(1-k*.6); pfill([[x+Math.cos(a-w-.12)*r*.2*z,y+Math.sin(a-w-.12)*r*.2*z],[x+Math.cos(a)*L,y+Math.sin(a)*L],[x+Math.cos(a+w+.12)*r*.2*z,y+Math.sin(a+w+.12)*r*.2*z]],c); } disc(x,y,r*.3,'#fff'); }
   function fireTile(W,H,cs,f,sd){ const P=rampOf(cs); return tile('f'+W+'|'+H+'|'+cs.join()+'|'+f+'|'+sd,W*2+4,H+2,(x,y)=>{ const u=(x-W-1.5)/W,v=1-(y+1)/(H+2),sway=Math.sin(v*5+f/12*TAU+sd)*.22*v,a=Math.abs(u+sway),n=fbm(x*.17+sd*9,y*.11+f*.55)-.5,h=(1-a**1.7)*(1-v*.78)+n*(.35+v*.9)-v*.34; return h<.16?null:P[h>.78?5:h>.6?4:h>.42?3:h>.27?2:1]; }); }
-  const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast=img('img/poses.png'),mob=img('img/mons.png?v=44'),PL={},MN=MON_ART;
+  const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast=img('img/poses.png'),mob=img('img/mons.png?v=45'),PL={},MN=MON_ART;
   const HI=Object.fromEntries(LOOKS.map((l,i)=>[l.id,i])),PAL={saint:['#fff4c0','#ffc83c','#8a5a14'],asura:['#ffd070','#ff5a1c','#6a1408'],sage:['#d8f4ff','#58b0ff','#1c4a90'],night:['#e0c4ff','#8c4ce0','#24104c'],empress:['#fff0a0','#f03c54','#6a1024'],phantom:['#f0f6ff','#9c84f0','#2c1c60'],bloom:['#ffe0f0','#ff70b0','#9c2c64'],cosmos:['#d8dcff','#7c6cf0','#1c1858'],fate:['#fff4c0','#2cd0b8','#8a6420'],sword:['#a8e0ff','#3c8cff','#14306c'],oni:['#ff8a70','#e01e3c','#4a0818'],dance:['#dcb8ff','#48d4e0','#3c1c78'],chrono:['#fff0c0','#40d4c8','#6a3a18'],curse:['#ff8ce0','#40e088','#3c0c4c'],star:['#fff2a0','#6cc4ff','#28508c'],high:['#ffe88a','#ff9a28','#6a1024'],magic:['#cfe0ff','#4c84ff','#14204c'],thief:['#dcb4ff','#9040e0','#24103c']}; let LOOK=null; const pal=c=>PAL[LOOK]||(JOBFX[LOOK]?[JOBFX[LOOK].c[0],JOBFX[LOOK].c[1],JOBFX[LOOK].c[2]]:c);
   let cv=null,out0,g,world,w,h,cx,cy,gy,hx,mx,my,pats={},MON='b_tax',TOTAL=0;
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),out=k=>1-(1-k)**3,inn=k=>k*k*k,R=Math.round,mix=(a,b,k)=>a+(b-a)*k;
@@ -429,5 +429,5 @@ const SKILL=(()=>{
         try{ render(s,t); }catch(e){ kill(); if(!open) res(); throw e; } requestAnimationFrame(step); };
       requestAnimationFrame(step); });
   }
-  return {place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=44`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
+  return {place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=45`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
 })();

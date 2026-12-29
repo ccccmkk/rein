@@ -87,7 +87,7 @@ const nice = v => { const p=10**Math.max(0,Math.floor(Math.log10(v))-1); return 
 const floorBet = f => nice(10*1.3**(f-1));
 const oldNeed = f => 0.5*1.15**(f-1)*1.014**((f-1)**2);
 const DV = 2, SPINS = 12; // DV: 난이도 규칙 번호. 하던 판은 끝날 때까지 옛 규칙(1)으로 간다
-const floorNeed = f => 10**(-.36+[[1,6,.16],[6,30,.30],[30,60,.26],[60,100,.245],[100,1e9,.28]].reduce((a,[x,y,k])=>a+Math.max(0,Math.min(f,y)-x)*k,0)); // 층마다 몇 배씩 단단해지는지 구간별로
+const floorNeed = f => 10**(-.45+[[1,6,.14],[6,30,.235],[30,60,.265],[60,100,.245],[100,1e9,.28]].reduce((a,[x,y,k])=>a+Math.max(0,Math.min(f,y)-x)*k,0)); // 층마다 몇 배씩 단단해지는지 구간별로. 보통 실력이면 세 번째 판쯤 30층(2차 전직)을 넘게 맞췄다
 const BOSSES = [
   {id:'nofruit', name:'썩은 호박',  desc:'과일 줄은 30% 덜 준다'},
   {id:'nodiag',  name:'벽돌 골렘',  desc:'대각선 줄이 막힌다'},
@@ -269,7 +269,7 @@ const RX = [
   ['quiet',0,'조용한 종','m',1.6,.2,v=>`두 줄 이하로 맞으면 당첨금 ×${v}`],
   ['twin',1,'쌍둥이 전지','p',.35,.07,v=>`${P100(v)} 확률로 필살기가 두 칸씩 찬다`],
   ['hour',1,'깨진 모래시계','p',.1,.02,v=>`${P100(v)} 확률로 스핀 횟수를 쓰지 않는다`],
-  ['doll',1,'가시 인형','n',.04,.01,v=>`약한 스핀이면 몬스터 체력을 ${P100(v)} 깎는다`],
+  ['doll',1,'가시 인형','n',.04,.01,v=>`약한 스핀이면 몬스터 체력을 ${P100(v)} 깎는다 (한 층에 30%까지)`],
   ['mask',1,'웃는 가면','p',.25,.06,v=>`${P100(v)} 확률로 아무 칸이나 하나가 WILD로 바뀐다`],
   ['snow',1,'눈덩이','n',.07,.02,v=>`맞은 스핀마다 그 층의 당첨금 +${P100(v)}씩 쌓인다`],
   ['hand',1,'손거울','p',.12,.03,v=>`${P100(v)} 확률로 당첨금 ×2`],
@@ -440,6 +440,8 @@ class SlotGame{
 
   get free(){ return this.freeSpin||this.freeLeft>0; }
   get broke(){ return !this.free&&this.balance<1; }
+  // 비상금: 판마다 한 번, 스핀이 남았는데 코인이 바닥나면 최대 베팅 다섯 번 값을 준다
+  rescue(){ if(this.aid||!this.broke||this.spinsLeft<=0||this.floorWin>=this.target) return 0; const n=floorBet(this.floor)*50; this.aid=true; this.balance+=n; this.fitBet(); return n; }
 
   // 캐릭터는 판을 시작하기 전에만 바꾼다 (예전 저장처럼 아직 없으면 언제든 고른다)
   setHero(id){
@@ -1148,7 +1150,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.rv('snow')&&total) st.snow=(st.snow||0)+1;
     const hits=[],hpBefore=this.floorWin;
     this.floorWin+=total;
-    if(weak&&this.rv('doll')){ const h=this._hurt('rx_doll',RXOF('doll').name,this.target*this.rv('doll')); if(h) hits.push(h); }
+    if(weak&&this.rv('doll')){ const h=this._hurt('rx_doll',RXOF('doll').name,Math.min(this.target*this.rv('doll'),this.target*.3-(st.doll||0))); if(h){ st.doll=(st.doll||0)+h.add; hits.push(h); } }
     if(J==='curse'&&!this.flat){ st.deep=(st.deep||0)+1+(flat.includes('wild')?1:0); const cap=this.target*.6-(st.cursed||0),h=this._hurt('eye',`저주 ${st.deep}`,Math.min(cap,this.target*(this.dv>1?.009:.0036)*st.deep)); if(h){ st.cursed=(st.cursed||0)+h.add; hits.push(h); } }
     if(F('dot')&&!this.flat){ const h=this._hurt('glass',E.t[0],Math.min(this.target*F('dot'),this.target*(this.job4?.2:.15)-(st.night||0))); if(h){ st.night=(st.night||0)+h.add; hits.push(h); } }
     if(J==='oni'&&!this.flat&&this.floorWin<this.target&&this.target-this.floorWin<this.target*(F('exec')||.18)){ const h=this._hurt('skull','처형!',this.target); if(h){ st.killed=true; if(F('reap')) this.charge=this.heroInfo.need; hits.push(h); } }
@@ -1214,7 +1216,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       pendingConsumable:this.pendingConsumable,
       pendingMilestone:this.pendingMilestone,
       suppressLevels:this.suppressLevels||{},
-      bet:this.bet, autoMax:this.autoMax,
+      bet:this.bet, autoMax:this.autoMax, aid:!!this.aid,
       runSpins:this.runSpins,
       runMax:this.runMax,
       runNo:this.runNo,
@@ -1266,7 +1268,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.pendingMilestone=s.pendingMilestone??null;
     this.suppressLevels=s.suppressLevels??{};
     // v23 이전 저장에는 아래 값이 없다
-    this.bet=s.bet>0?s.bet:10; this.autoMax=s.autoMax??true;
+    this.bet=s.bet>0?s.bet:10; this.autoMax=s.autoMax??true; this.aid=!!s.aid;
     this.runSpins=s.runSpins??(s.meta?0:this.spinCount);
     this.runMax=s.runMax??this.balance;
     this.runNo=s.runNo??1;
