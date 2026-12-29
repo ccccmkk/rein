@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=48`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=49`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -49,7 +49,7 @@ page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${
 == 처음이라면
 <ul><li>[[guide|공략]] 문서의 앞쪽 세 문단만 읽어도 초반 파산은 거의 막을 수 있다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
-${T(['무엇','수'],[['캐릭터',HEROES.length],['직업 (2차, 3차, 4차)',JOBS.length],['유물',RX.length],['전리품',MILESTONE_PERKS.length+RELICS.length],['심볼',ALL_SYMBOLS.length],['몬스터와 보스',MON_ART.length],['룰렛',WHEELS.length],['도전과제',QUESTS.length]].map(r=>[r[0],r[1]+(r[0]==='캐릭터'?'명':'종')]),[1])}`);
+${T(['무엇','수'],[['캐릭터',HEROES.length],['직업 (2차, 3차, 4차)',JOBS.length],['유물',RX.length],['전리품',MILESTONE_PERKS.length+RELICS.length],['심볼',ALL_SYMBOLS.length],['몬스터와 보스',MON_ART.length],['룰렛',WHEELS.length],['스테이지',ZONES.length],['도전과제',QUESTS.length]].map(r=>[r[0],r[1]+(r[0]==='캐릭터'?'명':r[0]==='스테이지'?'곳':'종')]),[1])}`);
 
 page('basic','게임 방법','기본',()=>`<p>한 층에 몬스터가 한 마리 나온다. 정해진 스핀 안에 <b>당첨금만큼 피해를 줘서</b> 체력을 0으로 만들면 다음 층으로 간다. 딴 돈이 곧 공격력이라고 생각하면 된다.</p>
 == 한 판의 흐름
@@ -68,7 +68,7 @@ ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','4×4','5×5'],[2,3,4,5].m
 == 필살기와 길게 누르기
 <p>스핀을 돌리면 필살기 칸이 차고, 가득 차면 캐릭터를 눌러 쓴다. SPIN 단추를 <b>길게 누르면</b> 캐릭터마다 다른 게이지가 나온다. 자세한 것은 [[charge|길게 누르기]] 문서를 참고.</p>
 == 자동
-<p>자동 스핀은 ${AUTO_FLOOR}층을 한 번 밟으면 열린다. 전리품이나 전직을 고를 때는 저절로 멈춘다.</p>
+<p>자동 스핀은 ${AUTO_FLOOR}층을 한 번 밟으면 열린다. 전리품이나 전직을 고를 때는 저절로 멈춘다. 자동 단추를 <b>꾹 누르면 완전 자동</b>이 되어 전리품까지 아무거나 골라 가며 돈다. 전직은 이때도 직접 고른다.</p>
 == 쓰러졌을 때
 <p>유니코인 20개로 스핀 5번을 더 받을 수 있다. 같은 판에서 또 쓰면 40개, 80개로 두 배씩 오른다.${AID?' 판마다 한 번은 코인이 바닥났을 때 비상금이 나온다. 그 층 기본 베팅의 50배다.':''} 불사조 깃털 [[relics|유물]]을 끼고 있으면 공짜로 한 번 살아난다.</p>`);
 
@@ -134,10 +134,10 @@ ${T(['','이름','가치','처음 확률','다 열었을 때','여는 값'],ALL_
 == 특수 심볼
 ${T(['','이름','하는 일','다 열었을 때','여는 값'],ALL_SYMBOLS.filter(s=>s.special).map(s=>({id:'sym-'+s.id,c:[ico(s.id),`<b>${s.name}</b>`,SP[s.id],pc(s.w/TOTAL),n(PERMANENT_ITEMS.find(p=>p.sym===s.id)?.price)]})),[3,4])}
 == 심볼 진화
-<p>보통 심볼은 코인으로 레벨을 올린다. 한 레벨마다 가치가 ×1.2, <b>5레벨마다 ×1.5가 더</b> 붙고 모습도 바뀐다.</p>
-${T(['','레벨','이름','가치'],[0,5,10,15,20].map(l=>[ico(l?'crown@'+l/5:'crown'),l,TIERS[l/5]+'왕관','×'+n(Math.round(1.2**l*1.5**(l/5)*10)/10)]),[1,3])}`);
+<p>보통 심볼은 코인으로 레벨을 올린다. 한 레벨마다 가치가 ×1.2, <b>5레벨마다 ×1.5가 더</b> 붙고 모습도 바뀐다. 모습은 ${(TIERS.length-1)*5}레벨 '${TIERS[TIERS.length-1].trim()}'까지 있고, 그 뒤로도 가치는 끝없이 오른다.</p>
+${T(['','레벨','이름','가치'],TIERS.map((_,i)=>i*5).map(l=>[ico(l?'crown@'+l/5:'crown'),l,TIERS[l/5]+'왕관','×'+n(Math.round(1.2**l*1.5**(l/5)*10)/10)]),[1,3])}`);
 
-page('shop','상점','아이템',()=>`<p>코인으로 사는 것들이다. <b>이 문서에 있는 것은 모두 그 판에서만</b> 쓸 수 있고, 새 판을 시작하면 사라진다. 판이 끝나도 남는 것은 [[meta|별조각 성장]]과 [[relics|유물]]뿐이다.</p>
+page('shop','상점','아이템',()=>`<p>코인으로 사는 것들이다. <b>이 문서에 있는 것은 모두 그 판에서만</b> 쓸 수 있고, 새 판을 시작하면 사라진다. 판이 끝나도 남는 것은 [[meta|별조각 성장]], [[relics|유물]], [[union|유니온]]뿐이다.</p>
 == 그리드
 ${T(['','이름','설명','값'],GRID_ITEMS.map(i=>({id:'s-'+i.id,c:[ico(i.e),`<b>${i.name}</b>`,i.desc,n(i.price)]})),[3])}
 == 심볼 해금
@@ -177,6 +177,16 @@ ${T(['','이름','설명','첫 값','한도'],META_ITEMS.map(m=>({id:'m-'+m.id,c
 ${T(['간 층','별조각'],[5,10,15,20,30,40,60,100].map(f=>[f+'층',SlotGame.prototype.runReward.call({floor:f})+'개']),[1])}
 <p>높이 갈수록 층당 받는 양도 늘어난다. 낮은 층에서 여러 번 끝내는 것보다 한 번 높이 가는 편이 이득이다.</p>`);
 
+page('union','유니온','시스템',()=>`<p>층을 깰 때마다 그때 하던 캐릭터의 <b>숙련도</b>가 오른다. 세 캐릭터의 숙련도를 합친 것이 유니온 레벨이다. 판이 끝나도 남고, 새 판을 해도 줄지 않는다.</p>
+== 경험치
+<p>한 층에 1, 10층마다 1씩 더 받고 보스는 3을 더 준다. 높이 갈수록 빨리 오른다. 한 캐릭터는 ${LV_MAX}레벨까지다.</p>${T(['숙련도','필요한 경험치 합','칭호'],[...TITLES].reverse().map(([l,t])=>[l,n(l>1?lvNeed(l):0),t]),[0,1])}
+== 모두에게 주는 힘
+<p>어느 캐릭터로 하든 세 캐릭터의 힘이 다 붙는다. 그래서 안 쓰던 캐릭터도 조금씩 키우는 것이 좋다.</p>${T(['캐릭터','힘','1레벨마다',LV_MAX+'레벨'],HEROES.map(h=>[`[[h-${h.id}|${h.name}]]`,UNION[h.id][0],'+'+pc(UNION[h.id][1]),'+'+pc(UNION[h.id][1]*LV_MAX)]),[2,3])}
+== 숙련 보상
+<p>그 캐릭터로 할 때만 붙는다. 한 캐릭터만 오래 한 사람을 위한 보상이다.</p>${T(['숙련도','보상'],MASTERY.map(m=>m),[0])}
+== 유니온 레벨 보상
+${T(['유니온 레벨','별조각'],UNION_GIFT.map(u=>u),[0,1])}
+${note('대결에는 유니온의 힘이 들어가지 않는다.')}`);
 page('wheel','룰렛','시스템',()=>{ const all=WHEELS.reduce((a,w)=>a+w.w,0); return `<p>${HEX_FLOOR}층부터 스핀이 끝날 때 ${pc(HEX_RATE)} 확률로 룰렛이 저절로 돈다. 좋은 일도 있고 나쁜 일(저주)도 있다.</p>
 == 룰렛 종류
 ${T(['이름','나올 확률','설명','칸'],WHEELS.map(w=>{ const s=w.id==='one'?null:w.s().map(x=>typeof x==='string'?HEX.find(h=>h.id===x):x),c={}; s?.forEach(h=>c[h.name]=(c[h.name]||0)+1); return {id:'w-'+w.id,c:[`<b>${w.name}</b>`,pc(w.w/all),w.desc,s?Object.entries(c).map(([k,v])=>k+(v>1?' '+v+'칸':'')).join(', '):'돌리기 전에 정해진 한 가지로 여덟 칸이 다 찬다']}; }),[1])}
@@ -219,7 +229,7 @@ page('duel','대결과 관전','시스템',()=>`<p>랭킹 탭 아래쪽의 접�
 <p>접속자 옆의 관전을 누르면 그 사람의 판을 실시간으로 본다. 응원 네 가지를 보낼 수 있다. 내 판을 보여 주기 싫으면 랭킹 탭이나 릴 옆의 눈 모양에서 끈다. 대결하는 화면은 아직 관전할 수 없다.</p>`);
 
 page('faq','자주 묻는 것','기본',()=>`== 새 판을 하면 뭐가 남나
-<p>[[meta|별조각 성장]], [[relics|유물]], 최고 기록, 도전과제가 남는다. 코인, 심볼, 강화, 전리품, 직업은 처음으로 돌아간다.</p>
+<p>[[meta|별조각 성장]], [[relics|유물]], [[union|유니온]], 최고 기록, 도전과제가 남는다. 코인, 심볼, 강화, 전리품, 직업은 처음으로 돌아간다.</p>
 == 직업이 풀렸는데 왜 기본 캐릭터로 시작하나
 <p>원래 그렇다. 직업은 판마다 30층, 60층, 100층에서 다시 고른다. 전에 고른 것과 다른 갈래로 가 볼 수 있다.</p>
 == 영창은 마법사만 되나
@@ -240,7 +250,7 @@ for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'
 for(const j of JOBS) for(const t of [j.t,j.t2]) item(t[0],j.name+' 능력','j-'+j.id);
 
 // ── 문서 그리기: == 문단, === 작은 문단, [[문서|글]], ((각주))
-const NAV=['main','guide','basic','heroes','relics','loot','shop','symbols','monsters','floors','wheel','meta','charge','quests','duel','faq'];
+const NAV=['main','guide','basic','heroes','relics','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','quests','duel','faq'];
 $('nav').innerHTML=NAV.map(i=>`<a href="#${i}">${i==='main'?'대문':P[i].t}</a>`).join('');
 const J=(w,ok)=>{ const c=w.charCodeAt(w.length-1)-44032; return c>=0&&c<11172&&c%28?ok[0]:ok[1]; };
 function draw(){

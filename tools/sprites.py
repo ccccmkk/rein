@@ -192,6 +192,38 @@ s=new('b_short'); s.fill(ell(16,17,12),YEL[1]).fill(ell(16,17,10),GRY[4]).fill(e
 s=new('b_nowild'); s.fill(poly((5,9),(1,2),(11,5)),RED[2]).fill(poly((27,9),(31,2),(21,5)),BLU[2]).fill(poly((11,7),(16,0),(21,7)),YEL[3]).fill(ell(16,17,11,11.5),GRY[4]).fill(ell(16,17,11,11.5)&(X>16),GRY[3]).out(); s.fill(poly((8,14),(14,14),(11,18)),INK).fill(poly((18,14),(24,14),(21,18)),INK).fill(ell(16,19,2.2),RED[2]).fill(poly((8,21),(24,21),(16,27)),RED[1]).px(BLU[2],(11,20),(11,21))
 s=new('b_noscat'); s.fill(rbox(6,5,25,28,3),BRN[2]).fill(box(6,5,11,28)&(s.a[...,3]>0),BRN[3]).fill(box(5,9,26,11),GRY[2]).fill(box(5,22,26,24),GRY[2]).out(); s.fill(box(9,14,12,17),INK).fill(box(19,14,22,17),INK).px(WHT,(9,14),(19,14)).fill(box(13,19,18,19),INK).fill(poly((28,3),(26,7),(30,7)),BLU[3]).fill(poly((3,14),(1,18),(5,18)),BLU[3])
 s=new('b_tax'); s.fill(box(9,1,22,9),GRY[0]).fill(box(9,7,22,8),RED[2]).fill(box(5,9,26,11),GRY[0]).ball(ell(16,19,10.5,9.5),hx('8a3a5a c4607e f08ca4 ffb4c0 ffe0e4'),16,19,11,10).out(); s.fill(ell(16,21,4.4,3),(240,140,164)).fill(box(14,20,14,22),INK).fill(box(18,20,18,22),INK).fill(box(10,15,12,17),INK).fill(box(20,15,22,17),INK).px(WHT,(10,15),(20,15))
+# 우주 다음의 네 단계: 태양(5) 오로라(6) 심연(7) 태초(8). 밝기는 그대로 두고 빛깔을 새로 입힌 뒤 둘레에 기운을 두른다
+def grd(cs,v): # 밝기 0..1을 색 띠로
+    c=np.array([[int(h[k:k+2],16) for k in(0,2,4)] for h in cs.split()],float); p=np.clip(v,0,1)*(len(c)-1); i=np.minimum(p.astype(int),len(c)-2); f=(p-i)[...,None]; f=np.round(f*2)/2; return c[i]*(1-f)+c[i+1]*f
+def grow(m,n=1):
+    for _ in range(n): p=np.pad(m,1); m=p[1:-1,1:-1]|p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]
+    return m
+def evolve2(name,t):
+    im=Image.fromarray(D[name].a).resize((26,26),0); s=Sp(); s.a[3:29,3:29]=np.array(im); a=s.a.astype(float); m=a[...,3]>0; rgb=a[...,:3].copy(); L=(rgb*[.3,.55,.15]).sum(-1)/255; ink=m&(rgb.sum(-1)<150); body=m&~ink; lo,hi=(np.percentile(L[body],2),np.percentile(L[body],98)) if body.any() else (0,1); v=np.clip((L-lo)/max(.05,hi-lo),0,1)
+    ang=np.arctan2(Y-15.5,X-15.5); rad=np.hypot(X-15.5,Y-15.5); out=np.zeros((32,32,4)); put=lambda q,c:(out.__setitem__((q,slice(0,3)),c[q] if getattr(c,'ndim',1)==3 else c),out.__setitem__((q,3),255))
+    base={5:grd('8c1c10 d8401c ff8c24 ffc83c fff4b0 ffffff',v),6:grd('14385c 1c7c88 2cc89c 8cf4b8 e8ffd8 ffffff',v),7:grd('0c0620 24104c 4c2090 9048e0 e0a0ff ffffff',v),8:grd('b08cc8 dcc0e8 f8e4f4 fffaf0 ffffff ffffff',v)}[t]
+    if t==6: k=np.clip((Y-4)/24,0,1)[...,None]; base=base*(1-k*.75)+grd('2c1c6c 6c3cc8 a868f8 e0a8ff ffe4ff ffffff',v)*k*.75
+    if t==8: h=grd('ff9cb0 ffd890 fff8a0 a8f8c0 a0d8ff d8b0ff ff9cb0',((X+Y)/64*1.6)%1); base=base*.62+h*.38
+    k0={5:.12,6:.04,7:.1,8:.12}[t]; keep=(rgb*k0+base*(1-k0)); ring1=grow(m)&~m; ring2=grow(m,2)&~grow(m); 
+    if t==5: # 이글거리는 불꽃
+        w=2.2+2.4*np.abs(np.sin(ang*6+.6)); far=np.zeros((32,32),bool); q=m
+        for n in range(1,5): q2=grow(m,n); far|=(q2&~q)&(w>n-.2); q=q2
+        put(far,np.array([232,72,24.])); put(ring2&(w>2.6),np.array([255,150,40.])); put(ring1,np.array([255,226,110.]))
+    if t==6:
+        for n,c in((3,'a868f8'),(2,'40c8f0'),(1,'b8ffd8')): q=grow(m,n)&~grow(m,n-1) if n>1 else ring1; q=q&((np.sin(ang*4+n*1.3)>-.35)|(n==1)); put(q,np.array([int(c[i:i+2],16) for i in(0,2,4)],float))
+    if t==7: # 빛이 휘어 도는 고리
+        put(ring2,np.array([92,40,190.])); put(ring1,np.array([232,170,255.])); e=((X-15.5)/15.4)**2+((Y-17+(X-15.5)*.28)/4.4)**2; back=(e<1)&(e>.56)&(Y-17+(X-15.5)*.28<0)&~m; put(back,grd('ff7030 ffc850 fff8d8',1-np.abs(X-15.5)/16))
+    if t==8:
+        halo=(np.abs(np.hypot(X-15.5,(Y-15.5))-14.6)<.62); rb=grd('ff6c84 ffb450 fff06c 7cf09c 6cc8ff b88cff ff6c84',(ang/6.2832+.5)%1); put(halo,rb); put(ring2,np.array([255,240,190.])); put(ring1,np.array([255,255,255.]))
+    put(body,keep); put(ink,np.array({5:[92,14,12.],6:[16,28,72.],7:[10,4,24.],8:[120,76,140.]}[t]))
+    if t==7: front=(e<1)&(e>.56)&(Y-17+(X-15.5)*.28>=0); put(front,grd('ff7030 ffc850 fff8d8',1-np.abs(X-15.5)/16))
+    s.a=out.astype(np.uint8); spots={5:[(3,3),(28,6)],6:[(4,6),(27,4),(28,25)],7:[(5,4),(26,27),(28,5)],8:[(4,4),(27,4),(4,27),(27,27)]}[t]; c={5:(255,240,150),6:(200,255,240),7:(236,190,255),8:(255,255,255)}[t]
+    for x,y in spots:
+        for dx,dy in((0,0),(1,0),(-1,0),(0,1),(0,-1))+(((2,0),(-2,0),(0,2),(0,-2)) if t==8 else ()):
+            if 0<=y+dy<32 and 0<=x+dx<32: s.a[y+dy,x+dx]=(*((255,255,255) if dx==dy==0 else c),255)
+    return s
+for t in(5,6,7,8):
+    for b in('cherry','lemon','orange','grape','bell','star','diamond','money','crown'): D[f'{b}@{t}']=evolve2(b,t)
 NAMES=list(D)
 if __name__=='__main__':
     root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); os.makedirs(root+'/img',exist_ok=True)

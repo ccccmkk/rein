@@ -384,10 +384,10 @@ async function clearFloor(){
   const foe=game.monster[1];
   if(willKill()) await SKILL.play(game.hero,2,{kind:'kill',look:game.look,mon:game.monster[0]}); jackKill=sceneShown=false;
   $('mon').classList.add('die'); SND.stop(0); FX.burst(...FX.center($('mon')),26,'#ffd23c',340); await delay(420);
-  const {got,boss}=game.nextFloor();
+  const {got,boss,up}=game.nextFloor();
   persist();
   const el=document.createElement('div'); el.id='floor-up'; if(boss) el.className='boss';
-  el.innerHTML=`<b>${done}층 돌파!</b><i>${foe} 처치</i><span>${ico('coin')}+${fmt(got)}${boss?` ${ico('shard')}+3`:''}</span>${game.zone!==z?`<em>${game.zone[0]} 도착</em>`:''}`;
+  el.innerHTML=`<b>${done}층 돌파!</b><i>${foe} 처치</i><span>${ico('coin')}+${fmt(got)}${boss?` ${ico('shard')}+3`:''}</span>${game.zone!==z?`<em>${game.zone[0]} 도착</em>`:''}${up?`<em class="lvup">${up.lv>1?`${HEROES.find(h=>h.id===game.hero).name} 숙련도 ${up.lv}!`:''}${up.get.map(t=>`<small>${t}</small>`).join('')}${up.gift?`<small>유니온 보상 별조각 +${up.gift}</small>`:''}</em>`:''}`;
   document.body.appendChild(el);
   MUSIC.jingle(boss?'boss':'clear')||SND.big(); buzz([40,30,80]); FX.fountain(boss?46:20); FX.ring(innerWidth/2,innerHeight*.42,260);
   if(boss) FX.quake();
@@ -565,16 +565,21 @@ function changeBet(d){
   if(game.spinning) return;
   SND.wake(); game.stepBet(d); SND.hit(d>0?3:1); updateBet(); updateSpinBtn(); updatePower(); game.save();
 }
-let autoOn=false,autoTimer=0;
+let autoOn=false,autoTimer=0,autoFull=false; // autoFull: 전리품까지 아무거나 골라 가며 도는 완전 자동
 function updateSpinBtn(){
   const b=$('spin-btn');
   if(!game.spinning) b.innerHTML='SPIN'+(game.freeLeft?`<small>공짜 ${game.freeLeft}번</small>`:game.freeSpin?'<small>무료</small>':game.skillOn?`<small>${game.heroInfo.skill}!</small>`:game.hero&&!autoOn?`<small class="hh">꾹 눌러 ${chgOf().name}</small>`:'');
   const a=$('auto-btn'),open=game.bestFloor>=AUTO_FLOOR;
-  a.disabled=!open; a.textContent=!open?`자동 ${AUTO_FLOOR}층`:autoOn?'자동 끄기':'자동';
+  a.disabled=!open; a.innerHTML=!open?`자동 ${AUTO_FLOOR}층`:autoOn?autoFull?'완전 자동<small>누르면 끄기</small>':'자동 끄기<small>꾹: 완전 자동</small>':'자동<small>꾹: 완전 자동</small>'; a.classList.toggle('full',autoOn&&autoFull);
   a.title=open?'':`${AUTO_FLOOR}층에 가면 열려`;
   a.classList.toggle('auto-active',autoOn);
 }
-function stopAuto(){ autoOn=false; clearTimeout(autoTimer); updateSpinBtn(); }
+function stopAuto(){ autoOn=autoFull=false; clearTimeout(autoTimer); updateSpinBtn(); }
+// 꾹 누르면 완전 자동
+{ const b=$('auto-btn'); let t=0,done=false; const end=()=>clearTimeout(t);
+  b.addEventListener('pointerdown',()=>{ done=false; if(b.disabled) return; end(); t=setTimeout(()=>{ done=true; SND.bless(); buzz([30,30,60]); const was=autoOn; autoOn=autoFull=true; updateSpinBtn(); toast('완전 자동! 전리품도 알아서 골라. 전직만 직접 골라 줘'); if(!was||!game.spinning) doSpin(); },450); });
+  for(const e of ['pointerup','pointercancel','pointerleave']) b.addEventListener(e,end); b.addEventListener('contextmenu',e=>e.preventDefault()); b.addEventListener('click',e=>{ if(done){ done=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); }
+$('milestone-modal').addEventListener('pointerdown',e=>{ if(autoOn&&autoFull&&!e.target.closest('.ms-perk-card')){ stopAuto(); toast('완전 자동을 껐어. 직접 골라 줘'); } });
 $('auto-btn').onclick=()=>{
   SND.wake();
   if(autoOn) return stopAuto();
@@ -653,8 +658,8 @@ const GAME_V=document.querySelector('script[src*="main.js"]')?.src.split('v=')[1
 function updateMusic(){
   const duel=$('duel')&&!$('duel').classList.contains('hidden'),f=game.floor;
   if(mood&&!duel) return MUSIC.scene(mood);
-  // 다섯 층마다 스테이지가 바뀌고 곡도 바뀐다. 여덟 곳을 다 돌면 조와 빠르기가 달라진다
-  const lap=Math.floor((f-1)/40),z=Math.floor((f-1)/5)%8,k=duel?'boss':game.boss?(f/5|0)%2?'boss':'boss2':(lap%2?['heaven','deep','beach','mush','sakura','abyss','snow','star']:['meadow','field','beach','mush','sakura','lava','snow','star'])[z];
+  // 다섯 층마다 스테이지가 바뀌고 곡도 바뀐다. 다 돌면 조와 빠르기가 달라진다
+  const lap=Math.floor((f-1)/(ZONES.length*5)),z=Math.floor((f-1)/5)%ZONES.length,k=duel?'boss':game.boss?(f/5|0)%2?'boss':'boss2':(lap%2?['heaven','deep','beach','mush','sakura','jungle','desert','maple','reef','abyss','snow','cloud','aurora','star']:['meadow','field','beach','mush','sakura','jungle','desert','maple','reef','lava','snow','cloud','aurora','star'])[z];
   MUSIC.scene(k,{up:duel?0:[0,2,-2,3][lap%4],lap:duel?0:lap,far:!duel&&(!$('tab-slot').classList.contains('active')||!$('run-modal').classList.contains('hidden')),tense:!duel&&!game.boss&&game.floorState==='play'&&game.spinsLeft<=3});
 }
 addEventListener('pointerdown',()=>{ SND.wake(); setTimeout(updateMusic,60); },true); setInterval(()=>{ if(!document.hidden) updateMusic(); },900);
@@ -702,16 +707,25 @@ async function endRun(){
   $('slot-view').classList.remove('fallen'); refreshAll(); switchTab('slot');
   showRunModal(last,gain);
 }
+// 유니온: 세 캐릭터의 숙련도와 모두에게 주는 힘
+function unionHtml(){
+  const g=game,sum=g.unionLv,nx=UNION_GIFT.find(u=>u[0]>sum),own=g.hero?(g.hs[g.hero]?g.lvOf(g.hero):0):0;
+  return `<div class="un-top"><span>유니온 레벨</span><b>${sum}</b><small>${nx?`${nx[0]}이 되면 별조각 ${nx[1]}개`:'보상을 모두 받았어'}</small></div>`+HEROES.map(h=>{ const r=g.hs[h.id],l=r?g.lvOf(h.id):0,x=+r?.x||0,a=l>1?lvNeed(l):0,b=lvNeed(Math.max(1,l)+1),p=l>=LV_MAX?100:Math.max(0,Math.min(100,(x-a)/(b-a)*100)),[t,v]=UNION[h.id];
+    return `<div class="un${h.id===g.hero?' on':''}"><span class="rank-face">${heroArt(h.id)}</span><div><b class="${l>=100?'gold':''}">${h.name} <em>Lv ${l}</em> ${l?titleOf(l):'아직 안 해 봄'}</b><i class="xp"><u style="width:${p}%"></u></i><small>모두에게 ${t} <b>+${+(v*l*100).toFixed(1)}%</b></small></div></div>`; }).join('')+
+    (g.hero?`<div class="un-m"><b>${HEROES.find(h=>h.id===g.hero).name} 숙련 보상</b>${MASTERY.map(([l,t])=>`<span class="${own>=l?'ok':''}"><i>${l}</i>${t}</span>`).join('')}</div>`:'');
+}
+function showUnion(){ const m=$('run-modal'); if(!shut('run-modal')) return; m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>유니온</h2><p class="own">층을 깨면 그 캐릭터의 숙련도가 올라. 판이 끝나도 남고, 세 캐릭터의 힘은 누구로 하든 같이 붙어.</p><div class="rbody">${unionHtml()}</div><button class="big-btn">닫기</button></div>`; m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; }; m.classList.remove('hidden'); }
 function showRunModal(last,gain){
   const m=$('run-modal');
   // 한 화면에 다 들어오게 탭으로 나눈다. 살 수 있는 게 있는 탭에는 불이 켜진다
-  const TB=[['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물']];
+  const TB=[['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물'],['uni','유니온']];
   m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>${last.why}</h2><div class="rst"><span><small>간 층</small><b>${last.floor}층</b></span><span><small>점수</small><b>${fmtS(last.earn)}</b></span><span><small>시간</small><b>${playText(last.sec)}</b></span><span><small>별조각</small><b>+${gain}</b></span></div>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}
-    <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
+    <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div><div data-p="uni"></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
   const tab=k=>{ m.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k)); m.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==k); body.scrollTop=0; hint(); };
   const body=m.querySelector('.rbody'),mo=m.querySelector('.rmore'),hint=()=>{ mo.hidden=body.scrollHeight-body.clientHeight-body.scrollTop<10; }; body.onscroll=hint; mo.onclick=()=>body.scrollBy({top:body.clientHeight*.8,behavior:'smooth'});
   m.querySelector('.rtabs').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ SND.tap(); tab(b.dataset.t); } };
   const draw=()=>{
+    m.querySelector('[data-p=uni]').innerHTML=unionHtml();
     const lit=(k,v)=>m.querySelector(`[data-t=${k}]`).classList.toggle('lit',v); lit('meta',META_ITEMS.some(i=>(game.meta[i.id]||0)<i.max&&game.metaPrice(i)<=game.shards)); lit('rx',game.gachaPrice(1)<=game.shards);
     $('shards').textContent=game.shards; $('rxb').replaceChildren(GACHA.panel(draw));
     const box=$('run-meta'); box.innerHTML='';
@@ -863,6 +877,7 @@ function buildUpgradeTab(){
       el.appendChild(d);
     }
   }
+  { const b=document.createElement('button'); b.className='un-btn'; b.innerHTML=`<span>유니온 <b>${game.unionLv}</b></span><small>${game.hero&&game.hs[game.hero]?`${HEROES.find(h=>h.id===game.hero).name} 숙련도 ${game.lvOf(game.hero)} ${titleOf(game.lvOf(game.hero))}`:'층을 깨면 올라'}</small>`; b.onclick=showUnion; el.appendChild(b); }
   const hi=game.heroInfo; if(hi){ const d=document.createElement('div'); d.className='myjob'; d.innerHTML=`<span class="rank-face">${heroArt(hi.look)}</span><div class="hero-info"><p><b>${game.jobTitle} ${hi.name}</b> ${hi.passive}</p>${hi.j?jobInfo(game.look):`<p><b class="sk">필살기 ${hi.skill}</b> ${hi.sdesc}</p>${chgText(game.hero)}<p>${JOB_FLOOR}층을 깨면 2차 전직</p>`}</div>`; el.appendChild(d); }
   el.appendChild(head('업그레이드 (이번 판)'));
   for(const u of UPGRADES){
@@ -914,7 +929,7 @@ $('mult-modal').onclick=e=>{ if(e.target===$('mult-modal')) $('mult-modal').clas
 function effectsNow(){
   const g=game,A=[],C=[],up=k=>g.upgradeLevels[k]||0,add=(L,e,n,d,v)=>L.push({e,n,d,v});
   const mul=(e,n,v)=>{ if(v>1.0001) add(A,e,n,'',v); };
-  mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
+  mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); mul('trophy','유니온과 숙련도',g.mastWin); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
   for(const id of g.eq) add(C,'rx_'+id,RXOF(id).name,g.rxNow(id));
   if(g.hero){ const c=chgOf(); add(C,'ticket',`꾹 누르기, ${c.name}`,`SPIN을 길게 눌렀다 놓는다. ${c.desc}`); }
   for(const x of g.hex){ const h=HEX.find(q=>q.id===x.id); add(C,h?h.e:'rx_ring',h?h.name:'저주받은 반지',`${h?h.desc:'당첨금이 오른다'} · ${x.left}스핀 남음`); }
@@ -965,12 +980,16 @@ function showMilestoneModal(at){
       game.choosePerk(p.id); $('milestone-modal').classList.add('hidden'); SND.relic(); buzz(40);
       refreshAll(); persist(); toast(`${p.name} 획득`);
       if(game.broke) return offerRevive(true);
+      if(game.pendingMilestone!=null) return showMilestoneModal(game.pendingMilestone); // 숙련 보상으로 하나 더
       const go=()=>{ if(autoOn){ clearTimeout(autoTimer); autoTimer=setTimeout(doSpin,500); } };
       if(game.boss&&!FX.calm){ const lk=$('spin-btn'); lk.disabled=true; story('boss',{name:game.boss.name,sub:`${game.floor}층 보스 · ${game.boss.desc}`}).then(()=>{ lk.disabled=false; updateSpinBtn(); go(); }); } else go();
     };
     box.appendChild(b);
   });
   SND.big(); $('milestone-modal').classList.remove('hidden');
+  if(autoOn&&autoFull){ // 돌아가며 비추다가 하나를 집는다. 그 전에 직접 누르면 그걸로
+    const cs=[...box.children],k=Math.floor(Math.random()*cs.length); let i=0; const n=cs.length*2+k,step=()=>{ if(!cs[0].isConnected||$('milestone-modal').classList.contains('hidden')) return; if(!autoOn||!autoFull) return cs.forEach(c=>c.classList.remove('roll')); cs.forEach((c,j)=>c.classList.toggle('roll',j===i%cs.length)); if(i===n) return setTimeout(()=>{ if(autoOn&&autoFull&&cs[k].isConnected&&!$('milestone-modal').classList.contains('hidden')) cs[k].click(); },380); i++; SND.hit(0); setTimeout(step,60+i*8); }; setTimeout(step,250);
+  }
 }
 
 // ── 탭, 랭킹 ──────────────────────────────────────────
@@ -1116,6 +1135,7 @@ function jobRow(box){
 const josa=(w,a,b)=>{ const e=(w.charCodeAt(w.length-1)-44032)%28; return e&&!(e===8&&b==='로')?a:b; };
 // 30, 60, 100층을 깨면 지금 직업이 다음 단계로 진화한다
 function pickJob(then){
+  const full=autoOn&&autoFull,then0=then; then=()=>{ if(full){ autoOn=autoFull=true; updateSpinBtn(); } then0?.(); };
   stopAuto(); FX.clear(); const t=game.jobPick,m=$('run-modal'),h=HEROES.find(x=>x.id===game.hero),list=game.nextJobs,now=JOB(game.look)?.name||h.name; if(!list.length){ game.jobPick=false; return then?.(); }
   m.innerHTML=`<div class="sheet jobpick" role="dialog" aria-modal="true"><h2>${t}차 전직!</h2><p>${TIER_FLOOR[t]}층을 넘은 ${now},<br>${t===4?'마지막 모습으로 진화할 때가 왔어':t===3?'어느 쪽으로 진화할까?':'어떤 길로 갈까?'}</p><div class="job-row n${list.length}">${list.map(j=>`<button data-j="${j.id}" aria-pressed="false" style="--hc:${j.color}">${heroArt(j.id)}<b>${j.name}</b><small>${game.jobs.includes(j.id)?'가 본 길':'새로운 길'}</small></button>`).join('')}</div><div class="hero-info job-info"><p>눌러서 살펴봐</p></div><button class="big-btn" disabled>직업을 골라 줘</button></div>`;
   let id=null; const go=m.querySelector('.big-btn');
@@ -1158,8 +1178,8 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=48`,document.baseURI).href}")`;
-  r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=49`,document.baseURI).href}")`;
+  r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
 let fitT=0;
