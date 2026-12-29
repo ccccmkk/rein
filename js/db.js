@@ -57,7 +57,7 @@ async function pingSeen(nickname){
 
 // by: best_run(한 판 최고), total_coins(전체 코인), best_floor(최고 층)
 async function getLeaderboard(by='best_run'){
-  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,job:game_state->>job,job3:game_state->>job3,job4:game_state->>job4,play:game_state->>playSec,jobs:game_state->jobs,hs:game_state->hs,pw:game_state->pw,rx:game_state->rx,eq:game_state->eq,floor:game_state->>floor,dw:game_state->duelW,dl:game_state->duelL,dd:game_state->duelD,db:game_state->duelBy&order=${by==='duel'?'game_state->duelW.desc.nullslast,game_state->duelL.asc.nullslast':by+'.desc'},total_coins.desc&limit=20`);
+  return sbFetch(`scores?select=nickname,best_run,total_coins,best_floor,updated_at,hero:game_state->>hero,job:game_state->>job,job3:game_state->>job3,job4:game_state->>job4,play:game_state->>playSec,jobs:game_state->jobs,hs:game_state->hs,pw:game_state->pw,rx:game_state->rx,eq:game_state->eq,cards:game_state->cards,deck:game_state->deck,cc:game_state->>cc,marks:game_state->>marks,floor:game_state->>floor,dw:game_state->duelW,dl:game_state->duelL,dd:game_state->duelD,db:game_state->duelBy&order=${by==='duel'?'game_state->duelW.desc.nullslast,game_state->duelL.asc.nullslast':by+'.desc'},total_coins.desc&limit=20`);
 }
 
 // 닉네임 바꾸기: 기록이 든 줄의 이름만 바꾼다. 이미 있는 이름이면 서버가 거절한다. 'taken' | 'none' | true | null(연결 실패)

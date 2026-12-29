@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=65`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=66`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -20,7 +20,7 @@ const hero=id=>HEROES.find(h=>h.id===id),root=j=>JOB(LINE(j.id)[0]);
 const SIM={v:'v'+56,
   keep:[["0배", 9.8], ["10배", 15.7], ["30배", 20.4], ["60배", 21.5], ["120배", 21.7]],bet:[["1배", 9.0], ["2배", 12.4], ["5배", 18.1], ["최대(10배)", 20.3]],luck:[["0", 15.6], ["5", 18.7], ["10", 21.6], ["20", 26.5], ["40", 36.1]],
   rx:{dragon:5.5,dice:4.0,twin:3.2,cell:2.5,key:2.5,greed:2.0,phoenix:2.0,mask:1.9,doll:1.8,snow:1.8},
-  job:{eternal:106,oracle:95,cosmos:63,dream:56,grand:54,lich:53,warp:53,seer:52,raijin:51,corsair:51,fate:51,eclipse:50,abyss:49,bloom:48,midas:48,wargod:47,nightlord:47,phantom:46,swordgod:46,blizzard:45,jester:45,yama:44,gale:42,necro:41,gambler:41,moon:41,night:40,sage:40,empress:40,pirate:39,papillon:38,shade:38,saint:38,asura:38,frost:37,reaper:35,magic:34,high:30,star:29,dance:29,chrono:28,curse:28,thief:26,sword:26,oni:25}};
+  job:{sword:29.3,oni:32.2,dance:31.6,chrono:40.3,curse:32.1,star:31.0,high:31.7,magic:34.8,thief:29.8,saint:45.5,asura:48.8,sage:49.6,night:50.5,empress:47.0,phantom:50.3,bloom:98.8,cosmos:98.2,fate:99.5,swordgod:87.0,frost:47.3,blizzard:86.8,wargod:101.2,reaper:45.9,yama:90.5,papillon:49.8,gale:51.2,raijin:100.2,warp:54.2,eternal:133.0,seer:56.3,oracle:118.0,abyss:96.4,necro:50.5,lich:105.7,moon:47.4,eclipse:94.2,midas:91.0,gambler:49.0,dream:94.2,jester:48.6,grand:95.1,shade:49.4,nightlord:94.7,pirate:47.6,corsair:100.3}};
 
 // ── 직업별 운영법 (2차 갈래 기준. 3차와 4차도 같은 줄기면 그대로 통한다)
 const TIP={
@@ -74,7 +74,7 @@ ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','4×4','5×5'],[2,3,4,5].m
 == 쓰러졌을 때
 <p>유니코인 20개로 스핀 5번을 더 받을 수 있다. 같은 판에서 또 쓰면 40개, 80개로 두 배씩 오른다.${AID?' 판마다 한 번은 코인이 바닥났을 때 비상금이 나온다. 그 층 기본 베팅의 50배다.':''} 불사조 깃털 [[relics|유물]]을 끼고 있으면 공짜로 한 번 살아난다.</p>`);
 
-page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 무작위로 고르는 봇을 수천 판 돌려 잰 평균이다 (${SIM.v} 기준). 사람은 골라서 집으니 이보다 높이 간다. 순서와 차이만 참고하자.`)}
+page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 무작위로 고르는 봇을 수천 판 돌려 잰 평균이다 (${SIM.v} 기준, 직업별 층수는 ${'v'+'66'} 기준). 사람은 골라서 집으니 이보다 높이 간다. 순서와 차이만 참고하자.`)}
 <p>세 줄 요약: <b>상점에서 돈을 다 쓰지 말 것. 유물은 필살기 쪽부터 낄 것. 남는 별조각은 타고난 운에 넣을 것.</b></p>
 == 파산하지 않는 법
 <p>초반에 판이 끝나는 이유는 대부분 몬스터가 세서가 아니라 <b>돈이 떨어져서</b>다. 베팅이 언제나 최대로 맞춰지기 때문에, 상점에서 지갑을 비우고 나오면 서너 번만 꽝이어도 바닥난다. 판마다 한 번은 비상금이 나오지만 두 번째는 없다.</p>
@@ -205,13 +205,16 @@ ${T(['층','스테이지','몬스터','',''],ZONES.map((z,i)=>[`${i*5+1}~${i*5+4
 ${T(['','이름','규칙','대처법'],BOSSES.map(b=>({id:'b-'+b.id,c:[mon('b_'+b.id),`<b>${b.name}</b>`,b.desc,BOSS_TIP[b.id]||'']})))}
 <p>[[j-thief|괴도]] 갈래에게는 보스 규칙이 통하지 않는다.</p>`);
 
-page('floors','층별 체력','시스템',()=>{ const F=[...Array(10)].map((_,i)=>i+1).concat([15,20,25,30,35,40,45,50,55,60,70,80,90,100]); return `<p>몬스터 체력은 층수로만 정해진다. "필요한 배수"는 언제나 최대로 베팅할 때, ${SPINS}스핀 안에 잡으려면 한 스핀에 평균 베팅의 몇 배를 따야 하는지다.</p>
+page('floors','층별 체력','시스템',()=>{ const F=[...Array(10)].map((_,i)=>i+1).concat([15,20,25,30,35,40,45,50,55,60,70,80,90,100,120,150]); return `<p>몬스터 체력은 층수로만 정해진다. "필요한 배수"는 언제나 최대로 베팅할 때, ${SPINS}스핀 안에 잡으려면 한 스핀에 평균 베팅의 몇 배를 따야 하는지다.</p>
 == 층 계산기
-<div class="calc"><label for="fl">층</label><input id="fl" type="number" inputmode="numeric" min="1" max="300" value="30"><span id="flo"></span></div>
+<div class="calc"><label for="fl">층</label><input id="fl" type="number" inputmode="numeric" min="1" max="150" value="30"><span id="flo"></span></div>
 == 체력 표
 ${T(['층','기본 베팅','체력','필요한 배수'],F.map(f=>[f+(f%5?'':' 보스')+(({30:' (2차)',60:' (3차)',100:' (4차)'})[f]||''),big(floorBet(f)),big(hp(f)),'×'+ (v=>v<100?+v.toFixed(2):big(v))(hp(f)/SPINS/floorBet(f)/10)]),[1,2,3])}
 == 층 보상
-<p>층을 깨면 기본 베팅의 12배를 받는다. 남은 스핀 하나마다 1.5배가 붙고, 보스는 18배가 더 붙는다. 빨리 잡을수록 많이 받는다.</p>`; });
+<p>층을 깨면 기본 베팅의 12배를 받는다. 남은 스핀 하나마다 1.5배가 붙고, 보스는 18배가 더 붙는다. 빨리 잡을수록 많이 받는다.</p>
+== 마지막 층과 정복의 징표
+<p>${LAST_FLOOR}층이 마지막 층이다. 깨면 판이 끝나고 <b>정복의 징표</b>를 하나 받는다. 새 판을 준비하는 창의 성장 탭에서 각인을 새긴다. 각인은 판이 끝나도 남고, 능력치 [[duel|대결]]에도 들어간다.</p>
+${T(['각인','효과 (하나마다)','최대'],MARKS.map(m=>['<b>'+m.name+'</b>',m.desc,m.max]),[2])}`; });
 
 page('quests','도전과제','시스템',()=>{ const all=QUESTS.reduce((a,q)=>a+q[3],0); return `<p>모두 ${QUESTS.length}개다. 깨면 KCM UNIVERSE 공용 <b>유니코인</b>을 받는다. 전부 깨면 ${n(all)}개다. 유니코인은 쓰러졌을 때 다시 일어나는 데 쓴다.</p>
 ${[['층과 보스',/^(floor|boss|onehit|last|back|phx)/],['직업',/^job/],['당첨',/^(big|jack|x500|quint|bingo|allin|solo|evo|grid|stack|bust)/],['유물과 룰렛',/^(pull|own|eq3|rx|hex|curse|god|x10)/],['대결',/^duel/],['꾸준히',/./]].reduce((a,[t,r])=>{ const L=QUESTS.filter(q=>!a.u.has(q)&&r.test(q[0])); L.forEach(q=>a.u.add(q)); a.h+=`== ${t}\n${T(['','이름','유니코인'],L.sort((x,y)=>x[3]-y[3]).map(q=>[ico(q[1]),q[2],n(q[3])]),[2])}\n`; return a; },{u:new Set(),h:''}).h}`; });
@@ -256,6 +259,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['66','12월 29일','4차 각성과 150층 정복',{추가:['[[floors|150층]]이 마지막 층이 됐다. 깨면 정복의 징표를 하나 받고, 징표로 영원히 남는 각인을 새긴다. 힘의 각인 하나가 모든 당첨금 ×100이다.','4차 직업에 <b>각성</b>이 생겼다. 층이 하나 오를 때마다 당첨금이 ×1.07씩 더 붙는다. 100층이면 약 ×811이다.','4차 직업 전용 등장 컷과 마지막 폭발 연출.','랭킹과 기록 창에 장착한 카드가 보인다.'],변경:['4차 직업의 기본 당첨금 배수를 ×25~70에서 ×100~400으로 올렸다. 영원의 마녀와 시간의 신은 ×25다.','약한 2차, 3차 직업과 로제, 민트를 상향했다. 너프한 캐릭터는 없다.','숙련도 100 보상: 층이 오를 때마다 당첨금 ×1.03씩 더, 층마다 스핀 +2, 별조각 150개.']}],
  ['65','12월 29일','서브 캐릭터 장면',{추가:['[[chars|캐릭터 카드]]의 캐릭터가 액티브를 쓰면 그 캐릭터의 필살기 장면이 나온다. 능력치 [[duel|대결]]에서도 나온다.'],수정:['당첨이 난 스핀에서 캐릭터 카드가 능력을 써도 화면에 안 나타나던 것을 고쳤다.']}],
  ['64','12월 29일','턴제 대결',{변경:['능력치 [[duel|대결]]이 턴제가 됐다. 번갈아 돌리고, 때릴 때마다 그 직업의 공격 장면이 상대 캐릭터를 향해 나온다. 판마다 먼저 때리는 사람이 바뀐다.','승부가 나면 이긴 쪽의 마무리 장면이 나온다.']}],
  ['63','12월 29일','새 배경 음악',{변경:['스테이지 음악 14곡과 보스 음악 2곡, 깊은 층 음악 3곡을 새로 썼다. 전주, 절, 후렴이 있는 1분 반에서 2분 반짜리 곡이다.','가락에 화음이 따라붙고 메아리와 울림이 생겼다.']}],
