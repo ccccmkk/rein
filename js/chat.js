@@ -1,6 +1,8 @@
 // 채팅. 전체 채팅은 대결 서버의 방송만 써서 어디에도 저장하지 않는다. 그래서 지금 접속한 사람에게만 보인다.
 // 개별 채팅은 서버에 남는다. 로그인이 없는 게임이라 기기마다 만든 비밀 열쇠를 확인하는 함수(chat_*)로만 읽고 쓴다.
 const CHAT=(()=>{
+  // main.js보다 먼저 읽히는 파일이라 저장소를 직접 다룬다
+  const store={get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }};
   const MAX=200,rpc=(f,a)=>sbFetch('rpc/chat_'+f,{method:'POST',body:JSON.stringify(a)});
   const load=(k,d)=>{ try{ return JSON.parse(store.get(k))||d; }catch(e){ return d; } };
   const all=[],flood={}; let me='',state='',threads=[],msgs=[],older=false,view='all',box=null,dotAll=0,lastSend=0,seenUnread=null,busy=false,draft={};
@@ -21,7 +23,7 @@ const CHAT=(()=>{
   const unread=()=>threads.reduce((a,t)=>a+(t.blocked?0:+t.unread||0),0);
   async function refresh(){
     const r=await rpc('threads',{p_key:key()}); if(!Array.isArray(r)) return; const was=JSON.stringify(threads); threads=r; const u=unread();
-    if(seenUnread!==null&&u>seenUnread&&!box){ const t=threads.find(x=>x.unread&&!x.blocked); if(t) toast(`${t.nick}에게서 메시지가 왔어`); SND.tap(); } seenUnread=u; badge();
+    if(seenUnread!==null&&u>seenUnread&&!box){ const t=threads.find(x=>x.unread&&!x.blocked); if(t) pop(t.nick,t.body,'@'+t.nick); } seenUnread=u; badge();
     if(!box||was===JSON.stringify(threads)) return; if(view==='dm') draw(); else if(view.startsWith('@')&&threads.some(t=>t.nick===view.slice(1)&&t.unread)) read();
   }
   async function read(more){
@@ -38,9 +40,15 @@ const CHAT=(()=>{
     if(ev!=='c_all'||typeof q.t!=='string'||mute.includes(p.nick)) return; const now=Date.now(),f=flood[q.from]=(flood[q.from]||[]).filter(t=>now-t<10000); if(f.length>=6) return; f.push(now);
     const t=q.t.trim().slice(0,MAX); if(t) add({nick:p.nick,hero:p.hero,t,at:new Date()});
   }
-  function add(m){ all.push(m); if(all.length>100) all.shift(); if(box&&view==='all') draw(); else if(!m.mine){ dotAll++; badge(); if(box) tabs(); } }
+  function add(m){ all.push(m); if(all.length>100) all.shift(); if(box&&view==='all') draw(); else if(!m.mine){ dotAll++; badge(); if(box) tabs(); else if(!quiet) pop(m.nick,m.t,'all'); } }
+  // 알림 띠: 누르면 그 대화가 열린다. 개별 채팅은 더 오래, 진동과 함께
+  let quiet=store.get('rein_chat_quiet')==='1',popT=0;
+  function pop(nick,text,to){
+    document.getElementById('chat-pop')?.remove(); clearTimeout(popT); const dm=to!=='all',b=btn(dm?'dm':'','',()=>{ b.remove(); open(to); }); b.id='chat-pop'; b.setAttribute('role','status');
+    b.append(el('em','',dm?'개별':'전체'),el('b','',nick),el('span','',text)); document.body.appendChild(b); if(dm){ SND.chime(1); SND.chime(3); buzz([40,60,40]); } else SND.tap(); popT=setTimeout(()=>b.remove(),dm?8000:4500);
+  }
   function badge(){ for(const b of document.querySelectorAll('#chat-btn,.chat-open')) mark(b); }
-  function mark(b){ const u=unread(); b.querySelector('.cn')?.remove(); if(u||dotAll) b.appendChild(el('i','cn'+(u?'':' dot'),u?u>99?'99+':u:'')); b.setAttribute('aria-label',u?`채팅, 안 읽은 메시지 ${u}개`:'채팅'); }
+  function mark(b){ const u=unread(); b.querySelector('.cn')?.remove(); if(u||dotAll) b.appendChild(el('i','cn'+(u?'':' all'),(u||dotAll)>99?'99+':u||dotAll)); b.setAttribute('aria-label',u?`채팅, 안 읽은 메시지 ${u}개`:dotAll?`채팅, 전체 채팅 새 글 ${dotAll}개`:'채팅'); }
 
   // ── 보내기
   async function send(t){
@@ -55,6 +63,7 @@ const CHAT=(()=>{
 
   // ── 화면
   function open(v='all'){
+    document.getElementById('chat-pop')?.remove();
     if(DEMO) return toast('체험판에서는 채팅을 쓸 수 없어'); if(!playerNick) return; SND.wake(); SND.open();
     if(!box){ box=el('div','modal'); box.id='chat'; box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','채팅');
       box.innerHTML='<div class="sheet"><div class="ch-top"><div class="qtabs"></div><button type="button" class="ch-x" aria-label="채팅 닫기">✕</button></div><div class="ch-sub"></div><div class="ch-list" aria-live="polite"></div><p class="ch-hint" role="status"></p><form class="ch-in"><input maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="메시지"><button class="go">보내기</button></form></div>';
@@ -73,7 +82,7 @@ const CHAT=(()=>{
     if(!box) return; tabs(); const L=box.querySelector('.ch-list'),S=box.querySelector('.ch-sub'),F=box.querySelector('form'),I=F.querySelector('input'),end=L.scrollHeight-L.scrollTop-L.clientHeight<60||L.dataset.v!==view,back=L.scrollHeight-L.scrollTop; const kept=L.scrollTop;
     if(L.dataset.v!==view) I.value=draft[view]||''; L.dataset.v=view; L.replaceChildren(); S.replaceChildren(); F.hidden=view==='dm'||view.startsWith('?')||(view.startsWith('@')&&state!=='ok');
     if(view==='all'){
-      const P=people(); S.appendChild(el('span','',DUEL.net.ready()?`접속 중 ${P.length+1}명`:'연결하는 중...')); for(const p of P.slice(0,30)) S.appendChild(btn('ch-p',p.nick,()=>{ SND.tap(); go('?'+p.nick); }));
+      const P=people(); S.appendChild(el('span','',DUEL.net.ready()?`접속 중 ${P.length+1}명`:'연결하는 중...')); const qb=btn('ch-p',quiet?'알림 꺼짐':'알림 켜짐',()=>{ quiet=!quiet; store.set('rein_chat_quiet',quiet?'1':'0'); SND.tap(); draw(); hint(quiet?'전체 채팅 알림을 껐어. 개별 채팅 알림은 계속 와':'전체 채팅 알림을 켰어'); }); qb.setAttribute('aria-pressed',!quiet); S.appendChild(qb); for(const p of P.slice(0,30)) S.appendChild(btn('ch-p',p.nick,()=>{ SND.tap(); go('?'+p.nick); }));
       I.placeholder='접속한 모두에게'; if(!all.length) L.appendChild(el('p','ch-none','지금 접속한 사람끼리만 보이는 채팅이야. 저장하지 않아서 게임을 끄면 사라져. 이름을 누르면 개별 채팅을 보낼 수 있어.'));
       let prev=null; for(const m of all){ stamp(L,m.at,prev); const same1=prev&&prev.nick===m.nick; prev=m.at; prev.nick=m.nick; const who=m.mine||same1?null:btn('ch-who',m.nick,()=>{ SND.tap(); go('?'+m.nick); }); L.appendChild(bubble(m,m.at,who)); }
     } else if(view==='dm'){

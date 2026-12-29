@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=58`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=59`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -241,6 +241,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['59','12월 29일','채팅 알림',{추가:['채팅이 오면 화면 위에 알림 띠가 뜨고, 누르면 그 대화가 열린다. 말풍선 단추에는 새 글 수가 나온다.','전체 채팅 알림은 채팅 창 위쪽에서 끌 수 있다.']}],
  ['58','12월 29일','3차 직업 강화',{변경:['3차 직업의 당첨금 배율이 네 배가 됐다. 시공술사와 예언자는 원래 세서 두 배만 올랐다.','4차 직업도 3차와 벌어지게 다섯 배로 올렸다. 영원의 마녀와 시간의 신은 1.5배만 올랐다.'],수정:['화면을 길게 눌러도 글자가 선택되거나 메뉴가 뜨지 않는다.']}],
  ['57','12월 29일','통계와 새 심볼',{추가:['판 통계가 생겼다. 배당표의 통계 탭과 판이 끝난 뒤의 통계 탭에서 딜이 나온 곳, 번 돈과 쓴 돈, 몇 배짜리 공격이 몇 번 나왔는지, 캐릭터와 직업별 평균 딜을 본다.','태초 다음으로 성운, 천둥, 용신, 차원, 영겁, 창세 [[symbols|심볼]]이 생겼다. 45레벨부터 70레벨까지 5레벨마다 바뀐다.','부활할지 고를 때 한 방에 잡을 확률과 다섯 스핀 안에 잡을 확률이 나오고, 공격력을 자세히 볼 수 있다.','별조각 성장에 버는 코인이 ×1.25가 되는 코인 배수가 생겼다.'],삭제:['벨 지참을 없앴다. 산 사람에게는 별조각 4개를 돌려준다.']}],
  ['56','12월 29일','채팅, 대결 전면 개편',{추가:['[[chat|전체 채팅과 개별 채팅]]이 생겼다. 관전 중에도 쓸 수 있다.','운 대결의 판 크기를 3×3, 5×5, 10×10 가운데서 고를 수 있다.','위키에 패치노트 문서가 생겼고, 공략의 통계를 지금 규칙으로 다시 쟀다.','랭킹과 기록 창에 다른 사람의 공격력이 나온다.'],변경:['능력치 [[duel|대결]]이 보통 몬스터를 잡는 것과 같은 규칙으로 바뀌었다. 유물, 유니온, 콤보 무료, 처형, 저주, 되감기가 모두 들어간다.','SPIN 한 번에 한 층의 스핀을 나눠 몰아친다.'],수정:['과일을 절멸시켜도 대결에는 네 종류가 다시 나오던 버그를 고쳤다.']}],
