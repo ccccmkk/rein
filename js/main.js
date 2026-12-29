@@ -946,12 +946,12 @@ let payTab=0;
 const openWiki=()=>{ SND.tap(); persist(true); if(!window.open('wiki.html','_blank')) location.href='wiki.html'; };
 function buildPayModal(){
   const probs=game.getSymbolProbabilities(),n=game.gridSize;
-  const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmt(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
+  const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmtS(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
   const tabs=`<div class="qtabs">${['배당','받는 효과'].map((t,i)=>`<button data-i="${i}" aria-pressed="${i===payTab}">${t}</button>`).join('')}<button class="wk">위키</button></div>`; $('mult-body').onclick=e=>{ if(e.target.closest('.wk')) return openWiki(); const b=e.target.closest('.qtabs [data-i]'); if(b){ payTab=+b.dataset.i; SND.tap(); buildPayModal(); } };
   if(payTab){ const {A,C,total}=effectsNow(),row=x=>`<div class="ef">${ico(x.e)}<div><b>${x.n}</b>${x.d?`<p>${x.d}</p>`:''}</div>${x.v?`<em>${mulT(x.v)}</em>`:''}</div>`;
     $('mult-body').innerHTML=tabs+`<div class="eft"><span>줄 당첨금에 늘 곱해지는 값</span><b>${mulT(total)}</b></div>${A.map(row).join('')||'<p class="odds">아직 없어</p>'}<div class="sect">조건이 맞으면 붙는 효과</div>${C.map(row).join('')||'<p class="odds">아직 없어</p>'}`; return; }
-  $('mult-body').innerHTML=tabs+`<div class="pay hd"><span>베팅 ${fmt(game.bet)} 기준</span><span>3개</span><span>4개</span><span>5개</span></div>`+
-    game._pool.map(s=>`<div class="pay"><span>${ico(game.symTier(s.id)?s.id+'@'+game.symTier(s.id):s.id)} ${s.special?s.name:game.symName(s.id)} <small>${(probs[s.id]*100).toFixed(1)}%</small></span>${s.special?`<span class="wide">${desc[s.special]}</span>`:[3,4,5].map(k=>k<=n?`<b>${fmt(Math.max(1,Math.round(game.linePay(s.id,k))))}</b>`:'<span>-</span>').join('')}</div>`).join('');
+  $('mult-body').innerHTML=tabs+`<div class="pay hd"><span>베팅 ${fmtB(game.bet)}</span><span>3개</span><span>4개</span><span>5개</span></div>`+
+    game._pool.map(s=>`<div class="pay"><span class="nm">${ico(game.symTier(s.id)?s.id+'@'+game.symTier(s.id):s.id)}<i>${s.name}<small>${(probs[s.id]*100).toFixed(1)}%</small></i></span>${s.special?`<span class="wide">${desc[s.special]}</span>`:[3,4,5].map(k=>k<=n?`<b>${fmtS(Math.max(1,Math.round(game.linePay(s.id,k))))}</b>`:'<span>-</span>').join('')}</div>`).join('');
 }
 
 // ── 팝업, 알림 ────────────────────────────────────────
@@ -1180,7 +1180,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=50`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=51`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
