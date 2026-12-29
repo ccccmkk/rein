@@ -47,7 +47,7 @@ const GACHA=(()=>{
       <p class="hint">${lock?'낀 유물은 이번 판이 끝난 뒤에 바꿀 수 있어':full?'자리가 다 찼어. 위에서 하나를 골라 먼저 빼 줘':`모은 유물 ${n} / ${RX.length}`}</p>
       <div class="rxs">${[...RX].sort((a,b)=>!!game.rx[b.id]-!!game.rx[a.id]||b.g-a.g).map(r=>`<button data-r="${r.id}" class="${game.rx[r.id]?'':'no'}${game.eq.includes(r.id)?' eq':''}" aria-pressed="${r.id===sel}" aria-label="${game.rx[r.id]?r.name:'못 뽑은 유물'}" style="--gc:${GRADES[r.g][1]}">${rxIco(r.id)}${game.rx[r.id]?`<i class="l">${game.rx[r.id]}</i>`:''}</button>`).join('')}</div>
       <footer><button class="p1">1번 뽑기<span>${game.gn?ico('shard')+GACHA_1:'무료'}</span></button><button class="p10">10번 뽑기<span>${ico('shard')}${GACHA_10}</span></button></footer>
-      <p class="hint">${GRADES.map(q=>`<i style="color:${q[1]}">${q[0]} ${q[2]}%</i>`).join(' ')}<br>${PITY-game.gp}번 안에 전설 이상이 꼭 나와</p></div>`;
+      <p class="hint">${GRADES.map(q=>`<i style="color:${q[1]}">${q[0]} ${q[2]}%</i>`).join(' ')}<br>전설 이상은 ${Math.max(1,PITY-game.gp)}번, 신화는 ${Math.max(1,MYTH_PITY-game.gm)}번 안에 꼭 나와</p></div>`;
     el.classList.remove('hidden');
     const pick=e=>{ const b=e.target.closest('[data-r]'); if(b?.dataset.r){ SND.tap(); bag(then,b.dataset.r); } }; el.querySelector('.rxs').onclick=pick; el.querySelector('.rslots').onclick=pick;
     el.querySelector('.eqb').onclick=()=>{ if(game.equip(sel)){ on?SND.swap():SND.relic(); checkQuests(); game.save(); bag(then,sel); } else SND.deny(); };

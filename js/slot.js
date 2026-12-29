@@ -276,7 +276,8 @@ const HEX = [
 ];
 // ══ 유물: 별조각으로만 뽑는다. 세 개까지 끼고, 같은 게 또 나오면 5단계까지 자란다
 // [id, 등급, 이름, 종류(m 배수, p 확률, n 수), 1단계 값, 단계마다, 설명]
-const GRADES = [['일반','#b8b0a8',58],['희귀','#58b0ff',28],['영웅','#c07cff',10.5],['전설','#ffb83c',3],['신화','#ff5c7c',.5]];
+const MYTH_PITY = 100; // 신화는 아무리 늦어도 이만큼 뽑으면 나온다
+const GRADES = [['일반','#b8b0a8',57.5],['희귀','#58b0ff',28],['영웅','#c07cff',10.5],['전설','#ffb83c',3],['신화','#ff5c7c',1]];
 const RX = [
   ['jar',0,'깨진 저금통','m',1.4,.2,v=>`층 보상 코인 ×${v}`],
   ['even',0,'짝수 주사위','m',1.5,.15,v=>`짝수 번째 스핀 당첨금 ×${v}`],
@@ -465,7 +466,7 @@ class SlotGame{
     this.runSpins=0;
     this.runMax=1000;
     this.runNo=1;
-    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.gn=0; this.gp=0; this.gr=0; this.phx=0; this.chg=null; this.cg=null;
+    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.gn=0; this.gp=0; this.gr=0; this.gm=0; this.phx=0; this.chg=null; this.cg=null;
     this.meta={};
     this.pin=null;
     this.savedAt=0;
@@ -626,13 +627,13 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
   rxText(id,l=this.rx[id]||1){ const x=RXOF(id); return x.d(+(x.a+x.b*(l-1)).toFixed(3)); }
   equip(id){ if(this.runSpins>0||!this.rx[id]) return false; if(this.eq.includes(id)) this.eq=this.eq.filter(x=>x!==id); else if(this.eq.length<RX_SLOTS) this.eq=[...this.eq,id]; else return false; return true; }
-  // 뽑기: 열 번에 한 번은 희귀 이상, 60번 안에 전설 이상이 꼭 나온다
+  // 뽑기: 열 번에 한 번은 희귀 이상, 60번 안에 전설 이상, 100번 안에 신화가 꼭 나온다
   gachaPrice(n){ return n===1?(this.gn?GACHA_1:0):GACHA_10; }
   gacha(n=1){
     const p=this.gachaPrice(n); if(this.shards<p) return null; this.shards-=p; const got=[];
     for(let i=0;i<n;i++){
-      this.gn++; this.gp++; this.gr++; let r=Math.random()*100,g=0; while(g<4&&(r-=GRADES[g][2])>=0) g++;
-      if(this.gr>=10&&g<1) g=1; if(this.gp>=PITY&&g<3) g=3; if(g>=1) this.gr=0; if(g>=3) this.gp=0;
+      this.gn++; this.gp++; this.gr++; this.gm++; let r=Math.random()*100,g=0; while(g<4&&(r-=GRADES[g][2])>=0) g++;
+      if(this.gr>=10&&g<1) g=1; if(this.gp>=PITY&&g<3) g=3; if(this.gm>=MYTH_PITY) g=4; if(g>=4) this.gm=0; if(g>=1) this.gr=0; if(g>=3) this.gp=0;
       const l=RX.filter(x=>x.g===g),x=l[Math.floor(Math.random()*l.length)],old=this.rx[x.id]||0,back=old>=RX_MAX?RX_BACK[g]:0;
       if(back) this.shards+=back; else this.rx={...this.rx,[x.id]:old+1}; got.push({x,isNew:!old,lv:Math.min(RX_MAX,old+1),back});
     }
@@ -701,7 +702,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,gm:this.gm,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -1319,7 +1320,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   getState(){
     return {
       rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk,
-      cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, phx:this.phx,
+      cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, gm:this.gm, phx:this.phx,
       season:SEASON, gift:this.gift,
       balance:this.balance,
       gridSize:this.gridSize,
@@ -1396,7 +1397,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.runSpins=s.runSpins??(s.meta?0:this.spinCount);
     this.runMax=s.runMax??this.balance;
     this.runNo=s.runNo??1;
-    this.shards=s.shards??0; this.cnt=s.cnt&&typeof s.cnt==='object'?{...s.cnt}:{}; this.rx=Object.fromEntries(Object.entries(s.rx||{}).filter(([k,v])=>RXOF(k)&&v>0).map(([k,v])=>[k,Math.min(RX_MAX,Math.floor(v))])); this.eq=(Array.isArray(s.eq)?s.eq:[]).filter(k=>this.rx[k]).slice(0,RX_SLOTS); this.gn=+s.gn||0; this.gp=+s.gp||0; this.gr=+s.gr||0; this.phx=+s.phx||0; this.chg=null; this.cg=null;
+    this.shards=s.shards??0; this.cnt=s.cnt&&typeof s.cnt==='object'?{...s.cnt}:{}; this.rx=Object.fromEntries(Object.entries(s.rx||{}).filter(([k,v])=>RXOF(k)&&v>0).map(([k,v])=>[k,Math.min(RX_MAX,Math.floor(v))])); this.eq=(Array.isArray(s.eq)?s.eq:[]).filter(k=>this.rx[k]).slice(0,RX_SLOTS); this.gn=+s.gn||0; this.gp=+s.gp||0; this.gr=+s.gr||0; this.gm=s.gm===undefined?(Object.keys(this.rx).some(k=>RXOF(k).g>=4)?0:this.gn):Math.max(0,+s.gm||0); /* 천장이 생기기 전에 뽑은 횟수도 신화가 없으면 쳐준다 */ this.phx=+s.phx||0; this.chg=null; this.cg=null;
     // 카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐준다
     const cd=s.cards&&typeof s.cards==='object'?s.cards:Object.fromEntries(CARDS.map(c=>[c.id,Math.floor((this.cnt[c.id]||0)/3)])); this.cards=Object.fromEntries(CARDS.filter(c=>+cd[c.id]>0).map(c=>[c.id,Math.min(CARD_NEED.at(-1),Math.floor(+cd[c.id]))])); this.deck=(Array.isArray(s.deck)?s.deck:[]).filter((id,i,a)=>CARDOF(id)&&this.cardLv(id)&&a.indexOf(id)===i).slice(0,CARD_SLOTS);
     for(const k of ['con_lucky','con_shield']) if(this.ownedConsumables?.[k]){ this.shards+=this.ownedConsumables[k]; delete this.ownedConsumables[k]; if(this.pendingConsumable===k) this.pendingConsumable=null; } // 없앤 소모품은 별조각으로 돌려준다
