@@ -40,9 +40,11 @@ async function saveGameState(nickname, state){
   });
 }
 
+// 연결에 실패하면 undefined, 기록이 없으면 null. 둘을 섞으면 빈 기록이 진짜 기록을 덮는다
 async function loadGameState(nickname){
   const rows = await sbFetch(`scores?nickname=eq.${encodeURIComponent(nickname)}&select=game_state,balance,spin_count,max_coins&limit=1`);
-  if(!rows||!rows.length) return null;
+  if(!Array.isArray(rows)) return undefined;
+  if(!rows.length) return null;
   const row = rows[0];
   if(!row.game_state) return null;
   return typeof row.game_state==='string' ? JSON.parse(row.game_state) : row.game_state;

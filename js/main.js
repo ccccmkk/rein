@@ -29,14 +29,28 @@ let playerNick=DEMO?'체험판':store.get('rein_nick')||'';
 
 // ── 저장 ──────────────────────────────────────────────
 let saveTimer=0,saveFailed=false;
+// synced: 서버 기록을 읽고 어느 쪽이 진짜인지 정하기 전에는 서버에 쓰지 않는다
+let synced=false,syncing=null,syncAt=0;
+// 어느 기록이 더 나중인가. 돌린 횟수는 줄어들지 않으므로 횟수가 많은 쪽이 진짜다. 같으면 저장한 시각을 본다
+const ahead=(a,b)=>{ const x=+a.spinCount||0,y=+b.spinCount||0; return x!==y?x>y:(+a.savedAt||0)>(+b.savedAt||0); };
+// 이 기기 백업: 10분마다, 판이 바뀔 때, 다른 기록으로 바뀌기 직전에 남긴다
+const BK='rein_backup',backups=()=>{ try{ const l=JSON.parse(localStorage.getItem(BK)); return Array.isArray(l)?l:[]; }catch(e){ return []; } };
+function backup(force){
+  if(DEMO||!game.spinCount) return; const l=backups(),z=l[0]; if(z&&z.nick===playerNick&&z.s.spinCount===game.spinCount) return;
+  if(!force&&z&&z.nick===playerNick&&Date.now()-z.t<6e5&&z.s.runNo===game.runNo) return;
+  l.unshift({t:Date.now(),nick:playerNick,s:game.getState()}); let keep=l.slice(0,14); while(keep.length) try{ localStorage.setItem(BK,JSON.stringify(keep)); break; }catch(e){ keep.pop(); }
+}
 function persist(now){
-  game.save();
+  game.save(); backup();
   if(DEMO||!playerNick||holding) return;
+  if(!synced){ syncKnownNick(); return; }
   if(now){ clearTimeout(saveTimer); saveTimer=0; return serverSave(); }
   if(!saveTimer) saveTimer=setTimeout(()=>{ saveTimer=0; serverSave(); },4000);
 }
 async function serverSave(){
-  const ok=await saveGameState(playerNick,{...game.getState(),uni:UNI.state});
+  if(!synced) return; const s0=game.getState(),ok=await saveGameState(playerNick,{...s0,uni:UNI.state,...(wiped?{wiped:true}:{})}); if(ok) wiped=false;
+  // 서버가 이 기록을 받지 않았으면 (다른 기기에 더 나중 기록이 있다) 다시 맞춘다
+  const g=Array.isArray(ok)&&ok[0]?.game_state; if(g&&(+g.spinCount||0)>(+s0.spinCount||0)&&(+g.spinCount||0)>game.spinCount){ synced=false; syncAt=0; syncKnownNick(); }
   if(ok===null&&!saveFailed) toast('서버 저장 실패 (이 기기엔 저장됨)');
   saveFailed=ok===null;
 }
@@ -71,22 +85,25 @@ async function pinHash(nick,pin){
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 function useServerState(s,later){
-  stopAuto();
+  stopAuto(); backup(true);
   if((s.season||0)<SEASON){ UNI.forget('rein'); s=seasonState(s); } else UNI.merge(s.uni);
   game.applyState(s); game.save(); refreshAll();
   toast('서버 기록을 불러왔어');
   if(!later) afterBoot();
 }
-async function syncKnownNick(){
-  const s=await loadGameState(playerNick);
-  if(!s||game.spinning) return;
-  if((s.season||0)<SEASON){ persist(true); return; } // 서버에 옛 시즌이 남아 있으면 이 기기 기록으로 덮는다
-  UNI.merge(s.uni);
-  const newer=(s.savedAt||game.savedAt)?(s.savedAt||0)>(game.savedAt||0):(s.spinCount||0)>game.spinCount;
-  if(newer) useServerState(s);
+let wiped=false;
+// 서버와 맞추기. 끝나야 synced가 되고, 실패하면 5초 뒤 저장할 때 다시 한다
+function syncKnownNick(boot){
+  if(synced||DEMO||!playerNick) return Promise.resolve(); if(syncing) return syncing; if(!boot&&Date.now()-syncAt<5000) return Promise.resolve(); syncAt=Date.now();
+  return syncing=(async()=>{
+    const me=playerNick,s=await loadGameState(me); if(s===undefined||me!==playerNick) return;
+    while(game.spinning) await new Promise(r=>setTimeout(r,200));
+    if(s&&(s.season||0)>=SEASON){ UNI.merge(s.uni); if(ahead(s,game)){ synced=true; game.gift=false; useServerState(s,true); return 'server'; } }
+    synced=true; if(!s||(s.season||0)<SEASON||ahead(game,s)) persist(true);
+  })().finally(()=>{ syncing=null; });
 }
 async function claimNick(nick){
-  const s=await loadGameState(nick);
+  const s=await loadGameState(nick); if(s===undefined){ toast('서버에 연결하지 못했어. 잠시 뒤에 다시 해 줘'); return false; }
   if(s){
     if(s.pin){
       const pin=await ask({title:'이미 있는 닉네임',text:`"${nick}"은 PIN으로 잠겨 있어. 본인이면 PIN을 입력해줘.`,ok:'불러오기',cancel:'다른 닉네임',input:true});
@@ -94,7 +111,7 @@ async function claimNick(nick){
       if(await pinHash(nick,pin)!==s.pin){ toast('PIN이 달라'); return false; }
     }else if(!await ask({title:'이미 있는 닉네임',text:`"${nick}" 기록이 있어. 본인 기록이면 이어서 하고, 아니면 다른 닉네임을 써줘.`,ok:'이어서 하기',cancel:'다른 닉네임'})) return false;
   }
-  playerNick=nick; store.set('rein_nick',nick);
+  playerNick=nick; store.set('rein_nick',nick); synced=true;
   if(s) useServerState(s,true); else persist(true);
   return true;
 }
@@ -120,7 +137,9 @@ $('player-nick').onclick=changeNick;
 function initNickname(){
   $('player-nick').textContent=playerNick;
   if(DEMO) return afterBoot();
-  if(playerNick){ DUEL.connect(); syncKnownNick(); pingSeen(playerNick); return afterBoot(); }
+  if(playerNick){ DUEL.connect(); // 서버 기록을 확인한 다음에 시작한다. 늦으면 6초까지만 기다린다
+    const lk=$('spin-btn'); lk.disabled=true; let go=false; const start=()=>{ if(go) return; go=true; lk.disabled=false; afterBoot(); };
+    setTimeout(start,6000); syncKnownNick(true).then(r=>{ if(go&&r==='server') return afterBoot(); if(synced) pingSeen(playerNick); start(); }); return; }
   const modal=$('nick-modal'),input=$('nick-input'),ok=$('nick-ok');
   modal.classList.remove('hidden'); input.focus();
   const go=async()=>{
@@ -856,6 +875,7 @@ function buildUpgradeTab(){
   const wrap=document.createElement('div'); wrap.className='settings-wrap'; el.appendChild(wrap);
   const btn=(t,f,cls='')=>{ const b=document.createElement('button'); b.className='settings-btn '+cls; b.textContent=t; b.onclick=()=>game.spinning?toast('릴이 멈춘 다음에 눌러줘'):f(); wrap.appendChild(b); };
   btn('판 끝내기',askEnd,'end');
+  if(!DEMO&&backups().length) btn('백업 불러오기',showBackups);
   if(!DEMO) btn('닉네임 바꾸기',changeNick);
   if(!DEMO) btn(game.pin?'PIN 바꾸기':'PIN 걸기',async()=>{
     const pin=await ask({title:'닉네임 PIN',text:'다른 기기에서 이 닉네임을 쓸 때 물어볼 숫자야. 다른 데서 쓰는 번호는 쓰지 마.',ok:'저장',input:true});
@@ -867,8 +887,18 @@ function buildUpgradeTab(){
     if(game.spinning) return toast('릴이 멈춘 다음에 눌러줘');
     const me=playerNick||'삭제';
     if(!await ask({title:'기록을 전부 삭제할까?',text:`코인, 최고 기록, 별조각까지 사라지고 되돌릴 수 없어.\n삭제하려면 닉네임을 똑같이 적어줘: ${me}`,ok:'삭제',danger:true,word:me})) return;
-    stopAuto(); const pin=game.pin; game.applyState({pin,meta:{}}); await persist(true); refreshAll(); switchTab('slot'); toast('처음부터 다시 시작해');
+    stopAuto(); backup(true); const pin=game.pin; game.applyState({pin,meta:{}}); wiped=true; synced=true; await persist(true); refreshAll(); switchTab('slot'); toast('처음부터 다시 시작해');
   };
+}
+
+// 이 기기에 남아 있는 백업에서 고른다
+function showBackups(){
+  const m=$('ask'); if(!shut('ask')) return; const L=backups(),ago=t=>{ const n=Math.round((Date.now()-t)/6e4); return n<60?`${Math.max(1,n)}분 전`:n<1440?`${Math.round(n/60)}시간 전`:`${Math.round(n/1440)}일 전`; };
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>백업 불러오기</h2><p>10분마다, 그리고 판이 바뀔 때 이 기기에 저장해 둔 기록이야. 불러오면 지금 기록도 백업에 남아.</p><div class="bks">${L.map((b,i)=>`<button data-i="${i}"><b>${ago(b.t)}</b><span>${b.s.floor}층, 최고 ${b.s.bestFloor}층, ${fmt(b.s.spinCount)}번 돌림</span></button>`).join('')}</div><div class="btns"><button class="no">닫기</button></div></div>`; m.classList.remove('hidden');
+  const close=()=>{ m.onclick=null; m.classList.add('hidden'); m.innerHTML=''; };
+  m.onclick=async e=>{ if(e.target===m||e.target.closest('.no')) return close(); const b=e.target.closest('[data-i]'); if(!b) return; const s=L[+b.dataset.i].s; close();
+    if(!await ask({title:'이 백업으로 돌아갈까?',text:`${s.floor}층, 최고 ${s.bestFloor}층 기록이야.`,ok:'불러오기'})) return;
+    stopAuto(); backup(true); game.applyState({...s,pin:game.pin,spinCount:Math.max(+s.spinCount||0,game.spinCount)}); await persist(true); refreshAll(); switchTab('slot'); toast('백업을 불러왔어'); afterBoot(); };
 }
 
 // ── 배당표 ────────────────────────────────────────────
@@ -1012,7 +1042,8 @@ function seenText(at){
   const m=Math.floor(s/60),d=Math.floor(m/1440); return [false,m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':d<30?d+'일 전':new Date(at).toLocaleDateString('ko-KR')];
 }
 setInterval(()=>{ if(!DEMO&&playerNick&&!document.hidden) pingSeen(playerNick); },60000);
-document.addEventListener('visibilitychange',()=>{ if(!DEMO&&playerNick&&!document.hidden) pingSeen(playerNick); });
+// 돌아왔을 때 다른 기기에서 더 진행했는지 다시 본다
+document.addEventListener('visibilitychange',()=>{ if(DEMO||!playerNick||document.hidden) return; pingSeen(playerNick); if(synced){ synced=false; syncAt=0; syncKnownNick().then(r=>{ if(r==='server') afterBoot(); }); } });
 
 // ── 화면 갱신 ─────────────────────────────────────────
 function updateHistory(){
@@ -1122,7 +1153,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=46`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=47`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
