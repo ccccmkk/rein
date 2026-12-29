@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=57`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=58`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -16,11 +16,11 @@ const AID=typeof SlotGame.prototype.rescue==='function';
 const hp=f=>nice(floorBet(f)*SPINS*floorNeed(f)),TN={2:'2차',3:'3차',4:'4차'},TF={2:30,3:60,4:100};
 const hero=id=>HEROES.find(h=>h.id===id),root=j=>JOB(LINE(j.id)[0]);
 
-// ── 봇으로 재 본 값. 무작위로 고르는 봇이 같은 조건에서 평균 몇 층까지 갔나 (v56과 같은 규칙, 타고난 운 8, 항목마다 3,000판. 유물은 4,000판, 직업은 900판)
+// ── 봇으로 재 본 값. 무작위로 고르는 봇이 같은 조건에서 평균 몇 층까지 갔나 (v56과 같은 규칙, 타고난 운 8, 항목마다 3,000판. 유물은 4,000판, 직업은 v58 규칙으로 260판)
 const SIM={v:'v'+56,
   keep:[["0배", 9.8], ["10배", 15.7], ["30배", 20.4], ["60배", 21.5], ["120배", 21.7]],bet:[["1배", 9.0], ["2배", 12.4], ["5배", 18.1], ["최대(10배)", 20.3]],luck:[["0", 15.6], ["5", 18.7], ["10", 21.6], ["20", 26.5], ["40", 36.1]],
   rx:{dragon:5.5,dice:4.0,twin:3.2,cell:2.5,key:2.5,greed:2.0,phoenix:2.0,mask:1.9,doll:1.8,snow:1.8},
-  job:{magic:35,high:30,star:30,dance:29,chrono:28,curse:28,thief:26,sword:26,oni:25,seer:41,phantom:40,warp:39,jester:39,moon:36,gambler:35,sage:35,gale:35,necro:34,night:34,empress:34,pirate:33,papillon:33,shade:32,saint:32,asura:32,frost:31,reaper:29,eternal:89,oracle:81,cosmos:54,dream:48,grand:46,lich:45,raijin:43,fate:43,eclipse:43,corsair:42,abyss:41,midas:40,bloom:40,wargod:40,nightlord:39,swordgod:39,blizzard:38,yama:37}};
+  job:{eternal:106,oracle:95,cosmos:63,dream:56,grand:54,lich:53,warp:53,seer:52,raijin:51,corsair:51,fate:51,eclipse:50,abyss:49,bloom:48,midas:48,wargod:47,nightlord:47,phantom:46,swordgod:46,blizzard:45,jester:45,yama:44,gale:42,necro:41,gambler:41,moon:41,night:40,sage:40,empress:40,pirate:39,papillon:38,shade:38,saint:38,asura:38,frost:37,reaper:35,magic:34,high:30,star:29,dance:29,chrono:28,curse:28,thief:26,sword:26,oni:25}};
 
 // ── 직업별 운영법 (2차 갈래 기준. 3차와 4차도 같은 줄기면 그대로 통한다)
 const TIP={
@@ -241,6 +241,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['58','12월 29일','3차 직업 강화',{변경:['3차 직업의 당첨금 배율이 네 배가 됐다. 시공술사와 예언자는 원래 세서 두 배만 올랐다.','4차 직업도 3차와 벌어지게 다섯 배로 올렸다. 영원의 마녀와 시간의 신은 1.5배만 올랐다.'],수정:['화면을 길게 눌러도 글자가 선택되거나 메뉴가 뜨지 않는다.']}],
  ['57','12월 29일','통계와 새 심볼',{추가:['판 통계가 생겼다. 배당표의 통계 탭과 판이 끝난 뒤의 통계 탭에서 딜이 나온 곳, 번 돈과 쓴 돈, 몇 배짜리 공격이 몇 번 나왔는지, 캐릭터와 직업별 평균 딜을 본다.','태초 다음으로 성운, 천둥, 용신, 차원, 영겁, 창세 [[symbols|심볼]]이 생겼다. 45레벨부터 70레벨까지 5레벨마다 바뀐다.','부활할지 고를 때 한 방에 잡을 확률과 다섯 스핀 안에 잡을 확률이 나오고, 공격력을 자세히 볼 수 있다.','별조각 성장에 버는 코인이 ×1.25가 되는 코인 배수가 생겼다.'],삭제:['벨 지참을 없앴다. 산 사람에게는 별조각 4개를 돌려준다.']}],
  ['56','12월 29일','채팅, 대결 전면 개편',{추가:['[[chat|전체 채팅과 개별 채팅]]이 생겼다. 관전 중에도 쓸 수 있다.','운 대결의 판 크기를 3×3, 5×5, 10×10 가운데서 고를 수 있다.','위키에 패치노트 문서가 생겼고, 공략의 통계를 지금 규칙으로 다시 쟀다.','랭킹과 기록 창에 다른 사람의 공격력이 나온다.'],변경:['능력치 [[duel|대결]]이 보통 몬스터를 잡는 것과 같은 규칙으로 바뀌었다. 유물, 유니온, 콤보 무료, 처형, 저주, 되감기가 모두 들어간다.','SPIN 한 번에 한 층의 스핀을 나눠 몰아친다.'],수정:['과일을 절멸시켜도 대결에는 네 종류가 다시 나오던 버그를 고쳤다.']}],
  ['55','12월 29일','대결 손질',{추가:['대결 화면 위에 두 사람의 공격력이 나온다.','능력치 대결에서도 [[charge|꾹 누르기]]로 공격할 수 있다.','랭킹과 기록 창에서 낀 유물과 가진 유물을 볼 수 있다.'],수정:['능력치 대결에서 직업이 빠지고 전직 전 캐릭터로 싸우던 버그를 고쳤다.']}],
