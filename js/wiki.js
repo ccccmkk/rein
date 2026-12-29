@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=66`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=67`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -259,6 +259,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['67','12월 30일','설명 수정',{수정:['검성 설명에 당첨금 ×2가 두 번 적혀 있고 점성술사 설명에는 빠져 있던 것을 고쳤다. 실제 효과는 그대로다.']}],
  ['66','12월 29일','4차 각성과 150층 정복',{추가:['[[floors|150층]]이 마지막 층이 됐다. 깨면 정복의 징표를 하나 받고, 징표로 영원히 남는 각인을 새긴다. 힘의 각인 하나가 모든 당첨금 ×100이다.','4차 직업에 <b>각성</b>이 생겼다. 층이 하나 오를 때마다 당첨금이 ×1.07씩 더 붙는다. 100층이면 약 ×811이다.','4차 직업 전용 등장 컷과 마지막 폭발 연출.','랭킹과 기록 창에 장착한 카드가 보인다.'],변경:['4차 직업의 기본 당첨금 배수를 ×25~70에서 ×100~400으로 올렸다. 영원의 마녀와 시간의 신은 ×25다.','약한 2차, 3차 직업과 로제, 민트를 상향했다. 너프한 캐릭터는 없다.','숙련도 100 보상: 층이 오를 때마다 당첨금 ×1.03씩 더, 층마다 스핀 +2, 별조각 150개.']}],
  ['65','12월 29일','서브 캐릭터 장면',{추가:['[[chars|캐릭터 카드]]의 캐릭터가 액티브를 쓰면 그 캐릭터의 필살기 장면이 나온다. 능력치 [[duel|대결]]에서도 나온다.'],수정:['당첨이 난 스핀에서 캐릭터 카드가 능력을 써도 화면에 안 나타나던 것을 고쳤다.']}],
  ['64','12월 29일','턴제 대결',{변경:['능력치 [[duel|대결]]이 턴제가 됐다. 번갈아 돌리고, 때릴 때마다 그 직업의 공격 장면이 상대 캐릭터를 향해 나온다. 판마다 먼저 때리는 사람이 바뀐다.','승부가 나면 이긴 쪽의 마무리 장면이 나온다.']}],
