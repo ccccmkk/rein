@@ -704,10 +704,15 @@ async function endRun(){
 }
 function showRunModal(last,gain){
   const m=$('run-modal');
-  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>${last.why}</h2>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}${last.old?'<p class="rec">이제부터 새 규칙이야. 한 층에 12스핀, 몬스터는 더 단단하고, 가끔 운명의 룰렛이 돌아.</p>':''}
-    <div class="stats"><div>간 층<b>${last.floor}층</b></div><div>이번 판 점수<b${fmtS(last.earn).length>6?' style="font-size:12px"':''}>${fmtS(last.earn)}</b></div><div>얻은 별조각<b>${ico('shard')}${gain}</b></div><div class="wide">이번 판 시간<b>${playText(last.sec)}</b></div></div>
-    <p>별조각으로 산 성장은 다음 판에도 남아.\n가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="rxb"></div><div id="hc"></div><div id="jr"></div><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button><button class="big-btn">새 판 시작</button></div>`;
+  // 한 화면에 다 들어오게 탭으로 나눈다. 살 수 있는 게 있는 탭에는 불이 켜진다
+  const TB=[['hero','캐릭터'],['evo','진화'],['meta','성장'],['rx','유물']];
+  m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>${last.why}</h2><div class="rst"><span><small>간 층</small><b>${last.floor}층</b></span><span><small>점수</small><b>${fmtS(last.earn)}</b></span><span><small>시간</small><b>${playText(last.sec)}</b></span><span><small>별조각</small><b>+${gain}</b></span></div>${last.record?'<p class="rec">최고 층 기록이야!</p>':''}
+    <div class="qtabs rtabs">${TB.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div><div class="rbody"><div data-p="hero"><div id="hc"></div></div><div data-p="evo"><div id="jr"></div></div><div data-p="meta"><p class="own">가진 별조각 ${ico('shard')}<b id="shards"></b></p><div id="run-meta"></div><button class="swap">${ico('uni')} 20개를 ${ico('shard')} 5개로 바꾸기</button></div><div data-p="rx"><div id="rxb"></div></div></div><button class="rmore" hidden>아래에 더 있어 ▼</button><button class="big-btn">새 판 시작</button></div>`;
+  const tab=k=>{ m.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k)); m.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==k); body.scrollTop=0; hint(); };
+  const body=m.querySelector('.rbody'),mo=m.querySelector('.rmore'),hint=()=>{ mo.hidden=body.scrollHeight-body.clientHeight-body.scrollTop<10; }; body.onscroll=hint; mo.onclick=()=>body.scrollBy({top:body.clientHeight*.8,behavior:'smooth'});
+  m.querySelector('.rtabs').onclick=e=>{ const b=e.target.closest('[data-t]'); if(b){ SND.tap(); tab(b.dataset.t); } };
   const draw=()=>{
+    const lit=(k,v)=>m.querySelector(`[data-t=${k}]`).classList.toggle('lit',v); lit('meta',META_ITEMS.some(i=>(game.meta[i.id]||0)<i.max&&game.metaPrice(i)<=game.shards)); lit('rx',game.gachaPrice(1)<=game.shards);
     $('shards').textContent=game.shards; $('rxb').replaceChildren(GACHA.panel(draw));
     const box=$('run-meta'); box.innerHTML='';
     for(const it of META_ITEMS){
@@ -716,7 +721,7 @@ function showRunModal(last,gain){
         on:()=>{ if(game.buyMeta(it.id)){ SND.buy(); draw(); persist(); } else SND.deny(); }}));
     }
   };
-  draw();
+  draw(); tab(m.querySelector('.lit')?.dataset.t||'hero');
   jobRow($('jr'),draw); heroCards($('hc'),game.hero,id=>{ game.setHero(id); jobRow($('jr'),draw); draw(); persist(); });
   const sw=m.querySelector('.swap'); sw.hidden=UNI.balance<20;
   sw.onclick=()=>{ if(UNI.spend('rein',20)){ game.shards+=5; SND.buy(); draw(); persist(); } sw.hidden=UNI.balance<20; };
@@ -1106,7 +1111,7 @@ function jobRow(box){
   box.className='jobs'; const h=HEROES.find(x=>x.id===game.hero); if(!h){ box.innerHTML=''; return; }
   box.innerHTML=`<div class="sect">진화 <small>30층 2차, 60층 3차, 100층 4차</small></div>${treeHtml(h,game.jobs,null,'button')}<div class="hero-info job-info"></div>`;
   const info=id=>{ box.querySelector('.job-info').innerHTML=id?jobInfo(id):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>${chgText(h.id)}`; }; info(null);
-  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); SND.tap(); const y=box.closest('.sheet').scrollTop; info(b.dataset.j); box.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); box.closest('.sheet').scrollTop=y; });
+  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); SND.tap(); info(b.dataset.j); box.classList.add('sel'); box.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); box.closest('.rbody')?.onscroll?.(); });
 }
 const josa=(w,a,b)=>{ const e=(w.charCodeAt(w.length-1)-44032)%28; return e&&!(e===8&&b==='로')?a:b; };
 // 30, 60, 100층을 깨면 지금 직업이 다음 단계로 진화한다
@@ -1153,7 +1158,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=47`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=48`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

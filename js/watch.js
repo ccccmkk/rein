@@ -47,7 +47,7 @@ const WATCH=(()=>{
   function paint(s,keep){
     const e=W.el,g=face(s.look),p=Math.floor(num(s.place,8)),pose=e.querySelector('.pose'); pose.style.visibility=g<0?'hidden':''; if(g>=0) pose.style.setProperty('--g',g); setK(4);
     const m=Math.floor(num(s.mon,MON_ART.length-1)),mo=e.querySelector('.wm'); mo.style.setProperty('--m',m); mo.className='wm'+(s.boss===true?' boss':'');
-    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=47`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
+    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=48`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
     put('.wfl b',Math.floor(num(s.floor,99999))+'층'); put('.wfl span',String(s.name||'').slice(0,14)); hp(num(s.win),num(s.goal)); put('.wf',`관전 ${Math.max(1,Math.floor(num(s.fans,99)))}명`);
     const I=e.querySelectorAll('.wi b'); I[0].textContent=fmtS(num(s.coin)); I[1].textContent=fmtS(num(s.bet)); I[2].textContent=Math.floor(num(s.left,9999));
     const t=String(s.say||'').slice(0,24); put('.wsay',t); e.querySelector('.wsay').classList.toggle('on',!!t);

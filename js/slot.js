@@ -1284,7 +1284,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.symLv=s.symLv??{};
     // 예전 저장에는 딴 코인 기록이 없어 최고 코인으로 시작한다
     const old=s.floor?0:Math.max(0,(s.maxCoins??0)-1000);
-    this.runEarn=s.runEarn??old;
+    this.runEarn=this.runSpins?s.runEarn??old:0; // 아직 안 돌린 판의 점수는 0
     this.bestRun=s.bestRun??old;
     this.totalEarn=s.totalEarn??old;
     this.bestSpin=s.bestSpin??0;
