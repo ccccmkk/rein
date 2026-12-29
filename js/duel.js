@@ -6,7 +6,7 @@ const DUEL=(()=>{
   const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel|'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','성장, 유물, 캐릭터 능력 없이 똑같은 슬롯'],stat:['능력치 대결','지금 판의 심볼, 강화, 유물을 그대로. 마지막 판은 필살기']};
-  let ws=null,ref=0,beat=0,retry=0,joined=false,meta={},people={},M=null,inv=null,onList=null,timer=0,D=null;
+  let ws=null,ref=0,beat=0,retry=0,joined=false,meta={},people={},M=null,inv=null,onList=null,timer=0,D=null,peek=null;
 
   // ── 친구 초대: 링크에 보낸 사람 이름이 들어 있다. 눌러서 들어온 친구에게 바로 대결을 권한다
   let host=null,told=false,came=new Set();
@@ -21,7 +21,7 @@ const DUEL=(()=>{
   }
   // 다른 창이 없고 릴이 멈췄을 때만 띄운다
   function greet(){
-    if(!joined||!playerNick||!game.hero||D||M||inv||$('duel-ask')||document.hidden) return;
+    if(!joined||!playerNick||!game.hero||D||M||inv||WATCH.on||$('duel-ask')||document.hidden) return;
     if(host===playerNick) forget(); const p=host&&others().find(x=>x.nick===host),busy=()=>game.spinning||document.querySelector('.modal:not(.hidden),#milestone-modal:not(.hidden),#nick-modal:not(.hidden),#unlock-popup:not(.hidden),#skillfx,#big,#hexwheel,#floor-up');
     if(host&&!p&&!told&&!busy()){ told=true; toast(`${host}의 초대를 받았어. 접속하면 알려 줄게`); }
     if(!p||p.busy) return; if(busy()) return stopAuto();
@@ -41,11 +41,11 @@ const DUEL=(()=>{
       if(m.event==='phx_reply'&&!joined&&m.payload?.status==='ok'){ joined=true; retry=0; track(); changed(); }
       if(m.event==='presence_state'){ people={}; for(const k in m.payload) put(k,m.payload[k].metas); changed(); }
       if(m.event==='presence_diff'){ for(const k in m.payload.leaves) if(!(k in m.payload.joins)){ delete people[k]; gone(k); } for(const k in m.payload.joins) put(k,m.payload.joins[k].metas); changed(); }
-      if(m.event==='broadcast'&&m.payload?.payload?.to===cid) receive(m.payload.event,m.payload.payload); };
+      const q=m.event==='broadcast'&&m.payload?.payload; if(!q||typeof q!=='object') return; if(String(m.payload.event).startsWith('w_')){ if(q.to===cid||(peek&&q.to===peek)) WATCH.recv(m.payload.event,q,q.to); } else if(q.to===cid) receive(m.payload.event,q); };
     ws.onclose=()=>{ clearInterval(beat); ws=null; joined=false; people={}; changed(); setTimeout(connect,Math.min(30000,1500*2**retry++)); };
   }
-  function put(k,metas){ const x=metas?.[metas.length-1]; if(x&&typeof x.nick==='string') people[k]={id:k,nick:x.nick.slice(0,12),hero:HEROES.some(h=>h.id===x.hero)?look(x.hero,x.job):null,floor:Math.max(1,+x.floor||1),busy:!!x.busy}; if(x&&x.via===playerNick&&playerNick&&x.nick!==playerNick&&k!==cid&&!came.has(k)){ came.add(k); toast(`${ga(people[k].nick)} 초대 링크로 들어왔어!`); SND.bless(); } }
-  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.look,floor:game.floor,busy:!!(D||M||inv),via:via||undefined}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
+  function put(k,metas){ const x=metas?.[metas.length-1]; if(x&&typeof x.nick==='string') people[k]={id:k,nick:x.nick.slice(0,12),hero:HEROES.some(h=>h.id===x.hero)?look(x.hero,x.job):null,floor:Math.max(1,+x.floor||1),busy:!!x.busy,see:!!x.see}; if(x&&x.via===playerNick&&playerNick&&x.nick!==playerNick&&k!==cid&&!came.has(k)){ came.add(k); toast(`${ga(people[k].nick)} 초대 링크로 들어왔어!`); SND.bless(); } }
+  function track(){ if(!joined) return; const n={nick:playerNick,hero:game.hero,job:game.look,floor:game.floor,busy:!!(D||M||inv),see:WATCH.allow,via:via||undefined}; if(JSON.stringify(n)===JSON.stringify(meta)) return; meta=n; push('presence',{type:'presence',event:'track',payload:n}); }
   const changed=()=>{ onList?.(); };
   const others=()=>Object.values(people).filter(p=>p.id!==cid&&p.nick!==playerNick);
 
@@ -112,7 +112,7 @@ const DUEL=(()=>{
   // ── 대결 화면
   const pose=(id,k,flip)=>`<i class="pose" style="--g:${LOOKS.findIndex(h=>h.id===id)};--k:${k};--f:${flip?-1:1}"></i>`;
   async function begin(d){
-    shut(); stopAuto(); D=d; track(); const h=await sha(d.seed),h2=await sha(d.seed+'2'),me=clean(d.mine); if(D!==d) return;
+    shut(); stopAuto(); WATCH.close(); D=d; track(); const h=await sha(d.seed),h2=await sha(d.seed+'2'),me=clean(d.mine); if(D!==d) return;
     // 신청자가 첫 번째 줄기를 쓴다. 양쪽에서 같은 조합이 된다
     d.A={k:'a',id:cid,nick:playerNick,hero:game.hero||'rose',look:look(game.hero||'rose',game.look),rounds:simulate(d.host?h:h2,d.mode,me,d.n),i:0,sum:0,busy:false};
     d.B={k:'b',id:d.opp.id,nick:d.opp.nick,hero:d.opp.hero||'rose',look:look(d.opp.hero||'rose',d.theirs.job4||d.theirs.job3||d.theirs.job),rounds:simulate(d.host?h2:h,d.mode,d.theirs,d.n),i:0,sum:0,busy:false,queue:0};
@@ -154,17 +154,18 @@ const DUEL=(()=>{
     el.querySelector('.dbtn').innerHTML=`<button class="quit">나가기</button>${why?'':'<button class="again">다시 붙기</button>'}`; el.querySelector('.quit').onclick=leave; const ag=el.querySelector('.again'); if(ag) ag.onclick=()=>{ const p=people[d.B.id]; leave(); p?invite(p,d.mode,d.n):toast('상대가 나갔어'); };
   }
   function leave(){ const d=D; if(!d) return; if(!d.over){ say(d.B.id,'leave',{id:d.id}); game.duelEnd(d.mode,-1); persist(true); } D=null; clearTimeout(timer); removeEventListener('resize',fit); $('duel')?.remove(); track(); if(!$('rank-view').classList.contains('hidden')) buildRank(); }
-  function gone(k){ if(M?.p.id===k){ M=null; shut(); track(); toast('상대가 나갔어'); } if(inv?.from===k){ inv=null; shut(); track(); } const d=D; if(d&&!d.over&&d.B.id===k) finish(d,d.B.nick+' 나감'); }
+  function gone(k){ WATCH.left(k); if(M?.p.id===k){ M=null; shut(); track(); toast('상대가 나갔어'); } if(inv?.from===k){ inv=null; shut(); track(); } const d=D; if(d&&!d.over&&d.B.id===k) finish(d,d.B.nick+' 나감'); }
 
   // ── 랭킹 탭의 접속자 목록
   function lobby(box){
     const draw=()=>{ if(!box.isConnected){ onList=null; return; } const L=others(); box.innerHTML=`<div class="lob-h"><b>지금 접속 중 ${L.length}명</b><small>내 대결 전적 ${game.duelW}승 ${game.duelL}패</small></div>`;
       box.insertAdjacentHTML('beforeend','<button class="share">친구 초대하기</button>'); box.querySelector('.share').onclick=share;
+      const al=document.createElement('button'); al.className='allow'; al.setAttribute('aria-pressed',WATCH.allow); al.textContent=WATCH.allow?'내 판 관전 허용: 켜짐':'내 판 관전 허용: 꺼짐'; al.onclick=()=>{ WATCH.setAllow(!WATCH.allow); draw(); }; box.appendChild(al);
       if(!joined){ box.insertAdjacentHTML('beforeend','<p>연결하는 중...</p>'); return; }
       if(!L.length) box.insertAdjacentHTML('beforeend','<p>지금은 아무도 없어. 링크로 친구를 부르면 바로 대결할 수 있어. 둘 다 게임을 켜 놓고 있어야 해.</p>');
-      for(const p of L.slice(0,30)){ const r=document.createElement('div'); r.className='lob'; r.innerHTML=`<span class="rank-face">${p.hero?heroArt(p.hero):''}</span><span class="ln"><b></b><small>${p.busy?'대결 중':p.floor+'층 도전 중'}</small></span><button ${p.busy?'disabled':''}>대결</button>`; r.querySelector('.ln b').textContent=p.nick; r.querySelector('button').onclick=()=>choose(p); box.appendChild(r); } };
+      for(const p of L.slice(0,30)){ const r=document.createElement('div'); r.className='lob'; r.innerHTML=`<span class="rank-face">${p.hero?heroArt(p.hero):''}</span><span class="ln"><b></b><small>${p.busy?'대결 중':p.floor+'층 도전 중'}</small></span><button class="see" ${p.see?'':'disabled'}>관전</button><button class="vs" ${p.busy?'disabled':''}>대결</button>`; r.querySelector('.ln b').textContent=p.nick; r.querySelector('.vs').onclick=()=>choose(p); r.querySelector('.see').onclick=()=>WATCH.open(p); box.appendChild(r); } };
     onList=draw; draw();
   }
   setInterval(track,5000);
-  return {renick(){ meta={}; track(); },connect,lobby,simulate,clean,get on(){ return !!D; },online:n=>Object.values(people).some(p=>p.nick===n)};
+  return {net:{cid,say,sheet,shut,choose,people:()=>people,track:()=>track(),peek:t=>{ peek=t; }},renick(){ meta={}; track(); },connect,lobby,simulate,clean,get on(){ return !!D; },online:n=>Object.values(people).some(p=>p.nick===n)};
 })();

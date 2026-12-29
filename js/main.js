@@ -248,7 +248,7 @@ async function doSpin(){
   setResult('','');
   if(game.activatePendingConsumable()) buildConsumableBar();
   const edge0=game.js.edge||0,ghost0=game.js.ghosts||0; SKILL.fresh();
-  const {wasFree}=game.spin();
+  const {wasFree}=game.spin(); WATCH.spin();
   if(wasFree) setResult('무료 스핀','');
   updateBalance(); updateFloor(); updateBet();
 
@@ -270,7 +270,7 @@ async function doSpin(){
     const p=FX.center(el); FX.burst(...p,14,'#78a8ff'); FX.ring(...p,70,'#78a8ff'); SND.swap(); buzz(20); await wait(260);
   }
   const allIn=game.bet>0&&game.balance===0;
-  const result=game.resolve();
+  const seen=game.grid.map(r=>[...r]),result=game.resolve(); WATCH.hit(result,seen);
   persist();
   await reveal(result);
   const x=result.total/result.bet;
@@ -1119,7 +1119,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=43`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=44`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
