@@ -18,13 +18,13 @@
   <meta property="og:title" content="REIN SLOTS">
   <meta property="og:description" content="캐릭터를 골라 슬롯으로 몬스터를 잡고 끝없는 층을 오르는 도트 RPG">
   <meta property="og:url" content="https://ccccmkk.github.io/rein/">
-  <meta property="og:image" content="https://ccccmkk.github.io/rein/icons/share.png?v=60">
+  <meta property="og:image" content="https://ccccmkk.github.io/rein/icons/share.png?v=61">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/style.css?v=60">
-  <link rel="stylesheet" href="css/skin.css?v=60">
+  <link rel="stylesheet" href="css/style.css?v=61">
+  <link rel="stylesheet" href="css/skin.css?v=61">
 </head>
 <body>
 <div id="app">
@@ -48,6 +48,7 @@
     <button id="tab-slot" class="tab-btn active">SLOT</button>
     <button id="tab-shop" class="tab-btn">상점</button>
     <button id="tab-upg"  class="tab-btn">정보</button>
+    <button id="tab-card" class="tab-btn">카드</button>
     <button id="tab-quest" class="tab-btn">도전</button>
     <button id="tab-rank" class="tab-btn">RANK</button>
   </div>
@@ -106,6 +107,11 @@
   <!-- UPGRADE VIEW -->
   <div id="upg-view" class="hidden">
     <div id="upg-content"></div>
+  </div>
+
+  <!-- 몬스터 카드 -->
+  <div id="card-view" class="hidden">
+    <div id="card-content"></div>
   </div>
 
   <!-- 도전과제 -->
@@ -167,18 +173,18 @@
 <!-- Effect Toast -->
 <div id="effect-toast" class="hidden"></div>
 
-<script src="js/db.js?v=60"></script>
-<script src="js/slot.js?v=60"></script>
-<script src="js/uni.js?v=60"></script>
-<script src="js/audio.js?v=60"></script>
-<script src="js/music.js?v=60"></script>
-<script src="js/fx.js?v=60"></script>
-<script src="js/skillfx.js?v=60"></script>
-<script src="js/gacha.js?v=60"></script>
-<script src="js/duel.js?v=60"></script>
-<script src="js/watch.js?v=60"></script>
-<script src="js/chat.js?v=60"></script>
-<script src="js/main.js?v=60"></script>
+<script src="js/db.js?v=61"></script>
+<script src="js/slot.js?v=61"></script>
+<script src="js/uni.js?v=61"></script>
+<script src="js/audio.js?v=61"></script>
+<script src="js/music.js?v=61"></script>
+<script src="js/fx.js?v=61"></script>
+<script src="js/skillfx.js?v=61"></script>
+<script src="js/gacha.js?v=61"></script>
+<script src="js/duel.js?v=61"></script>
+<script src="js/watch.js?v=61"></script>
+<script src="js/chat.js?v=61"></script>
+<script src="js/main.js?v=61"></script>
 <script>
   if('serviceWorker' in navigator){
     // 첫 방문이 아니라 새 버전이 넘겨받았을 때만 새로고침한다

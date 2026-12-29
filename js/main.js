@@ -17,7 +17,7 @@ function fmt(n){
 const fmtS=n=>fmt(n).replace(/^([\d,]+)\.(\d)(\d?)(\D+)$/,(m,a,b,c,u)=>a.replace(/,/g,'').length>2?a+u:a.length>1?a+(b!=='0'?'.'+b:'')+u:m);
 // 도트 아이콘. 이름 끝의 !는 가위표를 겹친 것
 function ico(name,cls=''){
-  if(name.startsWith('rx_')) return rxIco(name.slice(3));
+  if(name.startsWith('rx_')) return rxIco(name.slice(3)); if(/^[mb]_/.test(name)) return `<i class="mi sm ${cls}" style="--m:${MON_ART.indexOf(name)}"></i>`;
   const one=(n,c)=>{ const i=SPRITES.indexOf(n); return `<i class="ico ${c}" style="--c:${i%8};--r:${i>>3}"></i>`; };
   return name.endsWith('!')?`<i class="ico2 ${cls}">${one(name.slice(0,-1),'')}${one('cross','')}</i>`:one(name,cls);
 }
@@ -310,7 +310,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=60'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=61'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -384,10 +384,10 @@ async function clearFloor(){
   const foe=game.monster[1];
   if(willKill()) await SKILL.play(game.hero,2,{kind:'kill',look:game.look,mon:game.monster[0]}); jackKill=sceneShown=false;
   $('mon').classList.add('die'); SND.stop(0); FX.burst(...FX.center($('mon')),26,'#ffd23c',340); await delay(420);
-  const {got,boss,up}=game.nextFloor();
+  const {got,boss,up,card}=game.nextFloor();
   persist();
   const el=document.createElement('div'); el.id='floor-up'; if(boss) el.className='boss';
-  el.innerHTML=`<b>${done}층 돌파!</b><i>${foe} 처치</i><span>${ico('coin')}+${fmt(got)}${boss?` ${ico('shard')}+3`:''}</span>${game.zone!==z?`<em>${game.zone[0]} 도착</em>`:''}${up?`<em class="lvup">${up.lv>1?`${HEROES.find(h=>h.id===game.hero).name} 숙련도 ${up.lv}!`:''}${up.get.map(t=>`<small>${t}</small>`).join('')}${up.gift?`<small>유니온 보상 별조각 +${up.gift}</small>`:''}</em>`:''}`;
+  el.innerHTML=`<b>${done}층 돌파!</b><i>${foe} 처치</i><span>${ico('coin')}+${fmt(got)}${boss?` ${ico('shard')}+3`:''}</span>${game.zone!==z?`<em>${game.zone[0]} 도착</em>`:''}${up?`<em class="lvup">${up.lv>1?`${HEROES.find(h=>h.id===game.hero).name} 숙련도 ${up.lv}!`:''}${up.get.map(t=>`<small>${t}</small>`).join('')}${up.gift?`<small>유니온 보상 별조각 +${up.gift}</small>`:''}</em>`:''}${card?`<em class="cdrop${card.up?' up':''}">${qIcon(card.id)}<span>${CARDOF(card.id).name}<br>${card.up?card.lv>1?`카드 Lv ${card.lv}!`:'카드 완성!':`카드 조각 ${card.n} / ${CARD_NEED[card.lv]}`}</span></em>`:''}`; if(card?.up){ cardNew.add(card.id); $('tab-card').classList.add('lit'); setTimeout(()=>SND.bless(),350); }
   document.body.appendChild(el);
   MUSIC.jingle(boss?'boss':'clear')||SND.big(); buzz([40,30,80]); FX.fountain(boss?46:20); FX.ring(innerWidth/2,innerHeight*.42,260);
   if(boss) FX.quake();
@@ -860,6 +860,21 @@ function bought(ok,redraw,pop,no='코인이 모자라'){
 }
 const coin=n=>ico('coin')+fmt(n);
 
+// ── 몬스터 카드 ──────────────────────────────────────
+const cardNew=new Set(); let cardSel='m_slime';
+const CARD_ORDER=[...MONSTERS.flat().map(m=>m[0]),...BOSSES.map(b=>'b_'+b.id)];
+function buildCards(){
+  const el=$('card-content'),own=CARDS.filter(c=>game.cardLv(c.id)).length; $('tab-card').classList.remove('lit'); if(cardNew.size&&!cardNew.has(cardSel)) cardSel=[...cardNew].at(-1);
+  const c=CARDOF(cardSel),n=game.cards[cardSel]||0,lv=game.cardLv(cardSel),on=game.deck.includes(cardSel),nx=CARD_NEED[lv],zi=MONSTERS.findIndex(z=>z.some(m=>m[0]===cardSel)),where=c.boss?'보스로 나와':`${ZONES[zi][0]}, ${zi*5+1}~${zi*5+4}층`,seen=n||game.cnt[cardSel];
+  el.innerHTML=`<div class="cdeck"><div class="sl">${Array.from({length:CARD_SLOTS},(_,i)=>{ const id=game.deck[i]; return id?`<button data-c="${id}" aria-label="${CARDOF(id).name}">${qIcon(id)}<i>${game.cardLv(id)}</i></button>`:'<span>+</span>'; }).join('')}</div><p>모은 카드 <b>${own} / ${CARDS.length}</b><br>모든 당첨금 <b>+${Math.round((game.cardPow-1)*100)}%</b></p></div>
+    <section class="cinfo"><span class="pic${lv?'':seen?' dim':' hid'}">${qIcon(cardSel)}</span><div><b>${seen?c.name:'???'}</b> <small>${lv?'Lv '+lv:'미완성'}</small><p>${c.d(c.a+c.b*Math.max(0,lv-1))}</p>${lv&&nx?`<p class="nx">다음 레벨: ${c.d(c.a+c.b*lv)}</p>`:''}<small>${where}</small><i class="cb2"><u style="width:${nx?Math.min(100,(n-(CARD_NEED[lv-1]||0))/(nx-(CARD_NEED[lv-1]||0))*100):100}%"></u></i><small>${nx?`조각 ${n} / ${nx}`:'다 키웠어'}</small></div></section>
+    <button class="big-btn ceq" ${lv?'':'disabled'}>${!lv?`조각 ${nx-n}개를 더 모으면 장착할 수 있어`:on?'빼기':game.deck.length>=CARD_SLOTS?'자리가 없어. 먼저 하나를 빼 줘':'장착하기'}</button>
+    <p class="own">몬스터를 잡으면 절반 확률로 조각이 나와. 보스는 반드시 나와. 장착은 층을 시작하기 전에만 바꿀 수 있고, 카드는 판이 끝나도 남아.</p>
+    <div class="cgrid">${CARD_ORDER.map(id=>{ const l=game.cardLv(id),k=game.cards[id]||0,q=CARD_NEED[l],s=k||game.cnt[id]; return `<button data-c="${id}" class="${l?'':s?'dim':'hid'}${game.deck.includes(id)?' eq':''}${cardNew.has(id)?' new':''}" aria-pressed="${id===cardSel}" aria-label="${s?CARDOF(id).name:'아직 못 만난 몬스터'}${l?' 레벨 '+l:''}">${qIcon(id)}<small>${l?'Lv '+l:k?`${k}/${q}`:''}</small></button>`; }).join('')}</div>`;
+  cardNew.clear(); el.onclick=e=>{ const b=e.target.closest('[data-c]'); if(b){ SND.tap(); cardSel=b.dataset.c; const t=$('card-view').scrollTop; buildCards(); $('card-view').scrollTop=t; } };
+  el.querySelector('.ceq').onclick=()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 바꿀 수 있어'); if(!game.canDeck) return toast('이 층은 이미 시작했어. 다음 층에서 바꿔 줘'); if(game.setCard(cardSel)){ SND.equip?.()||SND.hit(3); persist(); buildCards(); updatePower(); checkQuests(); } else SND.deny(); };
+}
+
 let shopTab=0;
 function buildShop(){
   const el=$('shop-content'); el.innerHTML=''; el.appendChild(powerCard());
@@ -963,8 +978,9 @@ $('mult-modal').onclick=e=>{ if(e.target===$('mult-modal')) $('mult-modal').clas
 function effectsNow(){
   const g=game,A=[],C=[],up=k=>g.upgradeLevels[k]||0,add=(L,e,n,d,v)=>L.push({e,n,d,v});
   const mul=(e,n,v)=>{ if(v>1.0001) add(A,e,n,'',v); };
-  mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); mul('trophy','유니온과 숙련도',g.mastWin); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
+  mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); mul('trophy','유니온과 숙련도',g.mastWin); mul('m_slime','모은 몬스터 카드',g.cardPow); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
   for(const id of g.eq) add(C,'rx_'+id,RXOF(id).name,g.rxNow(id));
+  for(const id of g.deck){ const c=CARDOF(id); add(C,id,c.name+' 카드',c.d(g.cv(c.k))); }
   if(g.hero){ const c=chgOf(); add(C,'ticket',`꾹 누르기, ${c.name}`,`SPIN을 길게 눌렀다 놓는다. ${c.desc}`); }
   for(const x of g.hex){ const h=HEX.find(q=>q.id===x.id); add(C,h?h.e:'rx_ring',h?h.name:'저주받은 반지',`${h?h.desc:'당첨금이 오른다'} · ${x.left}스핀 남음`); }
   for(const l of [g.job,g.job3,g.job4].filter(Boolean)){ const j=JOB(l); for(const t of [j.t,j.t2]) if(t) add(C,j.e,`${j.name}, ${t[0]}`,t[1]); }
@@ -1029,7 +1045,7 @@ function showMilestoneModal(at){
 }
 
 // ── 탭, 랭킹 ──────────────────────────────────────────
-const TABS=['slot','shop','upg','quest','rank'];
+const TABS=['slot','shop','card','upg','quest','rank'];
 TABS.forEach(t=>$('tab-'+t).onclick=()=>switchTab(t));
 function switchTab(tab){
   if(tab!=='slot'&&autoOn) stopAuto();
@@ -1038,6 +1054,7 @@ function switchTab(tab){
   if(tab==='slot'){ buildConsumableBar(); sizeCells(); fitView(); }
   if(tab==='shop') buildShop();
   if(tab==='upg') buildUpgradeTab();
+  if(tab==='card') buildCards();
   if(tab==='quest'){ checkQuests(); buildQuests(); }
   if(tab==='rank') buildRank();
 }
@@ -1250,7 +1267,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=60`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=61`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
