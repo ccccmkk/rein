@@ -752,8 +752,8 @@ function showRunModal(last,gain){
 const mulT=v=>'×'+(v<100?String(+v.toFixed(2)):fmt(Math.round(v))),addT=v=>'+'+fmt(Math.round(v*100))+'%';
 const ACC={
   m_start:['시작 코인',n=>'+'+fmt(500*n)],m_luck:['모든 줄 당첨금',n=>mulT(1.1**n)],
-  up_match_mult:['줄 배율',n=>addT(.06*n)],up_sym_val:['모든 심볼 가치',n=>addT(.05*n)],up_scatter_bonus:['폭탄, 선물 보너스',n=>addT(.15*n)],up_wild_power:['줄의 WILD 1개당 배율',n=>addT(.1*n)],up_mega_jackpot:['MEGA 잭팟 보너스',n=>addT(.3*n)],
-  r_line:['모든 줄 당첨금',n=>mulT(1.15**n)],r_fruit:['과일 네 종류 당첨금',n=>mulT(1.35**n)],r_metal:['벨과 별 당첨금',n=>mulT(1.4**n)],r_gem:['다이아, 머니백, 왕관 당첨금',n=>mulT(1.5**n)],r_wild:['줄의 WILD 1개당 배율',n=>addT(.3*n)],r_scatter:['폭탄, 선물, MEGA 보너스',n=>mulT(1.5**n)],r_combo:['콤보 보너스',n=>mulT(1.6**n)],r_crit:['당첨금 3배가 될 확률',n=>Math.round((1-.92**n)*100)+'%'],r_time:['층마다 스핀',n=>'+'+n],r_first:['층의 첫 3스핀 당첨금',n=>mulT(1.4**n)],r_last:['층의 마지막 3스핀 당첨금',n=>mulT(1.5**n)],r_save:['층 보상 코인',n=>addT(.6*n)],
+  up_match_mult:['줄 배율',n=>addT(.06*n)],up_sym_val:['모든 심볼 가치',n=>addT(.05*n)],up_scatter_bonus:['폭탄, 선물 보너스',n=>mulT(1.12**n)],up_wild_power:['줄의 WILD 1개당 배율',n=>addT(.1*n)],up_mega_jackpot:['MEGA 잭팟 보너스',n=>mulT(1.12**n)],
+  r_line:['모든 줄 당첨금',n=>mulT(1.15**n)],r_fruit:['과일 네 종류 당첨금',n=>mulT(1.35**n)],r_metal:['벨과 별 당첨금',n=>mulT(1.4**n)],r_gem:['다이아, 머니백, 왕관 당첨금',n=>mulT(1.5**n)],r_wild:['줄의 WILD 1개당 배율',n=>addT(.3*n)],r_scatter:['폭탄, 선물, MEGA 보너스',n=>mulT(1.55**n)],r_combo:['콤보 보너스',n=>mulT(1.6**n)],r_crit:['당첨금 3배가 될 확률',n=>Math.round((1-.92**n)*100)+'%'],r_time:['층마다 스핀',n=>'+'+n],r_first:['층의 첫 3스핀 당첨금',n=>mulT(1.4**n)],r_last:['층의 마지막 3스핀 당첨금',n=>mulT(1.5**n)],r_save:['층 보상 코인',n=>addT(.6*n)],
 };
 const accNow=(id,n)=>ACC[id]?`<b class="acc">${ACC[id][1](n)}</b>`:'';
 const accText=(id,n,desc)=>ACC[id]?`${ACC[id][0]}<br>${accNow(id,n)} <span class="nx">다음 ${ACC[id][1](n+1)}</span>`:desc;
@@ -946,7 +946,8 @@ let payTab=0;
 const openWiki=()=>{ SND.tap(); persist(true); if(!window.open('wiki.html','_blank')) location.href='wiki.html'; };
 function buildPayModal(){
   const probs=game.getSymbolProbabilities(),n=game.gridSize;
-  const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmtS(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
+  const sc=k=>fmtS(Math.max(1,Math.round(k*game.scatMul*game.bet)));
+  const desc={wild:'아무 심볼 대신',bomb:`개당 ${sc(.5)}~${sc(1.5)}`,double:'줄 당첨 2배',gift:`개당 ${sc(1)}~${sc(4)}`,mega:`3개부터 개당 ${fmtS(Math.round(game.megaMul*game.bet))}`};
   const tabs=`<div class="qtabs">${['배당','받는 효과'].map((t,i)=>`<button data-i="${i}" aria-pressed="${i===payTab}">${t}</button>`).join('')}<button class="wk">위키</button></div>`; $('mult-body').onclick=e=>{ if(e.target.closest('.wk')) return openWiki(); const b=e.target.closest('.qtabs [data-i]'); if(b){ payTab=+b.dataset.i; SND.tap(); buildPayModal(); } };
   if(payTab){ const {A,C,total}=effectsNow(),row=x=>`<div class="ef">${ico(x.e)}<div><b>${x.n}</b>${x.d?`<p>${x.d}</p>`:''}</div>${x.v?`<em>${mulT(x.v)}</em>`:''}</div>`;
     $('mult-body').innerHTML=tabs+`<div class="eft"><span>줄 당첨금에 늘 곱해지는 값</span><b>${mulT(total)}</b></div>${A.map(row).join('')||'<p class="odds">아직 없어</p>'}<div class="sect">조건이 맞으면 붙는 효과</div>${C.map(row).join('')||'<p class="odds">아직 없어</p>'}`; return; }
@@ -1194,7 +1195,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=53`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=54`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

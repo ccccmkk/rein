@@ -33,9 +33,9 @@ const PERMANENT_ITEMS = [
   {id:'unlock_money',  sym:'money',   price:12000, desc:'머니백 심볼 추가 (초고배율)'},
   {id:'unlock_crown',  sym:'crown',   price:30000, desc:'왕관 심볼 추가 (최고배율)'},
   {id:'unlock_wild',   sym:'wild',    price:3000,  desc:'WILD 심볼 추가 - 모든 심볼 대체'},
-  {id:'unlock_bomb',   sym:'bomb',    price:6000,  desc:'BOMB 심볼 추가 - 등장하면 베팅의 0.5~1.5배'},
+  {id:'unlock_bomb',   sym:'bomb',    price:6000,  desc:'BOMB 심볼 추가 - 등장하면 보너스, 심볼 레벨 따라 커짐'},
   {id:'unlock_double', sym:'double',  price:8000,  desc:'번개 심볼 추가 - 줄 당첨 2배'},
-  {id:'unlock_gift',   sym:'gift',    price:18000, desc:'선물 심볼 추가 - 등장하면 베팅의 1~4배'},
+  {id:'unlock_gift',   sym:'gift',    price:18000, desc:'선물 심볼 추가 - 등장하면 큰 보너스, 심볼 레벨 따라 커짐'},
   {id:'unlock_mega',   sym:'mega',    price:50000, desc:'MEGA 심볼 추가 - 3개 이상이면 잭팟'},
 ];
 
@@ -76,7 +76,7 @@ const MILESTONE_PERKS = [
   {id:'mega_sense',   e:'eye', name:'MEGA 감각',    desc:'MEGA 2개만 있어도 작은 잭팟 + 등장 확률 ×1.5', type:'mega_sense', req_sym:'mega'},
   {id:'free_spin',    e:'ticket', name:'콤보 무료',    desc:'콤보 달성 시 다음 스핀 무료 (층마다 3번까지, 무료 스핀에서는 안 나온다)', type:'free_spin'},
   {id:'crown_power',  e:'crown', name:'왕관의 힘',    desc:'왕관 라인 당첨 배율 ×3', type:'crown_power', req_sym:'crown'},
-  {id:'bomb_chain',   e:'bomb', name:'폭탄 연쇄',    desc:'BOMB 2개↑ 등장시 보너스 2배', type:'bomb_chain', req_sym:'bomb'},
+  {id:'bomb_chain',   e:'bomb', name:'폭탄 연쇄',    desc:'BOMB 2개↑ 등장시 폭탄, 선물 보너스 3배', type:'bomb_chain', req_sym:'bomb'},
   {id:'sym_mirror',   e:'mirror', name:'심볼 미러',    desc:'모든 심볼 기본 가치 영구 +10 추가', type:'sym_val_flat'},
 ];
 
@@ -107,7 +107,7 @@ const RELICS = [
   {id:'r_metal',  e:'bell',   name:'종과 별',      desc:'벨과 별 당첨금 ×1.4', need:['bell','star']},
   {id:'r_gem',    e:'diamond',name:'보석 세공',    desc:'다이아, 머니백, 왕관 당첨금 ×1.5', need:['diamond','money','crown']},
   {id:'r_wild',   e:'wild',   name:'조커의 힘',    desc:'당첨 줄의 WILD 1개당 배율 +30%', need:['wild']},
-  {id:'r_scatter',e:'blast',  name:'더 큰 폭죽',   desc:'폭탄, 선물, MEGA 보너스 ×1.5', need:['bomb','gift','mega']},
+  {id:'r_scatter',e:'blast',  name:'더 큰 폭죽',   desc:'폭탄, 선물, MEGA 보너스 ×1.55', need:['bomb','gift','mega']},
   {id:'r_combo',  e:'target', name:'콤보 증폭',    desc:'콤보 보너스 ×1.6', bingo:true},
   {id:'r_crit',   e:'double', name:'치명타',       desc:'8% 확률로 당첨금 3배. 겹칠수록 자주'},
   {id:'r_time',   e:'glass',  name:'모래시계',     desc:'층마다 스핀 +1'},
@@ -375,7 +375,7 @@ const UPGRADES = [
   },
   {
     id:'up_scatter_bonus', name:'스캐터 보너스 강화', e:'blast',
-    desc:'BOMB·선물 스캐터 보너스 +15%',
+    desc:'BOMB·선물 보너스 ×1.12',
     maxLevel:Infinity, basePrice:500, priceScale:2.0,
   },
   {
@@ -385,7 +385,7 @@ const UPGRADES = [
   },
   {
     id:'up_mega_jackpot', name:'MEGA 잭팟 강화', e:'mega',
-    desc:'MEGA 잭팟 보너스 +30%',
+    desc:'MEGA 잭팟 보너스 ×1.12',
     maxLevel:Infinity, basePrice:20000, priceScale:2.1,
   },
   {
@@ -593,6 +593,10 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return {got,boss,up:up2};
   }
 
+  // 폭탄, 선물, MEGA도 심볼 레벨을 따라 커진다: 지금 판에 나오는 심볼들의 평균 성장
+  get scatGrow(){ let a=0,b=0; for(const s of this._pool) if(!s.special){ a+=s.w*this.symMult(s.id); b+=s.w; } return (b?a/b:1)*1.55**this.relic('r_scatter')*1.1**(this.meta.m_luck||0)*this.mastWin; }
+  get scatMul(){ return 1.12**(this.upgradeLevels.up_scatter_bonus||0)*this.scatGrow*3/this.gridSize; }
+  get megaMul(){ return 1.12**(this.upgradeLevels.up_mega_jackpot||0)*this.scatGrow*100*MEGA_SCALE[this.gridSize]; }
   symMult(id){ const lv=this.symLv[id]||0; return 1.2**lv*1.5**Math.floor(lv/5); }
   symTier(id){ return Math.min(8,Math.floor((this.symLv[id]||0)/5)); }
   symName(id){ return TIERS[this.symTier(id)]+SYM[id].name; }
@@ -1021,9 +1025,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       }
     }
 
-    const boom=boss==='noscat'?0:1.5**this.relic('r_scatter');
-    const scatterBonus=(1+(this.upgradeLevels['up_scatter_bonus']||0)*0.15)*boom;
-    const megaBonus=(1+(this.upgradeLevels['up_mega_jackpot']||0)*0.30)*1.5**this.relic('r_scatter');
+    const scatterBonus=boss==='noscat'?0:this.scatMul,megaBonus=this.megaMul;
     const hasScatterMax=this.activePerks.includes('scatter_max');
     const hasBombChain=this.activePerks.includes('bomb_chain');
     const hasMegaSense=this.activePerks.includes('mega_sense');
@@ -1036,29 +1038,27 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     // 검성 필살기: 제일 비싼 줄을 다섯 번 더
     const bloom=this.skillNow&&this.job==='sword'?Math.max(0,...wins.map(w=>w.pay))*5:0;
 
-    // 칸이 많을수록 특수 심볼도 자주 나오므로 칸 수로 나눈다
-    const cellScale=9/(n*n);
     let scatterWin=0;
     let bombCount=0;
     for(const s of scatters){
       if(s.sym.special==='bomb'){
         bombCount++;
-        s.pay=this.bet*(hasScatterMax?1.5:0.5+Math.random())*scatterBonus*cellScale;
+        s.pay=this.bet*(hasScatterMax?1.5:0.5+Math.random())*scatterBonus;
       }
       if(s.sym.special==='gift'){
-        s.pay=this.bet*(hasScatterMax?4:1+Math.random()*3)*scatterBonus*cellScale;
+        s.pay=this.bet*(hasScatterMax?4:1+Math.random()*3)*scatterBonus;
       }
     }
     for(const s of scatters){
-      if(hasBombChain&&bombCount>=2) s.pay*=2;
+      if(hasBombChain&&bombCount>=2) s.pay*=3;
       s.pay=Math.round(s.pay);
       scatterWin+=s.pay;
     }
 
     const megaCount=flat.filter(id=>id==='mega').length;
     let megaPay=0;
-    if(megaCount>=3) megaPay=Math.round(megaCount*100*MEGA_SCALE[n]*this.bet*megaBonus);
-    else if(hasMegaSense&&megaCount>=2) megaPay=Math.round(megaCount*10*MEGA_SCALE[n]*this.bet*megaBonus);
+    if(megaCount>=3) megaPay=Math.round(megaCount*this.bet*megaBonus);
+    else if(hasMegaSense&&megaCount>=2) megaPay=Math.round(megaCount*.1*this.bet*megaBonus);
     if(megaPay) for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(this.grid[r][c]==='mega') winCells.add(`${r},${c}`);
     scatterWin+=megaPay;
 

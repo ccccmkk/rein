@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=53`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=54`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -126,7 +126,7 @@ page('charge','길게 누르기','기본',()=>`<p>SPIN 단추를 길게 누르�
 ${[['sweet','로제: 알맞은 때에 놓기','게이지가 금색 칸에 왔을 때 놓는다.'],['hold','루나: 모았다가 놓기','칸이 하나씩 차고, 세 칸이 다 찬 다음에는 도로 줄어든다. 꽉 찬 순간은 약 0.3초다.'],['spin','민트: 움직이는 바늘 세우기','바늘이 좌우로 오간다. 가운데가 가장 좋은 칸이다.']].map(([t,a,d])=>`== ${a}\n<p>${d}</p>${T(['누가','이름','효과'],Object.entries(CHG).filter(([,c])=>c.t===t).map(([k,c])=>[hero(k)?`[[h-${k}|${hero(k).name}]]`:`[[j-${k}|${JOB(k).name}]] 갈래`,`<b>${c.name}</b>`,c.desc]))}`).join('\n')}`);
 
 const TOTAL=ALL_SYMBOLS.reduce((a,s)=>a+s.w,0),FW=FRUITS.reduce((a,s)=>a+SYM[s].w,0);
-const SP={wild:'어떤 심볼로든 대신 쓰인다',bomb:'나오기만 하면 베팅의 0.5~1.5배',double:'그 스핀의 줄 당첨이 두 배',gift:'나오기만 하면 베팅의 1~4배',mega:`세 개 이상이면 잭팟. 3×3에서 하나마다 베팅의 100배`};
+const SP={wild:'어떤 심볼로든 대신 쓰인다',bomb:'나오기만 하면 베팅의 0.5~1.5배로 시작해, 다른 심볼 레벨이 오를수록 같이 커진다',double:'그 스핀의 줄 당첨이 두 배',gift:'나오기만 하면 베팅의 1~4배로 시작해, 다른 심볼 레벨이 오를수록 같이 커진다',mega:`세 개 이상이면 잭팟. 3×3에서 하나마다 베팅의 100배로 시작해, 다른 심볼 레벨이 오를수록 같이 커진다`};
 page('symbols','심볼','아이템',()=>`<p>처음에는 과일 네 종류만 나온다. 나머지는 [[shop|상점]]에서 열어야 릴에 섞인다.</p>
 == 보통 심볼
 ${T(['','이름','가치','처음 확률','다 열었을 때','여는 값'],ALL_SYMBOLS.filter(s=>!s.special).map(s=>({id:'sym-'+s.id,c:[ico(s.id),`<b>${s.name}</b>`,s.val,FRUITS.includes(s.id)?pc(s.w/FW):'',pc(s.w/TOTAL),n(PERMANENT_ITEMS.find(p=>p.sym===s.id)?.price||0).replace(/^0$/,'기본')]})),[2,3,4,5])}
