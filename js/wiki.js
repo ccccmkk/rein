@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=62`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=63`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -256,6 +256,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['63','12월 29일','새 배경 음악',{변경:['스테이지 음악 14곡과 보스 음악 2곡, 깊은 층 음악 3곡을 새로 썼다. 전주, 절, 후렴이 있는 1분 반에서 2분 반짜리 곡이다.','가락에 화음이 따라붙고 메아리와 울림이 생겼다.']}],
  ['62','12월 29일','캐릭터 카드와 소모품 정리',{추가:['[[chars|캐릭터 카드]]가 생겼다. 해 본 캐릭터와 전직한 직업이 카드가 되고, 한 장을 끼면 스핀 중에 가끔 나타나 능력을 써 준다.','판을 준비하는 창과 층을 깬 뒤 전리품을 고르는 창에서 카드를 바꿀 수 있다.','소모품에 WILD 한 줌, 필살기 병, 모래 한 줌이 생겼다.'],변경:['다음 스핀 2배가 3배로 올랐다.','채팅을 열면 마지막으로 보던 대화가 나온다.'],삭제:['럭키 스핀과 스핀 보호를 없앴다. 갖고 있던 것은 별조각으로 돌려준다.']}],
  ['61','12월 29일','몬스터 카드',{추가:['[[cards|몬스터 카드]]가 생겼다. 몬스터를 잡으면 조각이 나오고, 모으면 카드가 된다. 서른네 장이 저마다 다른 힘을 가졌고 세 장까지 장착한다.','카드 도전과제 네 개가 생겼다.']}],
  ['60','12월 29일','상점 개편',{변경:['상점과 업그레이드를 한 탭으로 합쳤다. 잠긴 심볼을 열면 그 자리에서 바로 강화한다.','원래 업그레이드 탭은 유물, 전리품, 직업, 유니온, 설정을 모은 정보 탭이 됐다.','다이아, 머니백, 왕관, BOMB, 번개, 선물, MEGA가 싸지고 더 자주 나온다. 다이아, 머니백, 왕관은 당첨금도 올랐다.','소모품은 별조각으로 산다. 개수 제한이 없고 판이 끝나도 남는다.'],삭제:['과일 억제를 없앴다. 이번 판에서 이미 산 효과는 남는다.']}],
