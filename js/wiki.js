@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=45`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=46`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -16,11 +16,11 @@ const AID=typeof SlotGame.prototype.rescue==='function';
 const hp=f=>nice(floorBet(f)*SPINS*floorNeed(f)),TN={2:'2차',3:'3차',4:'4차'},TF={2:30,3:60,4:100};
 const hero=id=>HEROES.find(h=>h.id===id),root=j=>JOB(LINE(j.id)[0]);
 
-// ── 봇으로 재 본 값. 무작위로 고르는 봇이 같은 조건에서 평균 몇 층까지 갔나 (v44, 타고난 운 8, 항목마다 1,500판)
-const SIM={v:'v44',
-  keep:[['0배',3.9],['10배',6.3],['30배',10.1],['60배',13.2],['120배',14.1]],bet:[['1배',7],['2배',9],['5배',10.8],['최대(10배)',10]],luck:[['0',7.9],['5',9.4],['10',10.6],['20',14.1],['40',23.8]],
-  rx:{dragon:4.2,dice:2.7,twin:2,mask:1.9,cell:1.8,doll:1.7,quiet:1,key:.9,odd:.7,snow:.7,boot:.7,phoenix:.7},
-  job:{magic:24,dance:20,star:19,high:18,chrono:18,curse:16,sword:15,thief:14,oni:13,phantom:29,jester:27,seer:25,warp:25,gale:25,gambler:24,moon:24,sage:23,empress:23,papillon:22,night:22,necro:21,shade:20,asura:20,pirate:20,saint:19,frost:19,reaper:17,cosmos:45,eternal:43,oracle:39,dream:36,grand:34,eclipse:31,raijin:31,fate:29,lich:28,bloom:28,corsair:27,midas:26,wargod:26,nightlord:26,swordgod:26,abyss:26,blizzard:25,yama:25}};
+// ── 봇으로 재 본 값. 무작위로 고르는 봇이 같은 조건에서 평균 몇 층까지 갔나 (v45, 타고난 운 8, 항목마다 1,500판)
+const SIM={v:'v45',
+  keep:[['0배',9.1],['10배',14.1],['30배',19.5],['60배',20.4],['120배',20.6]],bet:[['1배',8.9],['2배',12.1],['5배',17],['최대(10배)',18.9]],luck:[['0',14.5],['5',17.5],['10',19.8],['20',24.5],['40',32.5]],
+  rx:{dragon:5.4,dice:4.0,twin:3.7,cell:3.0,key:2.6,phoenix:2.4,snow:2.0,hour:1.9},
+  job:{magic:35,star:29,dance:28,high:27,chrono:27,curse:25,sword:25,thief:25,oni:23,phantom:41,jester:38,moon:36,sage:35,gale:35,warp:35,seer:35,gambler:32,papillon:31,empress:31,pirate:30,necro:30,night:30,shade:30,asura:29,saint:29,frost:29,reaper:27,cosmos:54,eternal:52,oracle:49,dream:48,grand:46,eclipse:41,raijin:41,bloom:38,corsair:37,fate:37,lich:36,wargod:35,nightlord:35,midas:35,abyss:35,swordgod:34,blizzard:34,yama:33}};
 
 // ── 직업별 운영법 (2차 갈래 기준. 3차와 4차도 같은 줄기면 그대로 통한다)
 const TIP={
@@ -75,20 +75,20 @@ ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','4×4','5×5'],[2,3,4,5].m
 page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 무작위로 고르는 봇을 수천 판 돌려 잰 평균이다 (${SIM.v} 기준). 사람은 골라서 집으니 이보다 높이 간다. 순서와 차이만 참고하자.`)}
 <p>세 줄 요약: <b>상점에서 돈을 다 쓰지 말 것. 유물은 필살기 쪽부터 낄 것. 남는 별조각은 타고난 운에 넣을 것.</b></p>
 == 파산하지 않는 법
-<p>초반에 판이 끝나는 이유는 대부분 몬스터가 세서가 아니라 <b>돈이 떨어져서</b>다. 베팅이 언제나 최대로 맞춰지기 때문에, 상점에서 지갑을 비우고 나오면 서너 번만 꽝이어도 끝난다.</p>
+<p>초반에 판이 끝나는 이유는 대부분 몬스터가 세서가 아니라 <b>돈이 떨어져서</b>다. 베팅이 언제나 최대로 맞춰지기 때문에, 상점에서 지갑을 비우고 나오면 서너 번만 꽝이어도 바닥난다. 판마다 한 번은 비상금이 나오지만 두 번째는 없다.</p>
 <p>상점에 다녀온 뒤 기본 베팅의 몇 배를 남기느냐에 따라 평균 층이 이렇게 달라졌다.</p>${bars(SIM.keep)}
-<p>기본 베팅의 <b>60배</b>, 그러니까 최대 베팅 여섯 번 값은 남기는 것이 좋다. 거의 다 쓰고 나오면 94%가 파산으로 끝났고, 60배를 남기면 12%였다.</p>
+<p>기본 베팅의 <b>60배</b>, 그러니까 최대 베팅 여섯 번 값은 남기는 것이 좋다. 다 쓰고 나오면 73%가 파산으로 끝났고, 30배를 남기면 10%, 60배를 남기면 2%였다.</p>
 == 베팅은 얼마가 좋은가
 ${bars(SIM.bet)}
-<p>5배와 최대가 비슷하다. 최대로 가되 <b>돈이 최대 베팅 다섯 번 값 밑으로 내려가면 한 단계 낮추는 것</b>이 가장 안전하다. 1배로 버티는 것은 파산은 없지만 체력을 못 깎아 진다.</p>
+<p><b>최대가 가장 높이 간다.</b> 다만 파산도 최대에서 가장 많으니(11%, 5배는 1%), 돈이 최대 베팅 다섯 번 값 밑으로 내려가면 한 단계 낮추는 것이 안전하다. 1배로 버티는 것은 파산은 없지만 체력을 못 깎아 진다.</p>
 == 상점에서 사는 순서
-<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>가 첫 목표다. 그리드를 아예 안 산 봇은 평균 2층 이상 낮았다.</li><li>비싼 심볼을 돈이 생기는 대로 여는 것은 오히려 손해였다. 초반에는 심볼 해금보다 예비금이 먼저다.</li><li>그다음은 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>. 모든 줄에 붙어서 버리는 것이 없다.</li><li>심볼 레벨은 5단계마다 추가로 ×1.5가 붙는다. 4단계에서 멈추지 말고 5단계를 채운다.</li></ul>
+<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>가 첫 목표다. 그리드를 아예 안 산 봇은 평균 5층 넘게 낮았다.</li><li>비싼 심볼을 돈이 생기는 대로 여는 것은 오히려 손해였다. 초반에는 심볼 해금보다 예비금이 먼저다.</li><li>그다음은 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>. 모든 줄에 붙어서 버리는 것이 없다.</li><li>심볼 레벨은 비싼 것 하나에 몰기보다 <b>여러 종류를 고르게</b> 올린 봇이 5층쯤 더 갔다. 낮은 레벨이 싸기 때문이다. 5단계마다 ×1.5가 더 붙으니 4단계에서 멈추지 않는다.</li></ul>
 == 전리품 고르기
-<p>한 번만 골라서는 어느 것을 집어도 평균이 1층 넘게 달라지지 않는다. 그중 조금 앞선 것은 <b>과일 절멸 네 종류, 콤보 무료, 과일 콤보, 대각선 강화</b>였다. 저금통은 초반에는 가장 아래였다.</p>
-<p>다만 겹쳐 쌓이는 전리품은 곱으로 커지므로 <b>높은 층을 노린다면 같은 것을 몰아서</b> 집는다. 줄 강화는 심볼을 가리지 않아 언제 집어도 된다.</p>
+<p>나올 때마다 그것만 집은 봇끼리 비교하면, 앞선 것은 <b>콤보 무료, 과일 절멸 네 종류, 심볼 미러, 모래시계</b>였다. 차이는 1층 안팎이다. 저금통과 치명타만 고집하면 도리어 2층쯤 낮았다.</p>
+<p>한 가지만 고집하기보다 <b>지금 판에 맞는 것</b>을 집는 편이 낫다는 뜻이다. 비싼 심볼을 키웠으면 보석 세공, WILD가 많으면 조커의 힘처럼 고른다.</p>
 == 유물 고르기
 <p>유물은 판이 끝나도 남는다. 처음 한 번은 공짜로 뽑을 수 있다. 1단계 하나만 꼈을 때 평균으로 몇 층 더 갔는지 재면 이렇다.</p>${bars(Object.entries(SIM.rx).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[RXOF(k).name,v]))}
-<p>필살기를 빨리 채우는 유물(용의 심장, 쌍둥이 전지, 작은 건전지)이 고르게 좋다. 일반 등급인 <b>작은 건전지</b>가 웬만한 영웅 유물보다 낫다.</p>
+<p>필살기를 빨리 채우는 유물(용의 심장, 쌍둥이 전지, 작은 건전지)이 고르게 좋다. 일반 등급인 <b>작은 건전지</b>가 영웅 유물 일곱 종 모두보다 높게 나왔다.</p>
 == 별조각 쓰기
 <p>처음 받는 별조각 ${SEASON_GIFT}개로는 <b>첫수 전리품(6개)</b>을 먼저 사고 나머지를 타고난 운에 넣는다. 타고난 운은 끝없이 살 수 있고 모든 당첨에 곱해진다.</p>${bars(SIM.luck.map(([k,v])=>['운 '+k+'단계',v]))}
 <p>보스를 잡을 때마다 별조각이 3개씩 나온다. 5층마다 보스가 나오므로, 질 것 같아도 다음 보스까지는 버티는 편이 이득이다.</p>
@@ -155,7 +155,7 @@ ${T(['','이름','설명','값 (베팅의)'],CONSUMABLE_ITEMS.map(i=>({id:'s-'+i
 
 page('loot','전리품','아이템',()=>`<p>층을 깰 때마다 셋 가운데 하나를 고른다. 그 판에서만 남는다. 셋 중 하나는 한 번뿐인 능력, 둘은 겹쳐 쌓이는 전리품이다. 갖고 있지 않은 심볼에 붙는 것은 나오지 않는다.</p>
 == 겹쳐 쌓이는 전리품
-<p>같은 것을 또 집으면 곱해지거나 더해진다. 오래 가는 판일수록 한쪽으로 모은 사람이 이긴다.</p>
+<p>같은 것을 또 집으면 곱해지거나 더해진다. 내가 키운 심볼에 붙는 것부터 고른다.</p>
 ${T(['','이름','효과','조건'],RELICS.map(r=>({id:'l-'+r.id,c:[ico(r.e),`<b>${r.name}</b>`,r.desc,r.bingo?'콤보 보너스':r.need&&!r.need.includes('cherry')?r.need.map(s=>SYM[s].name).join(', ')+(r.need.length>1?' 중 하나':''):'없음']})))}
 == 한 번뿐인 능력
 ${T(['','이름','효과','조건'],MILESTONE_PERKS.map(r=>({id:'l-'+r.id,c:[ico(r.e),`<b>${r.name}</b>`,r.desc,r.req_sym?SYM[r.req_sym].name:r.syms?r.syms.map(s=>SYM[s].name).join(', ')+' 중 하나':'없음']})))}
