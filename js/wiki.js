@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=63`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=64`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -220,7 +220,7 @@ page('duel','대결과 관전','시스템',()=>`<p>랭킹 탭 아래쪽의 접�
 == 운 대결
 <p>성장, 유물, 캐릭터 능력이 하나도 들어가지 않는다. 똑같은 슬롯을 돌리므로 처음 온 사람도 이길 확률이 반반이다. 판 크기를 3×3, 5×5, 10×10 가운데서 고른다. 10×10은 운 대결에서만 나온다.</p>
 == 능력치 대결
-<p>지금 하고 있는 판의 직업, 심볼, 강화, 전리품, 유물, 유니온을 전부 들고 싸운다. 규칙은 보통 몬스터를 잡을 때와 같다. 한 층의 스핀을 판 수대로 나눠, SPIN을 한 번 누르면 몇 스핀이 한꺼번에 나가고 준 피해를 모두 더해 겨룬다. 처형이나 저주처럼 체력에 비례하는 힘은 자기 조합이 한 층에서 보통 주는 피해를 기준으로 계산한다. 필살기는 차는 대로 나가고 마지막 판에는 반드시 나간다. SPIN을 꾹 누르면 게이지를 채워 공격한다. 보스 규칙과 룰렛은 들어가지 않는다.</p>
+<p>지금 하고 있는 판의 직업, 심볼, 강화, 전리품, 유물, 유니온을 전부 들고 싸운다. 규칙은 보통 몬스터를 잡을 때와 같다. 한 층의 스핀을 판 수대로 나눠, SPIN을 한 번 누르면 몇 스핀이 한꺼번에 나가고 준 피해를 모두 더해 겨룬다. 처형이나 저주처럼 체력에 비례하는 힘은 자기 조합이 한 층에서 보통 주는 피해를 기준으로 계산한다. 번갈아 한 번씩 때리고, 판마다 먼저 때리는 사람이 바뀐다. 필살기는 차는 대로 나가고 마지막 판에는 반드시 나간다. SPIN을 꾹 누르면 게이지를 채워 공격한다. 보스 규칙과 룰렛은 들어가지 않는다.</p>
 == 공정성
 <p>결과는 두 사람이 각자 낸 난수를 합쳐서 정한다. 신청한 쪽이 먼저 자기 난수의 지문을 보내 두기 때문에 어느 쪽도 결과를 고를 수 없다.</p>
 == 친구 초대
@@ -256,6 +256,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['64','12월 29일','턴제 대결',{변경:['능력치 [[duel|대결]]이 턴제가 됐다. 번갈아 돌리고, 때릴 때마다 그 직업의 공격 장면이 상대 캐릭터를 향해 나온다. 판마다 먼저 때리는 사람이 바뀐다.','승부가 나면 이긴 쪽의 마무리 장면이 나온다.']}],
  ['63','12월 29일','새 배경 음악',{변경:['스테이지 음악 14곡과 보스 음악 2곡, 깊은 층 음악 3곡을 새로 썼다. 전주, 절, 후렴이 있는 1분 반에서 2분 반짜리 곡이다.','가락에 화음이 따라붙고 메아리와 울림이 생겼다.']}],
  ['62','12월 29일','캐릭터 카드와 소모품 정리',{추가:['[[chars|캐릭터 카드]]가 생겼다. 해 본 캐릭터와 전직한 직업이 카드가 되고, 한 장을 끼면 스핀 중에 가끔 나타나 능력을 써 준다.','판을 준비하는 창과 층을 깬 뒤 전리품을 고르는 창에서 카드를 바꿀 수 있다.','소모품에 WILD 한 줌, 필살기 병, 모래 한 줌이 생겼다.'],변경:['다음 스핀 2배가 3배로 올랐다.','채팅을 열면 마지막으로 보던 대화가 나온다.'],삭제:['럭키 스핀과 스핀 보호를 없앴다. 갖고 있던 것은 별조각으로 돌려준다.']}],
  ['61','12월 29일','몬스터 카드',{추가:['[[cards|몬스터 카드]]가 생겼다. 몬스터를 잡으면 조각이 나오고, 모으면 카드가 된다. 서른네 장이 저마다 다른 힘을 가졌고 세 장까지 장착한다.','카드 도전과제 네 개가 생겼다.']}],

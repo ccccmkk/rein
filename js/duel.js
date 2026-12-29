@@ -6,7 +6,7 @@ const DUEL=(()=>{
   const rid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('duel|'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   const LUCK={3:['cherry','grape','bell','crown','wild','bomb'],5:['cherry','grape','bell','star','crown','wild','bomb','gift','double'],10:['cherry','grape','bell','star','diamond','crown','wild','bomb','gift','double']},SIZES=Object.keys(LUCK).map(Number); // 운 대결은 판 크기마다 정해진 심볼로 한다
-  const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','아이템도 능력도 없이 똑같은 슬롯. 순수하게 운으로만'],stat:['능력치 대결','지금 판의 직업, 심볼, 전리품, 유물, 카드, 유니온까지 전부. 한 번에 몇 스핀씩 몰아치고 꾹 누르기도 된다']};
+  const TOPIC='realtime:rein-lobby',MODES={luck:['운 대결','아이템도 능력도 없이 똑같은 슬롯. 순수하게 운으로만'],stat:['능력치 대결','지금 판의 직업, 심볼, 전리품, 유물, 카드, 유니온까지 전부. 번갈아 때리고, 꾹 눌러 공격할 수 있다']};
   let ws=null,ref=0,beat=0,retry=0,joined=false,meta={},people={},M=null,inv=null,onList=null,timer=0,D=null,peek=null;
 
   // ── 친구 초대: 링크에 보낸 사람 이름이 들어 있다. 눌러서 들어온 친구에게 바로 대결을 권한다
@@ -155,15 +155,20 @@ const DUEL=(()=>{
     const sb=el.querySelector('.dspin'),c=chgFor(d.mode,me); sb.onclick=()=>{ if(!holdSkip) mySpin(); }; sb.oncontextmenu=e=>e.preventDefault();
     if(c) sb.onpointerdown=e=>{ if(e.button) return; holdSkip=false; clearTimeout(holdWait); holdWait=setTimeout(()=>{ if(D===d&&!d.over&&!d.A.busy&&d.A.i<d.n&&!hold) chgRun(c,$('dchg'),sb,mySpin); },190); };
      el.querySelector('.quit').onclick=async()=>{ if(D?.over||await ask({title:'대결을 그만둘까?',text:'지금 나가면 진 걸로 끝나.',ok:'나가기',danger:true})) leave(); };
-    fit(); addEventListener('resize',fit); SND.big(); buzz([40,30,80]); nudge();
+    fit(); addEventListener('resize',fit); SND.big(); buzz([40,30,80]); nudge(); ready(d); if(turns(d)) say_(d,turnOf(d)===d.A?'내가 먼저! SPIN을 눌러':`${ga(d.B.nick)} 먼저 공격해`);
   }
   function fit(){ if(!D) return; for(const s of [D.A,D.B]){ const w=s.cells[0].clientWidth,r=devicePixelRatio||1,k=Math.max(1,Math.floor((w-2)*r/16)/2); s.el.style.setProperty('--sym',s.cells.length>25?w+'px':32*k/r+'px'); } }
-  function nudge(){ clearTimeout(timer); const d=D; timer=setTimeout(()=>{ if(D===d&&!d.over&&d.A.i<d.n){ $('duel').querySelector('.dmsg').textContent='너무 오래 걸려서 대신 돌렸어'; mySpin(null); } },20000); }
+  function nudge(){ clearTimeout(timer); const d=D; timer=setTimeout(()=>{ if(D===d&&!d.over&&d.A.i<d.n&&!d.A.busy&&(!turns(d)||(turnOf(d)===d.A&&!d.B.busy))){ $('duel').querySelector('.dmsg').textContent='너무 오래 걸려서 대신 돌렸어'; mySpin(null); } },20000); }
   const label=d=>{ const b=$('duel').querySelector('.dspin'),c=chgFor(d.mode,d.A.b); b.innerHTML=d.A.i>=d.n?'끝!':'SPIN'+(c?`<small>꾹 눌러 ${c.name}</small>`:''); };
-  function mySpin(v){ const d=D; if(!d||d.over||d.A.busy||d.A.i>=d.n) return; v=chgOk(chgFor(d.mode,d.A.b),v); SND.wake(); say(d.B.id,'spin',{id:d.id,i:d.A.i,v}); roll(d,d.A,v); nudge(); }
+  // 능력치 대결은 턴제: 한 판마다 먼저 때리는 사람이 바뀐다
+  const turns=d=>d.mode==='stat',turnOf=d=>d.A.i===d.B.i?((d.A.i%2===0)===d.host?d.A:d.B):d.A.i<d.B.i?d.A:d.B;
+  function ready(d){ const b=$('duel')?.querySelector('.dspin'); if(!b||d.over) return; const my=!turns(d)||(turnOf(d)===d.A&&!d.B.busy); b.disabled=d.A.i>=d.n||d.A.busy||!my; label(d); if(turns(d)) for(const s of [d.A,d.B]) s.el.classList.toggle('turn',turnOf(d)===s&&s.i<d.n); }
+  // 공격 장면. 화면이 꺼져 있으면 건너뛰어서 대결이 멈추지 않게 한다
+  const scene=(s,o,opt,tier=2)=>FX.calm||document.hidden?Promise.resolve():Promise.race([SKILL.play(s.hero,tier,{look:s.look,mon:'@'+o.look,...opt}),delay(7000)]);
+  function mySpin(v){ const d=D; if(!d||d.over||d.A.busy||d.A.i>=d.n||(turns(d)&&(turnOf(d)!==d.A||d.B.busy))) return; v=chgOk(chgFor(d.mode,d.A.b),v); SND.wake(); say(d.B.id,'spin',{id:d.id,i:d.A.i,v}); roll(d,d.A,v); nudge(); }
   const top=(c,v)=>c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2;
   function theirSpin(v){ const d=D; if(!d||d.B.i+d.B.queue.length+(d.B.busy?1:0)>=d.n) return; d.B.queue.push(v); drain(d); }
-  async function drain(d){ if(d.B.busy) return; while(D===d&&d.B.queue.length) await roll(d,d.B,d.B.queue.shift()); }
+  async function drain(d){ if(d.B.busy) return; while(D===d&&d.B.queue.length&&(!turns(d)||(turnOf(d)===d.B&&!d.A.busy))) await roll(d,d.B,d.B.queue.shift()); }
   async function roll(d,s,v){
     s.busy=true; const cc=chgFor(d.mode,s.b); v=chgOk(cc,v);
     if(v!==null){ s.ch[s.i]=v; s.rounds=simulate(s.seed,d.mode,s.b,d.n,s.ch,d.z); const p=FX.center(s.el.querySelector('.dh')),t=top(cc,v); say_(d,`${s.nick}: ${cc.name} ${t?'완벽!':cc.t==='hold'?v+'칸':cc.t==='spin'?'×'+v:v?'좋아! ×1.2':'실패'}`); if(t){ FX.ring(...p,120,'#ffe07a'); FX.burst(...p,18,'#ffe07a',320); if(s===d.A){ SND.chime(3); buzz([20,20,60]); } } }
@@ -173,10 +178,11 @@ const DUEL=(()=>{
     await new Promise(res=>{ const id=setInterval(()=>{ const t=performance.now()-t0; for(let c=done;c<n;c++){ if(t>=stop(c)||FX.calm){ for(let y=0;y<n;y++){ const x=s.cells[y*n+c]; x.className='cell'; x.innerHTML=art(r.grid[y][c]); } done=c+1; if(s===d.A) SND.stop(c); } else for(let y=0;y<n;y++) s.cells[y*n+c].innerHTML=ico(pool[Math.floor(Math.random()*pool.length)]); } if(done>=n){ clearInterval(id); res(); } },55); });
     if(D!==d) return; r.cells.forEach(([y,c])=>s.cells[y*n+c].classList.add('win')); s.sum+=r.t; const o=s===d.A?d.B:d.A;
     const pip=s.el.querySelectorAll('.dr span')[s.i]; pip.textContent=fmt(r.t); pip.className=r.t>=1000?'hot':r.t?'on':''; s.el.querySelector('.dsum').textContent=fmt(s.sum);
+    if(r.t&&turns(d)){ await delay(260); if(D!==d) return; const big=r.t>=s.pow[1]*.8; if(r.skill&&(r.t>=s.pow[0]||big)) await scene(s,o,{kind:'ult',total:r.t}); else await scene(s,o,{total:r.t},big?3:r.t>=(s.pow[0]+s.pow[1])*.22?2:1); if(D!==d) return; }
     if(r.t){ hit(s,o,r.t); } else { if(s===d.A) SND.miss(); setPose(s,4); }
     bar(d); s.i++; await delay(r.t?620:300); s.el.classList.remove('sk'); setPose(s,4); s.busy=false; if(D!==d) return;
-    if(s===d.A){ btn.disabled=d.A.i>=d.n; label(d); }
-    if(d.A.i>=d.n&&d.B.i>=d.n) finish(d); else if(d.A.i>=d.n) say_(d,d.B.nick+' 차례 기다리는 중'); else say_(d,s===d.A&&r.k>1?`${r.k}스핀에 ${fmt(r.t)}`:d.B.i>d.A.i?'상대가 앞서 돌리고 있어':'계속 돌려!');
+    ready(d); if(turns(d)){ nudge(); if(s===d.A) drain(d); }
+    if(d.A.i>=d.n&&d.B.i>=d.n) finish(d); else if(d.A.i>=d.n) say_(d,d.B.nick+' 차례 기다리는 중'); else if(turns(d)) say_(d,turnOf(d)===d.A?`${r.k>1?`${s.nick} ${r.k}스핀에 ${fmtS(r.t)}. `:''}내 차례야!`:`${d.B.nick} 차례`); else say_(d,d.B.i>d.A.i?'상대가 앞서 돌리고 있어':'계속 돌려!');
   }
   const say_=(d,t)=>{ if(D===d) $('duel').querySelector('.dmsg').textContent=t; };
   const setPose=(s,k)=>s.el.querySelector('.pose').style.setProperty('--k',k);
@@ -186,6 +192,7 @@ const DUEL=(()=>{
   async function finish(d,why){
     if(d.over) return; d.over=true; clearTimeout(timer); await delay(500); if(D!==d) return;
     const w=why?1:Math.sign(d.A.sum-d.B.sum),W=w>=0?d.A:d.B,L=w>=0?d.B:d.A; game.duelEnd(d.mode,w);
+    if(w&&turns(d)&&!why){ await scene(W,L,{kind:'kill',total:W.sum}); if(D!==d) return; }
     if(w){ setPose(W,0); if(!FX.calm){ SND.riser(.45); await delay(480); } setPose(W,W.hero==='mint'?1:2); SND.slash(1); SND.hitHeavy(2); SND.boom(); FX.quake(); const [x,y]=FX.center(L.el.querySelector('.dh')); FX.burst(x,y,46,'#ffe07a',560); FX.ring(x,y,220); FX.light(x,y); L.el.classList.add('lose'); W.el.classList.add('winner'); await delay(700); }
     if(D!==d) return; w>0?SND.jackpot():w<0?SND.over():SND.big(); if(w>0){ FX.fountain(40); buzz([80,40,160]); quest('duel1'); }
     checkQuests(); persist(true); const el=$('duel'); el.querySelector('.dmsg').innerHTML=`<b class="res ${w>0?'w':w<0?'l':''}">${w>0?'승리!':w<0?'패배':'무승부'}</b><small>${why||`${fmt(d.A.sum)} 대 ${fmt(d.B.sum)}`} · ${MODES[d.mode][0]} 전적 ${(a=>`${a[0]}승 ${a[1]}패`)(game.duelBy[d.mode]||[0,0])}</small>`;
