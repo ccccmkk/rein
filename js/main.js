@@ -569,20 +569,21 @@ function press(){
 }
 // ── 길게 눌러 모으기: 캐릭터와 직업마다 방식이 다르다
 const chgOf=()=>CHG[game.job]||CHG[game.hero];
+function chgText(id){ const l=JOB(id)?LINE(id)[0]:id,c=CHG[l]; return c?`<p><b class="ck">꾹 누르기 ${c.name}</b> ${c.desc}</p>`:''; }
 let hold=null,holdWait=0,holdSkip=false;
 function chgStart(){
   const c=chgOf(); if(!c||game.spinning||autoOn||hold||clearing||falling||$('spin-btn').disabled||game.pendingMilestone!=null||game.jobPick||game.floorState!=='play') return;
-  const el=$('chg'),g=el.querySelector('canvas').getContext('2d'),t0=performance.now(); hold={c,v:0}; let lit=-1; el.classList.remove('hidden'); el.querySelector('b').textContent=c.name; $('spin-btn').classList.add('hold'); SND.open();
+  const el=$('chg'),g=el.querySelector('canvas').getContext('2d'),t0=performance.now(); hold={c,v:0}; let lit=-1; el.classList.remove('hidden'); el.querySelector('b').textContent=c.name; el.querySelector('small').textContent=c.desc; $('spin-btn').classList.add('hold'); SND.open();
   const box=(x,w,k,y=0,h=13)=>{ g.fillStyle=k; g.fillRect(Math.round(x),y,Math.round(w),h); };
   const f=()=>{ if(!hold) return; const t=(performance.now()-t0)/1000; box(0,100,'#1a0818'); let m=0;
     if(c.t==='sweet'){ const p=t/.95%1; hold.v=p>.76&&p<.9?2:p>.62&&p<.97?1:0; box(2,96,'#3a2028',2,9); box(2+96*.62,96*.35,'#7a4a20',2,9); box(2+96*.76,96*.14,'#ffdc62',2,9); box(2,96*p,hold.v===2?'#fff':'#ff6c7c',4,5); box(2+96*p-1,2,'#fff',0,13); m=Math.floor(p*8); }
-    else if(c.t==='hold'){ const p=Math.min(3,t/.6); hold.v=Math.floor(p); for(let i=0;i<3;i++){ box(2+i*32,31,'#28204c',2,9); box(2+i*32,31*Math.max(0,Math.min(1,p-i)),p>=i+1?'#ffe07a':'#8f9cff',2,9); } m=hold.v+10; }
+    else if(c.t==='hold'){ const q=t/1.5%2,p=Math.min(3,(q<1?q:2-q)*3.36); hold.v=Math.floor(p); for(let i=0;i<3;i++){ box(2+i*32,31,'#28204c',2,9); box(2+i*32,31*Math.max(0,Math.min(1,p-i)),p>=i+1?'#ffe07a':'#8f9cff',2,9); } m=hold.v+10; el.querySelector('b').textContent=`${c.name} WILD ${hold.v*20}%`; }
     else{ const q=t/.62,p=q%2<1?q%1:1-q%1,n=c.seg.length,i=Math.min(n-1,Math.floor(p*n)); hold.v=c.seg[i]; c.seg.forEach((v,k)=>box(2+k*96/n,96/n-1,v>=2?'#ffdc62':v>1?'#3cb46c':v<1?'#8c2438':'#5a4a58',2,9)); box(2+96*p-1,3,'#fff',0,13); m=i+20; el.querySelector('b').textContent=`${c.name} ×${hold.v}`; }
-    if(m!==lit){ lit=m; c.t==='hold'?hold.v&&SND.star(hold.v):SND.wheel(c.t==='sweet'&&hold.v===2?0:.6); } requestAnimationFrame(f); }; f();
+    if(m!==lit){ lit=m; c.t==='hold'?hold.v===3?SND.chime(3):hold.v&&SND.star(hold.v):SND.wheel(c.t==='sweet'&&hold.v===2?0:.6); } requestAnimationFrame(f); }; f();
 }
 function chgEnd(fire){
   clearTimeout(holdWait); if(!hold) return; const {c,v}=hold; hold=null; holdSkip=true; setTimeout(()=>holdSkip=false,400); $('chg').classList.add('hidden'); $('spin-btn').classList.remove('hold'); if(!fire) return;
-  game.chg={t:c.t,v}; const top=c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2,p=FX.center($('spin-btn')); if(top){ game.tally('perf'); FX.burst(...p,30,'#ffe07a',420); FX.ring(...p,190,'#ffe07a'); SND.chime(3); buzz([20,20,60]); toast(`${c.name} 완벽!`); } else if(c.t==='sweet'&&v) toast('좋아!');
+  game.chg={t:c.t,v}; const top=c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2,p=FX.center($('spin-btn')); if(top){ game.tally('perf'); FX.burst(...p,30,'#ffe07a',420); FX.ring(...p,190,'#ffe07a'); SND.chime(3); buzz([20,20,60]); toast(`${c.name} 완벽!`); } else if(c.t==='sweet') toast(v?`${c.name} 좋아! 당첨금 ×1.2`:`${c.name} 실패`); else if(c.t==='hold') toast(v?`${c.name} ${v}칸, WILD 확률 ${v*20}%`:`${c.name} 실패`); else toast(`${c.name} ×${v}`);
   press(); if(!game.spinning) game.chg=null;
 }
 $('spin-btn').addEventListener('pointerdown',e=>{ if(e.button) return; holdSkip=false; clearTimeout(holdWait); if(!game.spinning) holdWait=setTimeout(chgStart,190); });
@@ -820,7 +821,7 @@ function buildUpgradeTab(){
       el.appendChild(d);
     }
   }
-  const hi=game.heroInfo; if(hi){ const d=document.createElement('div'); d.className='myjob'; d.innerHTML=`<span class="rank-face">${heroArt(hi.look)}</span><div class="hero-info"><p><b>${game.jobTitle} ${hi.name}</b> ${hi.passive}</p>${hi.j?jobInfo(game.look):`<p><b class="sk">필살기 ${hi.skill}</b> ${hi.sdesc}</p><p>${JOB_FLOOR}층을 깨면 2차 전직</p>`}</div>`; el.appendChild(d); }
+  const hi=game.heroInfo; if(hi){ const d=document.createElement('div'); d.className='myjob'; d.innerHTML=`<span class="rank-face">${heroArt(hi.look)}</span><div class="hero-info"><p><b>${game.jobTitle} ${hi.name}</b> ${hi.passive}</p>${hi.j?jobInfo(game.look):`<p><b class="sk">필살기 ${hi.skill}</b> ${hi.sdesc}</p>${chgText(game.hero)}<p>${JOB_FLOOR}층을 깨면 2차 전직</p>`}</div>`; el.appendChild(d); }
   el.appendChild(head('업그레이드 (이번 판)'));
   for(const u of UPGRADES){
     const lv=game.upgradeLevels[u.id]||0,max=lv>=u.maxLevel,p=upgradePrice(u,lv);
@@ -862,6 +863,7 @@ function effectsNow(){
   const mul=(e,n,v)=>{ if(v>1.0001) add(A,e,n,'',v); };
   mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
   for(const id of g.eq) add(C,'rx_'+id,RXOF(id).name,g.rxNow(id));
+  if(g.hero){ const c=chgOf(); add(C,'ticket',`꾹 누르기, ${c.name}`,`SPIN을 길게 눌렀다 놓는다. ${c.desc}`); }
   for(const x of g.hex){ const h=HEX.find(q=>q.id===x.id); add(C,h?h.e:'rx_ring',h?h.name:'저주받은 반지',`${h?h.desc:'당첨금이 오른다'} · ${x.left}스핀 남음`); }
   for(const l of [g.job,g.job3,g.job4].filter(Boolean)){ const j=JOB(l); for(const t of [j.t,j.t2]) if(t) add(C,j.e,`${j.name}, ${t[0]}`,t[1]); }
   if(g.hero&&g.hero!=='rose'){ const h=HEROES.find(q=>q.id===g.hero); add(C,h.id==='luna'?'wild':'coin',h.name,h.passive); }
@@ -1029,7 +1031,7 @@ $('hero').onclick=()=>{
 function heroCards(box,now,done){
   box.className='heroes'; box.innerHTML=HEROES.map(h=>`<button data-h="${h.id}" aria-pressed="${h.id===now}" style="--hc:${h.color}">${heroArt(h.id)}<b>${h.name}</b><small>${h.job.replace(' · ','<br>')}</small></button>`).join('')+'<div class="hero-info"></div>';
   const show=id=>{ const h=HEROES.find(x=>x.id===id); box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===id));
-    box.querySelector('.hero-info').innerHTML=h?`<p>${h.passive}</p><p><b>${h.skill}</b> ${h.sdesc} <small>(${h.need}번 충전)</small></p>`:'<p>캐릭터를 눌러 봐</p>'; };
+    box.querySelector('.hero-info').innerHTML=h?`<p>${h.passive}</p><p><b>${h.skill}</b> ${h.sdesc} <small>(${h.need}번 충전)</small></p>${chgText(h.id)}`:'<p>캐릭터를 눌러 봐</p>'; };
   show(now);
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ SND.wake(); SND.hit(3); show(b.dataset.h); done(b.dataset.h); });
 }
@@ -1037,7 +1039,7 @@ const jobText=j=>`<p><b>${j.t[0]}</b> ${j.t[1]}</p><p><b>${j.t2[0]}</b> ${j.t2[1
 const TIER_FLOOR={2:30,3:60,4:100};
 const pathText=id=>LINE(id).map(x=>JOB(x).name).join(' › ');
 // 한 직업의 설명: 이어받은 2차 능력 + 지금 단계의 힘
-const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}${weakNote(l)}`; };
+const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}${chgText(id)}${weakNote(l)}`; };
 const weakNote=l=>/약한 스핀|센 스핀/.test(l.map(j=>j.t[1]+j.t2[1]).join())?'<p class="path">약한 스핀은 몬스터 체력의 12분의 1도 못 깎은 스핀, 센 스핀은 그보다 많이 깎은 스핀</p>':'';
 // 진화 나무: 2차 하나가 두 갈래 3차로, 3차마다 하나의 4차로
 function treeHtml(h,jobs,cur,tag,note){
@@ -1048,7 +1050,7 @@ function treeHtml(h,jobs,cur,tag,note){
 function jobRow(box){
   box.className='jobs'; const h=HEROES.find(x=>x.id===game.hero); if(!h){ box.innerHTML=''; return; }
   box.innerHTML=`<div class="sect">진화 <small>30층 2차, 60층 3차, 100층 4차</small></div>${treeHtml(h,game.jobs,null,'button')}<div class="hero-info job-info"></div>`;
-  const info=id=>{ box.querySelector('.job-info').innerHTML=id?jobInfo(id):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>`; }; info(null);
+  const info=id=>{ box.querySelector('.job-info').innerHTML=id?jobInfo(id):`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>${chgText(h.id)}`; }; info(null);
   box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ SND.wake(); SND.tap(); const y=box.closest('.sheet').scrollTop; info(b.dataset.j); box.querySelectorAll('[data-j]').forEach(x=>x.setAttribute('aria-pressed',x===b)); box.closest('.sheet').scrollTop=y; });
 }
 const josa=(w,a,b)=>{ const e=(w.charCodeAt(w.length-1)-44032)%28; return e&&!(e===8&&b==='로')?a:b; };
@@ -1096,7 +1098,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=39`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=40`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
