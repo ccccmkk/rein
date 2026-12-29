@@ -32,26 +32,29 @@ const GACHA=(()=>{
     const pop=async(r,i)=>{ const q=r.x.g; q>=3?SND.evolved(q>3?4:3):q===2?SND.unlock():q===1?SND.relic():SND.card(i%5); buzz(q>=3?[60,30,140]:q>1?40:12); };
     if(n===1){ out.innerHTML=cardOf(got[0],true); await pop(got[0],0); const [x,y]=FX.center(out.firstChild); if(best>=2){ FX.ring(x,y,260,GRADES[best][1]); FX.burst(x,y,20+best*14,GRADES[best][1],420); if(best>=3){ FX.quake(); FX.fountain(20); } } }
     else{ out.innerHTML='<div class="gten"></div>'; let fast=false; out.onclick=()=>fast=true; for(let i=0;i<got.length;i++){ out.firstChild.insertAdjacentHTML('beforeend',cardOf(got[i])); if(!fast||got[i].x.g>=3){ await pop(got[i],i); if(got[i].x.g>=2){ const [x,y]=FX.center(out.firstChild.lastChild); FX.burst(x,y,16+got[i].x.g*8,GRADES[got[i].x.g][1],300); } await delay(fast?60:got[i].x.g>=3?650:got[i].x.g===2?330:150); } } }
-    const p=game.gachaPrice(1); out.insertAdjacentHTML('beforeend',`<div class="btns"><button class="again" ${game.shards<(n===1?p:GACHA_10)?'disabled':''}>한 번 더 ${ico('shard')}${n===1?p:GACHA_10}</button><button class="go">가방 보기</button></div>`); busy=false;
+    const p=game.gachaPrice(1); out.insertAdjacentHTML('beforeend',`<div class="btns"><button class="again" ${game.shards<(n===1?p:GACHA_10)?'disabled':''}><span>${n}번 더</span><span>${ico('shard')}${n===1?p:GACHA_10}</span></button><button class="go">가방 보기</button></div>`); busy=false; checkQuests();
     out.querySelector('.again').onclick=()=>pull(n,then); out.querySelector('.go').onclick=()=>bag(then); game.save();
   }
-  // 가방: 위에는 낀 세 칸, 아래는 모든 유물
+  // 다음 단계에서 바뀌는 숫자만
+  const vOf=(x,l)=>{ let v=x.a+x.b*(l-1); const u=x.id!=='loop'&&game.eq.includes(x.id)&&game.rv('loop'); if(u) v=x.k==='m'?1+(v-1)*u:x.k==='p'?Math.min(.95,v*u):v*u; return x.k==='m'?'×'+(+v.toFixed(2)):x.k==='p'||v<1?P100(v):Math.floor(v)+(x.id==='book'?'':''); };
+  // 가방: 스크롤 없이 한 화면. 위에 낀 세 칸, 가운데 고른 유물, 아래 모든 유물과 뽑기
   function bag(then,sel){
-    const el=m(),lock=game.runSpins>0,n=RX.filter(x=>game.rx[x.id]).length,y=el.querySelector('.rxs')?.scrollTop||0; sel=sel||game.eq[0]||RX.find(x=>game.rx[x.id])?.id||'jar'; const x=RXOF(sel),lv=game.rx[sel]||0,on=game.eq.includes(sel);
-    el.innerHTML=`<div class="sheet gach" role="dialog" aria-modal="true"><h2>유물 가방</h2><div class="rslots">${slots()}</div>
-      <div class="rxd" style="--gc:${GRADES[x.g][1]}">${lv?rxIco(sel,2):`<span class="hid">${rxIco(sel,2)}</span>`}<div><small>${GRADES[x.g][0]}</small><b>${lv?x.name:'아직 못 뽑은 유물'}</b>${lv?`<em>Lv ${lv}${lv<RX_MAX?'':' 끝'}</em><p>${game.rxText(sel)}</p>${lv<RX_MAX?`<p class="nx">다음: ${game.rxText(sel,lv+1)}</p>`:''}`:'<p>뽑으면 효과를 볼 수 있어</p>'}</div></div>
-      <button class="eqb" ${!lv||lock?'disabled':''}>${lock?'판이 시작되면 바꿀 수 없어':on?'빼기':game.eq.length>=RX_SLOTS?'자리가 없어. 하나를 먼저 빼':'끼기'}</button>
-      <div class="btns two"><button class="p1">1번 뽑기 ${game.gn?ico('shard')+GACHA_1:'무료'}</button><button class="p10">10번 뽑기 ${ico('shard')}${GACHA_10}</button></div>
-      <div class="rxs">${[...RX].sort((a,b)=>b.g-a.g).map(r=>`<button data-r="${r.id}" class="${game.rx[r.id]?'':'no'}${game.eq.includes(r.id)?' eq':''}" aria-pressed="${r.id===sel}" aria-label="${game.rx[r.id]?r.name:'못 뽑은 유물'}" style="--gc:${GRADES[r.g][1]}">${rxIco(r.id)}${game.rx[r.id]?`<i class="l">${game.rx[r.id]}</i>`:''}</button>`).join('')}</div>
-      <p class="odds">모은 유물 ${n} / ${RX.length}</p>
-      <p class="odds">가진 별조각 ${game.shards} · ${GRADES.map(q=>`${q[0]} ${q[2]}%`).join(', ')}<br>10번 안에 희귀 이상 1개, ${PITY-game.gp}번 안에 전설 이상 1개는 꼭 나와</p><button class="big-btn">닫기</button></div>`;
-    el.classList.remove('hidden'); const s=el.querySelector('.rxs'); s.scrollTop=y;
-    s.onclick=e=>{ const b=e.target.closest('[data-r]'); if(b){ SND.tap(); bag(then,b.dataset.r); } }; el.querySelector('.rslots').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b?.dataset.r){ SND.tap(); bag(then,b.dataset.r); } };
-    el.querySelector('.eqb').onclick=()=>{ if(game.equip(sel)){ on?SND.swap():SND.relic(); game.save(); bag(then,sel); } else SND.deny(); };
-    el.querySelector('.p1').onclick=()=>pull(1,then); el.querySelector('.p10').onclick=()=>pull(10,then); el.querySelector('.big-btn').onclick=()=>close(()=>{ persist(); then?.(); });
+    const el=m(),lock=game.runSpins>0,n=RX.filter(x=>game.rx[x.id]).length; sel=sel||game.eq[0]||RX.find(x=>game.rx[x.id])?.id||'jar'; const x=RXOF(sel),lv=game.rx[sel]||0,on=game.eq.includes(sel),full=!on&&game.eq.length>=RX_SLOTS;
+    el.innerHTML=`<div class="bagv" role="dialog" aria-modal="true" aria-label="유물 가방"><header><h2>유물 가방</h2><span>${ico('shard')}${game.shards}</span><button class="x" aria-label="닫기"><svg viewBox="0 0 9 9" width="18" height="18" shape-rendering="crispEdges"><path fill="#ffe9c8" d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z"/></svg></button></header>
+      <div class="rslots">${slots()}</div>
+      <section class="bd" style="--gc:${GRADES[x.g][1]}"><span class="pic${lv?'':' hid'}">${rxIco(sel,2)}</span><div><b>${lv?x.name:'???'}</b> <small>${GRADES[x.g][0]}${lv?` Lv ${lv}`:''}</small><p>${lv?(on?game.rxNow(sel):game.rxText(sel)):'아직 못 뽑은 유물이야'}</p>${lv&&lv<RX_MAX&&sel!=='book'?`<p class="nx">다음 단계 ${vOf(x,lv+1)}</p>`:lv?'<p class="nx">끝까지 자랐어</p>':''}</div>
+      <button class="eqb${on?' off':''}" ${!lv||lock||full?'disabled':''}>${on?'빼기':'끼기'}</button></section>
+      <p class="hint">${lock?'낀 유물은 이번 판이 끝난 뒤에 바꿀 수 있어':full?'자리가 다 찼어. 위에서 하나를 골라 먼저 빼 줘':`모은 유물 ${n} / ${RX.length}`}</p>
+      <div class="rxs">${[...RX].sort((a,b)=>!!game.rx[b.id]-!!game.rx[a.id]||b.g-a.g).map(r=>`<button data-r="${r.id}" class="${game.rx[r.id]?'':'no'}${game.eq.includes(r.id)?' eq':''}" aria-pressed="${r.id===sel}" aria-label="${game.rx[r.id]?r.name:'못 뽑은 유물'}" style="--gc:${GRADES[r.g][1]}">${rxIco(r.id)}${game.rx[r.id]?`<i class="l">${game.rx[r.id]}</i>`:''}</button>`).join('')}</div>
+      <footer><button class="p1">1번 뽑기<span>${game.gn?ico('shard')+GACHA_1:'무료'}</span></button><button class="p10">10번 뽑기<span>${ico('shard')}${GACHA_10}</span></button></footer>
+      <p class="hint">${GRADES.map(q=>`<i style="color:${q[1]}">${q[0]} ${q[2]}%</i>`).join(' ')}<br>${PITY-game.gp}번 안에 전설 이상이 꼭 나와</p></div>`;
+    el.classList.remove('hidden');
+    const pick=e=>{ const b=e.target.closest('[data-r]'); if(b?.dataset.r){ SND.tap(); bag(then,b.dataset.r); } }; el.querySelector('.rxs').onclick=pick; el.querySelector('.rslots').onclick=pick;
+    el.querySelector('.eqb').onclick=()=>{ if(game.equip(sel)){ on?SND.swap():SND.relic(); checkQuests(); game.save(); bag(then,sel); } else SND.deny(); };
+    el.querySelector('.p1').onclick=()=>pull(1,then); el.querySelector('.p10').onclick=()=>pull(10,then); el.querySelector('.x').onclick=()=>close(()=>{ persist(); then?.(); });
   }
   const slots=()=>[0,1,2].map(i=>{ const id=game.eq[i]; return id?`<button data-r="${id}" style="--gc:${GRADES[RXOF(id).g][1]}">${rxIco(id)}<i class="l">${game.rx[id]}</i></button>`:'<button data-r="" class="e" aria-label="빈 칸">+</button>'; }).join('');
   // 다른 화면에 넣는 요약 칸
-  function panel(then){ const d=document.createElement('div'); d.className='rxp'; d.innerHTML=`<div class="rslots">${slots()}</div><div class="rxl">${game.eq.length?game.eq.map(id=>`<p><b style="color:${GRADES[RXOF(id).g][1]}">${RXOF(id).name}</b> ${game.rxText(id)}</p>`).join(''):'<p>유물을 뽑아서 세 개까지 낄 수 있어. 별조각으로만 뽑아.</p>'}</div><button class="gbtn">${game.gn?`유물 뽑기 · 가방 ${ico('shard')}${game.shards}`:'첫 유물 무료로 뽑기'}</button>`; d.onclick=()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 눌러줘'); SND.wake(); SND.open(); bag(then); }; return d; }
+  function panel(then){ const d=document.createElement('div'); d.className='rxp'; d.innerHTML=`<div class="rslots">${slots()}</div><div class="rxl">${game.eq.length?game.eq.map(id=>`<p><b style="color:${GRADES[RXOF(id).g][1]}">${RXOF(id).name}</b> ${game.rxNow(id)}</p>`).join(''):'<p>유물을 뽑아서 세 개까지 낄 수 있어. 별조각으로만 뽑아.</p>'}</div><button class="gbtn">${game.gn?`유물 뽑기 · 가방 ${ico('shard')}${game.shards}`:'첫 유물 무료로 뽑기'}</button>`; d.onclick=()=>{ if(game.spinning) return toast('릴이 멈춘 다음에 눌러줘'); SND.wake(); SND.open(); bag(then); }; return d; }
   return {bag,pull,panel};
 })();

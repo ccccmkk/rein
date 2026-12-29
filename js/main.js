@@ -274,11 +274,11 @@ async function doSpin(){
   persist();
   await reveal(result);
   const x=result.total/result.bet;
-  if(x>=10) quest('big'); if(x>=500) quest('x500'); if(tierOf(result)===3) quest('jackpot');
+  if(x>=10) quest('big'); if(x>=500) quest('x500'); if(tierOf(result)===3){ quest('jackpot'); game.tally('jack'); }
   if(allIn&&result.total>result.bet) quest('allin');
   if(Object.values(result.wins.reduce((a,w)=>(a[w.sym]=(a[w.sym]||0)+1,a),{})).some(n=>n>=5)) quest('quint');
   if(result.wins.length&&result.wins.length>=result.lineCount) quest('bingo');
-  if(game.floorState==='clear'&&game.spinsLeft===0) quest('last');
+  if(game.floorState==='clear'){ if(game.spinsLeft===0) quest('last'); if(game.floorSpins<=1) quest('onehit'); if(game.js.back) quest('back'); if(result.boosts.some(b=>b.name==='외줄 승부 1줄')) quest('solo'); }
   checkQuests(); updateFloor(); updateBalance(); updateHistory(); buildConsumableBar(); updateBet();
   for(const [r,c] of game.js.held||[]) cellEls[r]?.[c]?.classList.add('held'); // 다음 스핀까지 남는 별
   if(game.js.edge&&game.js.edge===(game.fxOf('edge')||8)&&edge0<game.js.edge) SKILL.event('edge',{fast:autoOn}); if((game.js.ghosts||0)>ghost0) SKILL.event('ghost',{fast:autoOn,t:`망령 ${game.js.ghosts}`});
@@ -337,19 +337,24 @@ async function showQuests(){
   if(questOn) return; questOn=true;
   while(questQueue.length){
     const q=questQueue.shift(),el=document.createElement('div'); el.className='quest-pop';
-    el.innerHTML=`${ico(q[1])}<div><small>도전과제 달성</small><b>${q[2]}</b></div><span>${ico('uni')}+${q[3]}</span>`;
+    el.innerHTML=`${qIcon(q[1])}<div><small>도전과제 달성</small><b>${q[2]}</b></div><span>${ico('uni')}+${q[3]}</span>`;
     document.body.appendChild(el); SND.buy(); buzz(30); await delay(1900); el.remove();
   }
   questOn=false;
 }
+const QG=[['전체',()=>1],['등반',k=>/^(floor|boss|mons|run|last|onehit|back|bust|phx)/.test(k)],['성장',k=>/^(job|evo|grid|stack|spin|total)/.test(k)],['유물',k=>/^(pull|own|eq|rx)/.test(k)],['행운',k=>/^(hex|curse|god|x10|perf|jack|ult|big|x500|quint|bingo|allin|solo)/.test(k)],['대결',k=>/^duel/.test(k)],['시간',k=>/^time/.test(k)]];
+let qTab=0;
+const qIcon=k=>/^[mb]_/.test(k)?`<i class="mi" style="--m:${MON_ART.indexOf(k)}"></i>`:ico(k);
 function buildQuests(){
-  const el=$('quest-content');
-  const list=QUESTS.map(q=>({q,done:UNI.has('rein',q[0]),v:q[4]?Math.min(1,Math.max(0,q[4](game))/q[5]):0}));
-  for(let f=60,n=Math.floor(game.bestFloor/10)*10+10;f<=n;f+=10) list.push({q:['floor'+f,'trophy',f+'층 도달',200,g=>g.bestFloor,f],done:UNI.has('rein','floor'+f),v:game.bestFloor/f});
-  list.sort((a,b)=>a.done-b.done||b.v-a.v);
+  const el=$('quest-content'),val=q=>Math.max(0,q[4](game)),say=(q,v)=>/^time/.test(q[0])?`${playText(Math.min(v,q[5]))} / ${playText(q[5])}`:`${fmtS(Math.min(Math.floor(v),q[5]))} / ${fmtS(q[5])}`;
+  const all=QUESTS.map(q=>({q,done:UNI.has('rein',q[0]),v:q[4]?Math.min(1,val(q)/q[5]):0,n:q[4]?val(q):0}));
+  for(let f=60,n=Math.floor(game.bestFloor/10)*10+10;f<=n;f+=10) if(!all.some(x=>x.q[0]==='floor'+f)) all.push({q:['floor'+f,'trophy',f+'층 도달',200,g=>g.bestFloor,f],done:UNI.has('rein','floor'+f),v:game.bestFloor/f,n:game.bestFloor});
+  const list=all.filter(x=>QG[qTab][1](x.q[0])).sort((a,b)=>a.done-b.done||b.v-a.v),dn=L=>L.filter(x=>x.done).length;
   el.innerHTML=`<div class="uni-box">${ico('uni')}<div><small>유니코인</small><b>${UNI.balance.toLocaleString()}</b></div><p>KCM UNIVERSE 게임들이 같이 쓰는 코인이야. 여기선 층에 실패했을 때 스핀을 더 사거나 별조각으로 바꿀 수 있어.</p></div>
-    <div class="sect">${list.filter(x=>x.done).length} / ${list.length} 달성</div>`+
-    list.map(({q,done,v})=>`<div class="shop-item${done?' q-done':''}"><span class="shop-emoji">${ico(q[1])}</span><div class="shop-info"><div class="shop-name">${q[2]}</div>${done?'<div class="shop-desc">달성!</div>':q[4]?`<div class="q-bar"><i style="width:${Math.floor(v*100)}%"></i></div>`:''}</div><b class="q-coin">${ico('uni')}${q[3]}</b></div>`).join('');
+    <div class="qtabs">${QG.map(([n],i)=>`<button data-i="${i}" aria-pressed="${i===qTab}">${n}</button>`).join('')}</div>
+    <div class="sect">${QG[qTab][0]} ${dn(list)} / ${list.length} 달성</div>`+
+    list.map(({q,done,v,n})=>`<div class="shop-item${done?' q-done':''}"><span class="shop-emoji">${qIcon(q[1])}</span><div class="shop-info"><div class="shop-name">${q[2]}</div>${done?'<div class="shop-desc">달성!</div>':q[4]?`<div class="q-bar"><i style="width:${Math.floor(v*100)}%"></i></div><small class="qn">${say(q,n)}</small>`:''}</div><b class="q-coin">${ico('uni')}${q[3]}</b></div>`).join('');
+  el.querySelector('.qtabs').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b){ qTab=+b.dataset.i; SND.tap(); buildQuests(); } };
 }
 
 async function clearFloor(){
@@ -577,7 +582,7 @@ function chgStart(){
 }
 function chgEnd(fire){
   clearTimeout(holdWait); if(!hold) return; const {c,v}=hold; hold=null; holdSkip=true; setTimeout(()=>holdSkip=false,400); $('chg').classList.add('hidden'); $('spin-btn').classList.remove('hold'); if(!fire) return;
-  game.chg={t:c.t,v}; const top=c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2,p=FX.center($('spin-btn')); if(top){ FX.burst(...p,30,'#ffe07a',420); FX.ring(...p,190,'#ffe07a'); SND.chime(3); buzz([20,20,60]); toast(`${c.name} 완벽!`); } else if(c.t==='sweet'&&v) toast('좋아!');
+  game.chg={t:c.t,v}; const top=c.t==='sweet'?v===2:c.t==='hold'?v>=3:v>=2,p=FX.center($('spin-btn')); if(top){ game.tally('perf'); FX.burst(...p,30,'#ffe07a',420); FX.ring(...p,190,'#ffe07a'); SND.chime(3); buzz([20,20,60]); toast(`${c.name} 완벽!`); } else if(c.t==='sweet'&&v) toast('좋아!');
   press(); if(!game.spinning) game.chg=null;
 }
 $('spin-btn').addEventListener('pointerdown',e=>{ if(e.button) return; holdSkip=false; clearTimeout(holdWait); if(!game.spinning) holdWait=setTimeout(chgStart,190); });
@@ -639,7 +644,7 @@ async function offerRevive(quick){
   if(game.floorWin<game.target&&UNI.balance>=c){
     const why=game.broke?'코인이 다 떨어졌어.':`${game.monster[1]} 체력이 ${fmt(game.target-game.floorWin)} 남았어.`;
     if(await ask({title:'이어서 할까?',text:`${why}\n유니코인 ${c}개로 스핀 5번을 더 받을 수 있어. (가진 유니코인 ${UNI.balance.toLocaleString()}개)`,ok:`${c}개 쓰기`,cancel:'그만하기'})&&UNI.spend('rein',c)){
-      game.revive(); persist(true); $('ask').classList.add('hidden'); MUSIC.duck(2.6,.02); if(FX.calm) SND.bless(); await story('revive'); mood=null; $('slot-view').classList.remove('fallen'); refreshAll(); updateMusic(); return;
+      game.revive(); game.js.back=1; persist(true); $('ask').classList.add('hidden'); MUSIC.duck(2.6,.02); if(FX.calm) SND.bless(); await story('revive'); mood=null; $('slot-view').classList.remove('fallen'); refreshAll(); updateMusic(); return;
     }
   }
   endRun();
@@ -803,7 +808,8 @@ function buildUpgradeTab(){
   if(own.length){
     el.appendChild(head('이번 판 전리품'));
     const w=document.createElement('div'); w.className='relics'; el.appendChild(w);
-    w.innerHTML=own.map(r=>`<div class="relic" title="${r.desc}">${ico(r.e)}<b>${r.name}</b><small>${game.relic(r.id)}개 · ${accNow(r.id,game.relic(r.id))}</small></div>`).join('');
+    w.innerHTML=own.map(r=>`<button type="button" class="relic" data-r="${r.id}" aria-expanded="false">${ico(r.e)}<b>${r.name}</b><small>${accNow(r.id,game.relic(r.id))}</small></button>`).join('')+'<div class="rinfo" hidden></div>';
+    const inf=w.querySelector('.rinfo'); w.onclick=e=>{ const b=e.target.closest('[data-r]'); if(!b) return; SND.tap(); const open=b.getAttribute('aria-expanded')==='true'; w.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-expanded',!open&&x===b)); inf.hidden=open; if(!open){ const q=RELICS.find(x=>x.id===b.dataset.r),n=game.relic(q.id); let at=b; while(at.nextElementSibling&&at.nextElementSibling!==inf&&at.nextElementSibling.offsetTop===b.offsetTop) at=at.nextElementSibling; at.after(inf); inf.innerHTML=`${ico(q.e)}<div><b>${q.name}</b> ${n}개<p>${ACC[q.id][0]} ${accNow(q.id,n)}</p><p>하나 더 얻으면 <span class="nx">${ACC[q.id][1](n+1)}</span></p></div>`; } };
   }
   if(game.activePerks.length){
     el.appendChild(head('이번 판 특수 능력'));
@@ -850,10 +856,28 @@ function buildUpgradeTab(){
 $('mult-btn').onclick=()=>{ buildPayModal(); $('mult-modal').classList.remove('hidden'); };
 $('mult-close').onclick=()=>$('mult-modal').classList.add('hidden');
 $('mult-modal').onclick=e=>{ if(e.target===$('mult-modal')) $('mult-modal').classList.add('hidden'); };
+// 지금 받고 있는 효과. always는 늘 곱해지는 값, cond는 조건이 맞을 때
+function effectsNow(){
+  const g=game,A=[],C=[],up=k=>g.upgradeLevels[k]||0,add=(L,e,n,d,v)=>L.push({e,n,d,v});
+  const mul=(e,n,v)=>{ if(v>1.0001) add(A,e,n,'',v); };
+  mul('clover','타고난 운',1.1**(g.meta.m_luck||0)); if(g.hero==='rose') mul('flame','로제',1.3); mul('chart','전리품 줄 강화',1.15**g.relic('r_line')); mul('double','매치 배율 강화',1+.06*up('up_match_mult')); mul('chart','심볼 가치 강화',1+.05*up('up_sym_val')); const J=JOB(g.job4||g.job3); if(J) mul(J.e,`${J.name}, ${J.t[0]}`,J.fx.m||1);
+  for(const id of g.eq) add(C,'rx_'+id,RXOF(id).name,g.rxNow(id));
+  for(const x of g.hex){ const h=HEX.find(q=>q.id===x.id); add(C,h?h.e:'rx_ring',h?h.name:'저주받은 반지',`${h?h.desc:'당첨금이 오른다'} · ${x.left}스핀 남음`); }
+  for(const l of [g.job,g.job3,g.job4].filter(Boolean)){ const j=JOB(l); for(const t of [j.t,j.t2]) if(t) add(C,j.e,`${j.name}, ${t[0]}`,t[1]); }
+  if(g.hero&&g.hero!=='rose'){ const h=HEROES.find(q=>q.id===g.hero); add(C,h.id==='luna'?'wild':'coin',h.name,h.passive); }
+  for(const q of RELICS){ const n=g.relic(q.id); if(n&&q.id!=='r_line') add(C,q.e,q.name,`${ACC[q.id][0]} ${ACC[q.id][1](n)}`); }
+  for(const u of UPGRADES){ const n=up(u.id); if(n&&!['up_match_mult','up_sym_val'].includes(u.id)) add(C,u.e,u.name,ACC[u.id]?`${ACC[u.id][0]} ${ACC[u.id][1](n)}`:`${u.desc} · ${n}단계`); }
+  for(const id of g.activePerks){ const p=MILESTONE_PERKS.find(q=>q.id===id); if(p) add(C,p.e,p.name,p.desc); }
+  if(g.boss) add(C,'skull',g.boss.name,g.rule?g.boss.desc:'규칙을 훔쳐서 걸리지 않는다'); return {A,C,total:A.reduce((a,x)=>a*x.v,1)};
+}
+let payTab=0;
 function buildPayModal(){
   const probs=game.getSymbolProbabilities(),n=game.gridSize;
   const desc={wild:'아무 심볼 대신',bomb:'베팅 보너스',double:'줄 당첨 2배',gift:'큰 베팅 보너스',mega:`3개부터 개당 ${fmt(100*MEGA_SCALE[n]*game.bet*(1+(game.upgradeLevels.up_mega_jackpot||0)*.3))}`};
-  $('mult-body').innerHTML=`<div class="pay hd"><span>베팅 ${fmt(game.bet)} 기준</span><span>3개</span><span>4개</span><span>5개</span></div>`+
+  const tabs=`<div class="qtabs">${['배당','받는 효과'].map((t,i)=>`<button data-i="${i}" aria-pressed="${i===payTab}">${t}</button>`).join('')}</div>`; $('mult-body').onclick=e=>{ const b=e.target.closest('.qtabs [data-i]'); if(b){ payTab=+b.dataset.i; SND.tap(); buildPayModal(); } };
+  if(payTab){ const {A,C,total}=effectsNow(),row=x=>`<div class="ef">${ico(x.e)}<div><b>${x.n}</b>${x.d?`<p>${x.d}</p>`:''}</div>${x.v?`<em>${mulT(x.v)}</em>`:''}</div>`;
+    $('mult-body').innerHTML=tabs+`<div class="eft"><span>줄 당첨금에 늘 곱해지는 값</span><b>${mulT(total)}</b></div>${A.map(row).join('')||'<p class="odds">아직 없어</p>'}<div class="sect">조건이 맞으면 붙는 효과</div>${C.map(row).join('')||'<p class="odds">아직 없어</p>'}`; return; }
+  $('mult-body').innerHTML=tabs+`<div class="pay hd"><span>베팅 ${fmt(game.bet)} 기준</span><span>3개</span><span>4개</span><span>5개</span></div>`+
     game._pool.map(s=>`<div class="pay"><span>${ico(game.symTier(s.id)?s.id+'@'+game.symTier(s.id):s.id)} ${s.special?s.name:game.symName(s.id)} <small>${(probs[s.id]*100).toFixed(1)}%</small></span>${s.special?`<span class="wide">${desc[s.special]}</span>`:[3,4,5].map(k=>k<=n?`<b>${fmt(Math.max(1,Math.round(game.linePay(s.id,k))))}</b>`:'<span>-</span>').join('')}</div>`).join('');
 }
 
@@ -1072,7 +1096,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=38`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=39`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

@@ -142,6 +142,28 @@ const QUESTS = [
   ['allin','bag','올인하고 이기기',25],
   ['last','glass','마지막 스핀에 층 깨기',25],
   ['bust','skull','첫 파산',5],
+  ...[[75,400],[100,800],[150,2000]].map(([f,c])=>['floor'+f,'trophy',f+'층 도달',c,g=>g.bestFloor,f]),
+  ...[[300,600],[1000,1500]].map(([n,c])=>['boss'+n,'skull',`보스 ${n.toLocaleString()}번 꺾기`,c,g=>g.bosses,n]),
+  ...[[30000,250],[100000,700]].map(([n,c])=>['spin'+n,'flame',`${n.toLocaleString()}번 돌리기`,c,g=>g.spinCount,n]),
+  ...[[1800,10,'30분'],[3600,20,'1시간'],[10800,50,'3시간'],[36000,120,'10시간'],[108000,300,'30시간'],[360000,1000,'100시간']].map(([n,c,t])=>['time'+n,'glass',`${t} 플레이`,c,g=>g.playSec,n]),
+  ...[[10,20],[50,80],[100,200]].map(([n,c])=>['run'+n,'bag',`${n}판 끝내기`,c,g=>g.runNo-1,n]),
+  ...[[1,10],[10,30],[50,100],[200,400]].map(([n,c])=>['pull'+n,'gift',n===1?'첫 유물 뽑기':`유물 ${n}번 뽑기`,c,g=>g.gn,n]),
+  ...[[5,20],[15,80],[25,250],[31,1000]].map(([n,c])=>['own'+n,'rx_jar',n===31?'유물 모두 모으기':`유물 ${n}종 모으기`,c,g=>Object.keys(g.rx).length,n]),
+  ['eq3','rx_loop','유물 세 개 끼기',15,g=>g.eq.length,3],
+  ['rxmax','rx_heart','유물 하나 끝까지 키우기',150,g=>Math.max(0,...Object.values(g.rx)),5],
+  ['rxleg','rx_dice','전설 유물 얻기',100,g=>Object.keys(g.rx).filter(k=>RXOF(k).g>=3).length,1],
+  ['rxmyth','rx_star','신화 유물 얻기',400,g=>Object.keys(g.rx).filter(k=>RXOF(k).g>=4).length,1],
+  ...[[10,15],[50,60],[200,250]].map(([n,c])=>['hex'+n,'x2',`룰렛 ${n}번 돌리기`,c,g=>g.cnt.hex||0,n]),
+  ['hexall','eye','룰렛 7종 모두 만나기',150,g=>WHEELS.filter(w=>g.cnt['w_'+w.id]).length,7],
+  ['curse20','skull','저주 20번 견디기',60,g=>g.cnt.bad||0,20],
+  ['god','star','모 아니면 도에서 천국 뽑기',40,g=>g.cnt.god||0,1],['x10','mega','배율 룰렛에서 ×10 뽑기',80,g=>g.cnt.x10||0,1],
+  ...[[1,10],[30,50],[200,250]].map(([n,c])=>['perf'+n,'ticket',n===1?'꾹 누르기 첫 완벽':`꾹 누르기 완벽 ${n}번`,c,g=>g.cnt.perf||0,n]),
+  ...[[10,60],[100,300]].map(([n,c])=>['jack'+n,'crown',`JACKPOT ${n}번`,c,g=>g.cnt.jack||0,n]),
+  ...[[10,15],[100,80],[500,300]].map(([n,c])=>['ult'+n,'battery',`필살기 ${n}번 쓰기`,c,g=>g.cnt.ult||0,n]),
+  ['back','shield','부활하고 그 층 깨기',60],['phx','rx_phoenix','불사조 깃털로 되살아나기',80,g=>g.cnt.phx||0,1],
+  ['solo','coin','외줄 승부로 한 줄만 맞혀 층 깨기',80],['onehit','flame','몬스터를 첫 스핀에 잡기',30],
+  ['mons','m_slime','몬스터 16종 모두 잡기',200,g=>MONSTERS.flat().filter(m=>g.cnt[m[0]]).length,16],['bossall','skull','보스 6종 모두 잡기',150,g=>BOSSES.filter(b=>g.cnt['b_'+b.id]).length,6],
+  ...[[50,300]].map(([n,c])=>['duel'+n,'trophy',`대결 ${n}번 이기기`,c,g=>g.duelW,n]),
 ];
 // 스테이지마다 사는 몬스터 두 마리. 순서는 ZONES와 같다
 const MONSTERS = [[['m_slime','슬라임'],['m_bunny','풀잎 토끼']],[['m_bat','박쥐'],['m_cat','네온 고양이']],[['m_crab','집게발'],['m_octo','소라 문어']],[['m_shroom','독버섯'],['m_acorn','도토리 병정']],[['m_fox','가면 여우'],['m_kasa','우산 도깨비']],[['m_wisp','불도깨비'],['m_ember','용암 도마뱀']],[['m_penguin','펭귄 기사'],['m_frost','얼음 정령']],[['m_ghost','유령'],['m_jelly','별 해파리']]];
@@ -387,7 +409,7 @@ class SlotGame{
     this.runSpins=0;
     this.runMax=1000;
     this.runNo=1;
-    this.shards=0; this.rx={}; this.eq=[]; this.gn=0; this.gp=0; this.gr=0; this.phx=0; this.chg=null; this.cg=null;
+    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.gn=0; this.gp=0; this.gr=0; this.phx=0; this.chg=null; this.cg=null;
     this.meta={};
     this.pin=null;
     this.savedAt=0;
@@ -452,7 +474,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   rollHex(){
     if(this.dv<2||this.floor<HEX_FLOOR||this.floorState!=='play'||Math.random()>=HEX_RATE*(this.fxOf('bless')?2:1)*(this.rv('mark')||1)) return null;
     const W=this.fxOf('bless')?WHEELS[1]:(()=>{ let r=Math.random()*WHEELS.reduce((a,x)=>a+x.w,0); return WHEELS.find(x=>(r-=x.w)<0)||WHEELS[0]; })();
-    const slots=W.s().map(x=>typeof x==='string'?HEX.find(h=>h.id===x):x),at=Math.floor(Math.random()*slots.length),h=slots[at],out=how=>({h,how,wheel:W,slots,at}); let how='';
+    const slots=(this.tally('hex'),this.tally('w_'+W.id),W.s()).map(x=>typeof x==='string'?HEX.find(h=>h.id===x):x),at=Math.floor(Math.random()*slots.length),h=slots[at],out=how=>({h,how,wheel:W,slots,at}); let how=''; if(h.bad) this.tally('bad'); if(h.id==='god'||h.id==='x10') this.tally(h.id);
     if(h.bad&&this.fxOf('block')) return out('block');
     if(h.bad&&this.rv('ring')) this.hex=[...this.hex.filter(x=>x.id!=='ring'),{id:'ring',left:3}];
     if(h.bad&&this.rv('book')){ this.charge=this.heroInfo?.need||0; return out('book'); }
@@ -473,7 +495,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   get skillReady(){ return !!this.hero&&!this.skillOn&&this.charge>=this.heroInfo.need; }
   useSkill(){
     if(this.spinning||!this.skillReady) return false;
-    this.charge=0; this.js.coil=0; if(this.rv('heart')) this.js.heart=2; this.rung=Math.random()<this.rv('echo'); if(this.rung) this.charge=this.heroInfo.need;
+    this.tally('ult'); this.charge=0; this.js.coil=0; if(this.rv('heart')) this.js.heart=2; this.rung=Math.random()<this.rv('echo'); if(this.rung) this.charge=this.heroInfo.need;
     if(this.job==='curse') this._hurt('eye','영혼 계약',this.target*.25);
     else if(this.job==='thief'){ const d=Math.round((this.target-this.floorWin)*(this.fxOf('heist')||.4)); this._hurt('bag','한탕',d); this.balance+=d; this.runEarn+=d; this.totalEarn+=d; this.bestRun=Math.max(this.bestRun,this.runEarn); this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance); }
     else if(this.job==='dance') this.js.wild=3;
@@ -485,6 +507,8 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   // 저주로 깎는 건 다 합쳐 한 층에 70%까지. 나머지는 스핀으로 잡아야 한다
   _hurt(e,name,d){ if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; return {e,name,add:d}; }
   relic(id){ return this.relics[id]||0; }
+  tally(k,n=1){ this.cnt={...this.cnt,[k]:(this.cnt[k]||0)+n}; } // 도전과제에 쓰는 횟수
+  rxNow(id){ const v=this.rv(id); return v?RXOF(id).d(+v.toFixed(2)):this.rxText(id); }
   // 낀 유물의 지금 힘. 안 꼈거나 대결 중이면 0. 무한의 고리는 다른 유물을 키운다
   rv(id){
     if(this.flat||!this.eq.includes(id)) return 0; const x=RXOF(id),l=this.rx[id]||1,v=x.a+x.b*(l-1); if(id==='loop'||!this.eq.includes('loop')) return v;
@@ -522,6 +546,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
   // 층을 깼다: 보상을 받고 다음 층으로. 유물 고르기는 pendingMilestone이 맡는다
   nextFloor(){
+    this.tally(this.monster[0]);
     const got=this.floorReward(),boss=!!this.boss;
     this.balance+=got; this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance);
     if(boss){ this.shards+=3; this.bosses++; const h=this.log(); if(h) h.b++; }
@@ -558,7 +583,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -1125,7 +1150,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(J==='curse'&&!this.flat){ st.deep=(st.deep||0)+1+(flat.includes('wild')?1:0); const cap=this.target*.6-(st.cursed||0),h=this._hurt('eye',`저주 ${st.deep}`,Math.min(cap,this.target*(this.dv>1?.009:.0036)*st.deep)); if(h){ st.cursed=(st.cursed||0)+h.add; hits.push(h); } }
     if(F('dot')&&!this.flat){ const h=this._hurt('glass',E.t[0],Math.min(this.target*F('dot'),this.target*(this.job4?.2:.15)-(st.night||0))); if(h){ st.night=(st.night||0)+h.add; hits.push(h); } }
     if(J==='oni'&&!this.flat&&this.floorWin<this.target&&this.target-this.floorWin<this.target*(F('exec')||.18)){ const h=this._hurt('skull','처형!',this.target); if(h){ st.killed=true; if(F('reap')) this.charge=this.heroInfo.need; hits.push(h); } }
-    let phoenix=false; if(this.rv('phoenix')&&!this.phx&&this.floorState==='fail'){ this.phx=1; phoenix=true; this.floorSpins=Math.max(0,this.floorSpins-Math.floor(this.rv('phoenix'))); }
+    let phoenix=false; if(this.rv('phoenix')&&!this.phx&&this.floorState==='fail'){ this.phx=1; phoenix=true; this.tally('phx'); this.floorSpins=Math.max(0,this.floorSpins-Math.floor(this.rv('phoenix'))); }
     this.lastHit=this.floorWin-hpBefore;
     this.runEarn+=total;
     this.totalEarn+=total;
@@ -1166,7 +1191,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   getState(){
     return {
-      rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, phx:this.phx,
+      cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, phx:this.phx,
       season:SEASON, gift:this.gift,
       balance:this.balance,
       gridSize:this.gridSize,
@@ -1243,7 +1268,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.runSpins=s.runSpins??(s.meta?0:this.spinCount);
     this.runMax=s.runMax??this.balance;
     this.runNo=s.runNo??1;
-    this.shards=s.shards??0; this.rx=Object.fromEntries(Object.entries(s.rx||{}).filter(([k,v])=>RXOF(k)&&v>0).map(([k,v])=>[k,Math.min(RX_MAX,Math.floor(v))])); this.eq=(Array.isArray(s.eq)?s.eq:[]).filter(k=>this.rx[k]).slice(0,RX_SLOTS); this.gn=+s.gn||0; this.gp=+s.gp||0; this.gr=+s.gr||0; this.phx=+s.phx||0; this.chg=null; this.cg=null;
+    this.shards=s.shards??0; this.cnt=s.cnt&&typeof s.cnt==='object'?{...s.cnt}:{}; this.rx=Object.fromEntries(Object.entries(s.rx||{}).filter(([k,v])=>RXOF(k)&&v>0).map(([k,v])=>[k,Math.min(RX_MAX,Math.floor(v))])); this.eq=(Array.isArray(s.eq)?s.eq:[]).filter(k=>this.rx[k]).slice(0,RX_SLOTS); this.gn=+s.gn||0; this.gp=+s.gp||0; this.gr=+s.gr||0; this.phx=+s.phx||0; this.chg=null; this.cg=null;
     this.meta=s.meta??{};
     this.pin=s.pin??null;
     this.savedAt=s.savedAt??0;
