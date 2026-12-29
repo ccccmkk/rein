@@ -934,11 +934,16 @@ function switchTab(tab){
 }
 let rankBy='best_run';
 const RANKS={best_run:'한 판 최고',total_coins:'전체 코인',best_floor:'최고 층',duel:'대결'};
+// 전적 한 줄을 누르면 운 대결과 능력치 대결로 나뉜다. 나누어 세기 전의 기록은 따로 적는다
+function duelRow(title,all,by,open){
+  if(!all.t) return `<div class="wide">${title}<b>아직 없어</b></div>`; const q=k=>duelOf(...(Array.isArray(by?.[k])?by[k]:[0,0,0])),L=q('luck'),S=q('stat'),old=duelOf(all.w-L.w-S.w,all.l-L.l-S.l,all.d-L.d-S.d),line=(n,x,d)=>`<p><span>${n}<small>${d}</small></span><b>${x.t?`${x.text} · ${x.rate}%`:'아직 없어'}</b></p>`;
+  return `<details class="wide dsp"${open?' open':''}><summary>${title}<b>${all.text} · 승률 ${all.rate}%</b></summary>${line('운 대결',L,'같은 조건, 운으로만')}${line('능력치 대결',S,'키운 만큼 유리')}${old.t?line('예전 기록',old,'종류를 나누기 전'):''}</details>`;
+}
 const duelOf=(w,l,d)=>{ const n=v=>Math.max(0,Math.floor(+v||0)); w=n(w); l=n(l); d=n(d); const t=w+l+d; return {w,l,d,t,text:t?`${w}승 ${l}패${d?` ${d}무`:''}`:'',rate:w+l?Math.round(w/(w+l)*100):0}; };
 async function buildRank(){
   const el=$('rank-content');
   el.innerHTML=`<div class="rank-tabs">${Object.entries(RANKS).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===rankBy}">${n}</button>`).join('')}</div>
-    <div class="stats"><div>내 한 판 최고<b>${fmt(game.bestRun)}</b></div><div>내 전체 코인<b>${fmt(game.totalEarn)}</b></div><div>내 최고 층<b>${game.bestFloor}층</b></div><div class="wide">내 대결 전적<b>${(q=>q.t?`${q.text} · 승률 ${q.rate}%`:'아직 없어')(duelOf(game.duelW,game.duelL,game.duelD))}</b></div><div class="wide">내 플레이 시간<b id="my-play">${playText(game.playSec)}</b></div></div><button class="my-prof">내 캐릭터별 기록 보기</button><div id="lobby"></div><div id="rank-list"></div>`;
+    <div class="stats"><div>내 한 판 최고<b>${fmt(game.bestRun)}</b></div><div>내 전체 코인<b>${fmt(game.totalEarn)}</b></div><div>내 최고 층<b>${game.bestFloor}층</b></div>${duelRow('내 대결 전적',duelOf(game.duelW,game.duelL,game.duelD),game.duelBy,rankBy==='duel')}<div class="wide">내 플레이 시간<b id="my-play">${playText(game.playSec)}</b></div></div><button class="my-prof">내 캐릭터별 기록 보기</button><div id="lobby"></div><div id="rank-list"></div>`;
   el.querySelector('.rank-tabs').onclick=e=>{ const k=e.target.dataset.k; if(k){ rankBy=k; buildRank(); } };
   el.querySelector('.my-prof').onclick=()=>{ SND.wake(); showProfile(); };
   const list=$('rank-list'),say=t=>{ list.innerHTML='<div class="rank-loading"></div>'; list.firstChild.textContent=t; };
@@ -967,7 +972,7 @@ function showProfile(r){
   const me=!r||r.nickname===playerNick,hs=(me?(game.log(),game.hs):r.hs)||{},jobs=(me?game.jobs:Array.isArray(r.jobs)?r.jobs:[]),num=v=>Math.max(0,Math.floor(+v||0)),m=$('run-modal');
   const now=me?game.hero:r.hero,nowJob=me?game.look:r.job4||r.job3||r.job,open=JOBS.filter(j=>jobs.includes(j.id)).length;
   m.innerHTML=`<div class="sheet prof" role="dialog" aria-modal="true"><h2></h2>
-    <div class="stats"><div>최고 층<b>${me?game.bestFloor:num(r.best_floor)||1}층</b></div><div>한 판 최고<b>${fmt(me?game.bestRun:num(r.best_run))}</b></div><div>열린 직업<b>${open} / ${JOBS.length}</b></div><div class="wide">대결 전적<b>${(q=>q.t?`${q.text} · 승률 ${q.rate}%`:'아직 없어')(me?duelOf(game.duelW,game.duelL,game.duelD):duelOf(r.dw,r.dl,r.dd))}</b></div></div>`+
+    <div class="stats"><div>최고 층<b>${me?game.bestFloor:num(r.best_floor)||1}층</b></div><div>한 판 최고<b>${fmt(me?game.bestRun:num(r.best_run))}</b></div><div>열린 직업<b>${open} / ${JOBS.length}</b></div>${duelRow('대결 전적',me?duelOf(game.duelW,game.duelL,game.duelD):duelOf(r.dw,r.dl,r.dd),me?game.duelBy:r.db,rankBy==='duel')}</div>`+
     HEROES.map(h=>{ const x=hs[h.id],played=x&&(num(x.f)>1||num(x.n)||num(x.e)||num(x.s)),cur=now===h.id,look=cur&&JOB(nowJob)?.hero===h.id?nowJob:h.id;
       return `<section class="pf${played||cur?'':' none'}"><div class="pf-top"><span class="rank-face">${heroArt(look)}</span><div><b>${h.name}</b>${cur?'<em>지금 하는 중</em>':''}<p>${played?`최고 <i>${num(x.f)||1}층</i> · 끝낸 판 <i>${num(x.n)}</i> · 보스 <i>${num(x.b)}</i><br>한 판 최고 <i>${fmt(num(x.e))}</i><br>플레이 <i>${playText(num(x.s))}</i>`:'아직 기록이 없어'}</p></div></div>
         ${treeHtml(h,jobs,cur&&JOB(nowJob)?.hero===h.id?nowJob:null,'div',(j,ok)=>{ const f=num(x?.j?.[j.id]); return `<small>${ok?f?f+'층':'열림':'잠김'}</small>`; })}</section>`; }).join('')+
@@ -1098,7 +1103,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=41`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=42`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:ZONES[p][1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

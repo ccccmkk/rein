@@ -147,13 +147,13 @@ const DUEL=(()=>{
   function bar(d){ const a=d.A.sum,b=d.B.sum; $('duel').querySelector('.dbar i').style.width=(a+b?Math.max(6,Math.min(94,a/(a+b)*100)):50)+'%'; }
   async function finish(d,why){
     if(d.over) return; d.over=true; clearTimeout(timer); await delay(500); if(D!==d) return;
-    const w=why?1:Math.sign(d.A.sum-d.B.sum),W=w>=0?d.A:d.B,L=w>=0?d.B:d.A; if(w>0) game.duelW++; else if(w<0) game.duelL++; else game.duelD++;
+    const w=why?1:Math.sign(d.A.sum-d.B.sum),W=w>=0?d.A:d.B,L=w>=0?d.B:d.A; game.duelEnd(d.mode,w);
     if(w){ setPose(W,0); if(!FX.calm){ SND.riser(.45); await delay(480); } setPose(W,W.hero==='mint'?1:2); SND.slash(1); SND.hitHeavy(2); SND.boom(); FX.quake(); const [x,y]=FX.center(L.el.querySelector('.dh')); FX.burst(x,y,46,'#ffe07a',560); FX.ring(x,y,220); FX.light(x,y); L.el.classList.add('lose'); W.el.classList.add('winner'); await delay(700); }
     if(D!==d) return; w>0?SND.jackpot():w<0?SND.over():SND.big(); if(w>0){ FX.fountain(40); buzz([80,40,160]); quest('duel1'); }
-    checkQuests(); persist(true); const el=$('duel'); el.querySelector('.dmsg').innerHTML=`<b class="res ${w>0?'w':w<0?'l':''}">${w>0?'승리!':w<0?'패배':'무승부'}</b><small>${why||`${fmt(d.A.sum)} 대 ${fmt(d.B.sum)}`} · 내 전적 ${game.duelW}승 ${game.duelL}패</small>`;
+    checkQuests(); persist(true); const el=$('duel'); el.querySelector('.dmsg').innerHTML=`<b class="res ${w>0?'w':w<0?'l':''}">${w>0?'승리!':w<0?'패배':'무승부'}</b><small>${why||`${fmt(d.A.sum)} 대 ${fmt(d.B.sum)}`} · ${MODES[d.mode][0]} 전적 ${(a=>`${a[0]}승 ${a[1]}패`)(game.duelBy[d.mode]||[0,0])}</small>`;
     el.querySelector('.dbtn').innerHTML=`<button class="quit">나가기</button>${why?'':'<button class="again">다시 붙기</button>'}`; el.querySelector('.quit').onclick=leave; const ag=el.querySelector('.again'); if(ag) ag.onclick=()=>{ const p=people[d.B.id]; leave(); p?invite(p,d.mode,d.n):toast('상대가 나갔어'); };
   }
-  function leave(){ const d=D; if(!d) return; if(!d.over){ say(d.B.id,'leave',{id:d.id}); game.duelL++; persist(true); } D=null; clearTimeout(timer); removeEventListener('resize',fit); $('duel')?.remove(); track(); if(!$('rank-view').classList.contains('hidden')) buildRank(); }
+  function leave(){ const d=D; if(!d) return; if(!d.over){ say(d.B.id,'leave',{id:d.id}); game.duelEnd(d.mode,-1); persist(true); } D=null; clearTimeout(timer); removeEventListener('resize',fit); $('duel')?.remove(); track(); if(!$('rank-view').classList.contains('hidden')) buildRank(); }
   function gone(k){ if(M?.p.id===k){ M=null; shut(); track(); toast('상대가 나갔어'); } if(inv?.from===k){ inv=null; shut(); track(); } const d=D; if(d&&!d.over&&d.B.id===k) finish(d,d.B.nick+' 나감'); }
 
   // ── 랭킹 탭의 접속자 목록

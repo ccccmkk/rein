@@ -425,7 +425,7 @@ class SlotGame{
     this.totalEarn=0;
     this.bestSpin=0;
     this.bosses=0;
-    this.duelW=0; this.duelL=0; this.duelD=0;
+    this.duelW=0; this.duelL=0; this.duelD=0; this.duelBy={}; // 종류별 [승, 패, 무]
     this.revives=0;
     this.hero=null;
     this.charge=0;
@@ -507,6 +507,8 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   // 저주로 깎는 건 다 합쳐 한 층에 70%까지. 나머지는 스핀으로 잡아야 한다
   _hurt(e,name,d){ if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; return {e,name,add:d}; }
   relic(id){ return this.relics[id]||0; }
+  // 대결 결과: w는 1 승, -1 패, 0 무
+  duelEnd(mode,w){ if(w>0) this.duelW++; else if(w<0) this.duelL++; else this.duelD++; const a=[...(this.duelBy[mode]||[0,0,0])]; a[w>0?0:w<0?1:2]++; this.duelBy={...this.duelBy,[mode]:a}; }
   tally(k,n=1){ this.cnt={...this.cnt,[k]:(this.cnt[k]||0)+n}; } // 도전과제에 쓰는 횟수
   rxNow(id){ const v=this.rv(id); return v?RXOF(id).d(+v.toFixed(2)):this.rxText(id); }
   // 낀 유물의 지금 힘. 안 꼈거나 대결 중이면 0. 무한의 고리는 다른 유물을 키운다
@@ -583,7 +585,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -1230,7 +1232,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       bestRun:this.bestRun,
       totalEarn:this.totalEarn,
       bestSpin:this.bestSpin,
-      bosses:this.bosses, duelW:this.duelW, duelL:this.duelL, duelD:this.duelD,
+      bosses:this.bosses, duelW:this.duelW, duelL:this.duelL, duelD:this.duelD, duelBy:this.duelBy,
       revives:this.revives,
       hero:this.hero,
       charge:this.charge,
@@ -1284,7 +1286,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.bestRun=s.bestRun??old;
     this.totalEarn=s.totalEarn??old;
     this.bestSpin=s.bestSpin??0;
-    this.bosses=s.bosses??0; this.duelW=s.duelW??0; this.duelL=s.duelL??0; this.duelD=s.duelD??0;
+    this.bosses=s.bosses??0; this.duelW=s.duelW??0; this.duelL=s.duelL??0; this.duelD=s.duelD??0; this.duelBy=Object.fromEntries(['luck','stat'].filter(k=>Array.isArray(s.duelBy?.[k])).map(k=>[k,[0,1,2].map(i=>Math.max(0,Math.floor(+s.duelBy[k][i]||0)))]));
     this.revives=s.revives??0;
     this.hero=s.hero??null;
     this.charge=s.charge??0;
