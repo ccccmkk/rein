@@ -224,6 +224,57 @@ def evolve2(name,t):
     return s
 for t in(5,6,7,8):
     for b in('cherry','lemon','orange','grape','bell','star','diamond','money','crown'): D[f'{b}@{t}']=evolve2(b,t)
+# 45~70레벨: 성운, 천둥, 용신, 차원, 영겁, 창세
+def evolve3(name,t):
+    im=Image.fromarray(D[name].a).resize((24,24),0); s=Sp(); s.a[4:28,4:28]=np.array(im); a=s.a.astype(float); m=a[...,3]>0; rgb=a[...,:3].copy(); L=(rgb*[.3,.55,.15]).sum(-1)/255; ink=m&(rgb.sum(-1)<150); body=m&~ink
+    lo,hi=(np.percentile(L[body],2),np.percentile(L[body],98)) if body.any() else (0,1); v=np.clip((L-lo)/max(.05,hi-lo),0,1); ang=np.arctan2(Y-15.5,X-15.5); rad=np.hypot(X-15.5,Y-15.5); out=np.zeros((32,32,4)); rs=np.random.RandomState(sum(map(ord,name))+t)
+    def put(q,c): out[q,:3]=c[q] if getattr(c,'ndim',1)==3 else c; out[q,3]=255
+    P={9:'2c1048 7c2c90 e0569c ff9cb0 ffe0d0 ffffff',10:'5c3400 c88800 ffd000 fff060 ffffc0 ffffff',11:'06382c 0c7850 1cc070 7cf098 e0ffc8 ffffff',12:'101038 2c2ca0 3c70ff 60d0ff d0f8ff ffffff',13:'100c14 2c2430 5c4c50 b09468 f4d890 fffbe0',14:'c89838 f0c860 ffe8a0 fff8d8 ffffff ffffff'}[t]
+    ringn=lambda n: grow(m,n)&~(grow(m,n-1) if n>1 else m); H=lambda h:np.array([int(h[i:i+2],16) for i in(0,2,4)],float)
+    if t==9: # 별구름이 감싼다
+        for n,c in((4,'3c1c6c'),(3,'6c2c98'),(2,'b84cb0'),(1,'ff9cc8')): q=ringn(n); put(q&(np.sin(ang*3+n*.9+X*.25)+np.cos(Y*.4-n)>[-2,-2,-.5,-.1,.35][n]),H(c))
+    if t==10: # 갈라지는 번개
+        put(ringn(1),H('fff8a0'))
+        for k in range(6):
+            b=k/6*6.283+.35; x,y=15.5+np.cos(b)*8,15.5+np.sin(b)*8
+            for j in range(9):
+                x+=np.cos(b)*1.15+rs.uniform(-1.3,1.3); y+=np.sin(b)*1.15+rs.uniform(-1.3,1.3); i0,j0=int(round(y)),int(round(x))
+                for dy,dx,c in((0,0,'ffffff'),(0,1,'60b0ff'),(1,0,'3c6cf0')):
+                    if 0<=i0+dy<32 and 0<=j0+dx<32 and not m[i0+dy,j0+dx] and (out[i0+dy,j0+dx,3]==0 or c=='ffffff'): out[i0+dy,j0+dx]=(*H(c),255)
+    if t==11: # 양쪽 뿔과 비늘 불꽃
+        put(ringn(2),H('0c7850')); put(ringn(1),H('b8ff90'))
+        for sd in(-1,1):
+            for j in range(13): x=15.5+sd*(6+j*.62+np.sin(j*.35)*2.2); y=9-j*.72; w=max(1,int(3.2-j*.2)); 
+            for j in range(13):
+                x=15.5+sd*(5+j*.78); y=8.5-(j*.95-(j*j)*.03); w=max(1,int(3.6-j*.24))
+                for q in range(w):
+                    yy,xx=int(round(y+q)),int(round(x))
+                    if 0<=yy<32 and 0<=xx<32: out[yy,xx]=(*H('ffe07a' if q==0 else 'd89030'),255)
+        far=ringn(3)|ringn(4); put(far&(np.sin(ang*9)>.55)&(Y>14),H('1cc070'))
+    if t==12: # 어긋난 차원: 빨강과 파랑으로 갈라진 그림자
+        for dx,c in((-3,'ff3c6c'),(3,'20e0ff')): q=np.roll(m,dx,1); put(q&((Y//2)%3!=0),H(c)); q=np.roll(m,dx*2//3,1); put(q&((Y//2)%3==0),H(c))
+        put(ringn(1),H('ffffff')); sq=(np.maximum(abs(X-15.5),abs(Y-15.5))>14)&(np.maximum(abs(X-15.5),abs(Y-15.5))<15.6)&((X+Y)%7<4); put(sq,H('8c60ff'))
+    if t==13: # 멈춘 시계의 금테
+        d=np.abs(rad-14.4); put(d<1.1,H('c89838')); put(d<.5,H('fff0b0'))
+        for k in range(12): b=k/12*6.283; q=(np.hypot(X-15.5-np.cos(b)*12.3,Y-15.5-np.sin(b)*12.3)<(1.2 if k%3==0 else .8)); put(q,H('ffe07a'))
+        put(ringn(2),H('2c2430')); put(ringn(1),H('ffe07a'))
+    if t==14: # 날개와 빛살
+        put((np.sin(ang*12)>.35)&(rad<15.6)&(rad>9),H('ffe890'))
+        for sd in(-1,1):
+            for f in range(4):
+                for j in range(11-f): x=15.5+sd*(8+j*.75); y=11+f*3.1-j*(.95-f*.24); [out.__setitem__((int(round(y+q)),int(round(x))),(*H(c),255)) for q,c in((0,'ffffff'),(1,'d8ecff'),(2,'a8c8f8')) if 0<=int(round(y+q))<32 and 0<=int(round(x))<32]
+        put(ringn(2),H('ffc850')); put(ringn(1),H('ffffff'))
+    base=grd(P,v)
+    if t==9: base=base*.7+grd('40206c 8048d0 58a8ff ffb8e0 ffffff ffffff',np.clip((np.sin(X*.42+Y*.2)+1)/2*.6+v*.4,0,1))*.3
+    if t==11: base=np.where((((X+(Y//3)%2*2)%4==0)|(Y%3==0))[...,None],base*.8,base)
+    if t==12: base=np.where((Y%4==0)[...,None],base*.65+90,base)
+    if t==14: base=base*.75+grd('ffb8d0 fff0a0 b8ffd8 b0e0ff e0c0ff ffb8d0',((X+Y)/40)%1)*.25
+    k0={9:.1,10:.05,11:.05,12:.08,13:.06,14:.06}[t]; put(body,np.clip(rgb*k0+base*(1-k0),0,255)); put(ink,H({9:'240c38',10:'4c2800',11:'042018',12:'0c0c30',13:'0c0810',14:'a06c20'}[t]))
+    s.a=out.astype(np.uint8); c={9:'ffffff',10:'ffffff',11:'e0ffc8',12:'ffffff',13:'fff0b0',14:'ffffff'}[t]; n={9:7,10:3,11:3,12:4,13:3,14:4}[t]; F=[(3,4),(28,5),(4,27),(27,28),(15,1),(1,15),(30,17)]
+    for x,y in F[:n]: s.a[y,x]=(*H(c).astype(int),255); [s.a.__setitem__((y+dy,x+dx),(*H(c).astype(int),255)) for dx,dy in((1,0),(-1,0),(0,1),(0,-1)) if 0<=y+dy<32 and 0<=x+dx<32]
+    return s
+for t in range(9,15):
+    for b in('cherry','lemon','orange','grape','bell','star','diamond','money','crown'): D[f'{b}@{t}']=evolve3(b,t)
 NAMES=list(D)
 if __name__=='__main__':
     root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); os.makedirs(root+'/img',exist_ok=True)
