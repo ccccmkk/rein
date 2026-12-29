@@ -31,7 +31,7 @@ const JOBFX={
 const FX=(()=>{
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const cv=document.getElementById('fx'),g=cv.getContext('2d');
-  const P=2,sheet=new Image(); sheet.src='img/sprites.png?v=64';
+  const P=2,sheet=new Image(); sheet.src='img/sprites.png?v=65';
   const COIN=SPRITES.indexOf('coin');
   const dot=(x,y,s)=>g.fillRect(Math.round(x/P)*P,Math.round(y/P)*P,s,s);
   let W=0,H=0,items=[],raf=0,last=0;

@@ -24,7 +24,7 @@ const WATCH=(()=>{
   setInterval(()=>{ const t=Date.now(); for(const [k,f] of fans) if(t-f.t>32000) drop(k); tick(); },1000);
   document.addEventListener('visibilitychange',()=>tick());
   // 화면 가득 나오는 장면은 보는 쪽에서도 똑같이 튼다
-  const play=SKILL.play; SKILL.play=(id,tier,o={})=>{ cast('w_fx',{hero:id,tier,kind:o.kind||'',look:o.look,mon:o.mon,total:o.total||0,win:!!o.win}); return play(id,tier,o); };
+  const play=SKILL.play; SKILL.play=(id,tier,o={})=>{ cast('w_fx',{hero:id,tier,kind:o.kind||'',look:o.look,mon:o.mon,total:o.total||0,win:!!o.win,cut:!!o.cut}); return play(id,tier,o); };
 
   // ── 보는 쪽
   function open(p){
@@ -47,7 +47,7 @@ const WATCH=(()=>{
   function paint(s,keep){
     const e=W.el,g=face(s.look),p=Math.floor(num(s.place,14)),pose=e.querySelector('.pose'); pose.style.visibility=g<0?'hidden':''; if(g>=0) pose.style.setProperty('--g',g); setK(4);
     const m=Math.floor(num(s.mon,MON_ART.length-1)),mo=e.querySelector('.wm'); mo.style.setProperty('--m',m); mo.className='wm'+(s.boss===true?' boss':'');
-    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=64`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
+    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=65`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
     put('.wfl b',Math.floor(num(s.floor,99999))+'층'); put('.wfl span',String(s.name||'').slice(0,14)); hp(num(s.win),num(s.goal)); put('.wf',`관전 ${Math.max(1,Math.floor(num(s.fans,99)))}명`);
     const I=e.querySelectorAll('.wi b'); I[0].textContent=fmtS(num(s.coin)); I[1].textContent=fmtS(num(s.bet)); I[2].textContent=Math.floor(num(s.left,9999));
     const t=String(s.say||'').slice(0,24); put('.wsay',t); e.querySelector('.wsay').classList.toggle('on',!!t);
@@ -79,7 +79,7 @@ const WATCH=(()=>{
   }
   async function scene(p){
     if(!HEROES.some(h=>h.id===p.hero)||!['','ult','kill','fall','over','revive','boss'].includes(p.kind)||!MON_ART.includes(p.mon)) return;
-    await play(p.hero,Math.floor(num(p.tier,3)),{kind:p.kind,look:face(p.look)>=0?p.look:p.hero,mon:p.mon,total:num(p.total),win:p.win===true});
+    await play(p.hero,Math.floor(num(p.tier,3)),{kind:p.kind,look:face(p.look)>=0?p.look:p.hero,mon:p.mon,total:num(p.total),win:p.win===true,cut:p.cut===true});
   }
 
   function recv(ev,p,to){

@@ -310,7 +310,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=64'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=65'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -452,7 +452,7 @@ function powerHit(k){
 
 async function reveal(res){
   if(!res.total){
-    if(res.assist||res.hits.length||res.kept||res.saved?.length||res.phoenix||res.rewind||res.echo){ setResult('꽝','약한 스핀'); SND.miss(); await wait(120); return extras(res); }
+    if(hasExtra(res)){ setResult('꽝','약한 스핀'); SND.miss(); await wait(120); return extras(res); }
     if(res.shielded){ setResult(ico('shield')+'베팅 반환','','small'); SND.hit(0); }
     else { setResult('꽝','다음 판에'); SND.miss(); await wait(120); }
     return;
@@ -489,13 +489,14 @@ async function reveal(res){
   if(game.history[0]) game.history[0].why=Object.values(groups).map(g=>[g.text,g.line?g.n+'줄':'',g.sum]);
   // 베팅보다 적게 돌아온 판은 당첨처럼 띄우지 않고 그대로 알려준다
   setResult('+'+fmt(res.total),game.dv>1?`체력 ${pctText(res.total/game.target)} · ${res.weak?'약한 스핀':'센 스핀'}`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.weak?'small':'on');
-  if(res.hits.length||res.rewind||res.echo) await extras(res);
+  if(hasExtra(res)) await extras(res);
   // 큰 연출은 판이 잘 맞았거나, 필살기를 썼거나, 보스를 한 방에 잡았을 때만
   const pw=powerOf(res); jackKill=tier===3; if(tier===3||(tier&&!res.ult)) await bigWin(res,tier); else if(res.ult) await bigWin(res,Math.max(1,pw),res.ult,true); else if(pw===2&&game.boss) await bigWin(res,2,'일격!'); else if(pw){ powerHit(pw); await wait(autoOn?160:320); }
   else if(!FX.calm&&res.total>=res.bet*3){ const [x,y]=FX.center(gridEl); FX.ring(x,y,190); FX.light(x,y); }
 }
 
 // 코인이 아닌 2차 직업 효과: 저주와 처형, 되감기, 밑장 빼기
+const hasExtra=r=>!!(r.assist||r.hits.length||r.kept||r.saved?.length||r.phoenix||r.rewind||r.echo);
 async function extras(res){
   const tag=(e,t,cls)=>{ const s=document.createElement('span'); s.className='wl-item wl-reveal '+cls; s.innerHTML=ico(e)+t; $('win-lines').appendChild(s); };
   let sum=res.total;
@@ -503,7 +504,7 @@ async function extras(res){
   if(res.kept){ SND.steal(); tag('coin',`${JOB(game.look)?.id==='gambler'||game.look==='fate'?'타짜':'밑장 빼기'}! 스핀 횟수를 안 썼어`,'wl-perk'); await wait(200); }
   for(const [id,n] of res.saved||[]){ SND.rewind(); tag(id?'rx_'+id:'glass',`${n}! 스핀 횟수를 안 썼어`,'wl-double'); await wait(200); }
   if(game.twin) tag('rx_twin','쌍둥이 전지! 필살기 두 칸','wl-perk');
-  if(res.assist) await assistShow(res.assist);
+  if(res.assist) await assistShow(res.assist,res.total);
   if(res.echo){ SKILL.event('echo',{fast:autoOn})||SND.whoosh(); tag('mirror','잔상! 스핀 횟수를 안 썼어','wl-double'); await wait(200); }
   if(res.rewind){ tag('glass','되감기! 스핀을 돌려받았어','wl-double'); SKILL.event('rewind',{fast:autoOn})||SND.rewind(); await wait(autoOn?260:600); }
   if(res.phoenix){ await story('fall'); MUSIC.duck(2.6,.02); if(FX.calm) SND.bless(); await story('revive',{sub:`불사조 깃털! 스핀 +${Math.floor(game.rv('phoenix'))}`}); updateFloor(); }
@@ -512,7 +513,7 @@ async function extras(res){
 async function bigWin(res,tier,name,ult){
   sceneShown=true;
   fast=false; heroFace(1); if(tier===3||ult) MUSIC.duck(tier===3?6:3,.03);
-  await SKILL.play(game.hero,tier,{kind:ult?'ult':'',win:res.boosts.some(b=>b.name==='더블 업!'),look:game.look,mon:game.monster[0],total:res.total});
+  await SKILL.play(game.hero,tier,{kind:ult?'ult':'',win:res.boosts.some(b=>b.name==='더블 업!'),look:game.look,mon:game.monster[0],total:res.total,cut:!!res.assist?.act});
   const el=document.createElement('div'); el.id='big'; el.className='t'+tier;
   el.innerHTML='<div id="big-title"></div><div id="big-sum"></div><div id="big-x"></div>';
   const [title,sum,x]=el.children;
@@ -1069,9 +1070,10 @@ function showMilestoneModal(at){
 }
 
 // 캐릭터 카드가 나타나 거들고 간다
-async function assistShow(a){
+async function assistShow(a,total=0){
   const L=LOOKS.find(l=>l.id===a.id),e=document.createElement('div'); e.id='assist'; e.className=a.act?'act':''; e.style.setProperty('--hc',L.color); e.innerHTML=`<i class="pose" style="--g:${LOOKS.indexOf(L)};--k:${a.act?2:1};--f:1"></i><span><small>${L.name} ${a.act?'액티브':'패시브'}</small><b>${a.name}!</b></span>`;
   document.getElementById('assist')?.remove(); document.body.appendChild(e); a.act?SND.evolved?.(2):SND.chime(2); buzz(a.act?[40,20,60]:25); setTimeout(()=>e.remove(),autoOn?900:1500); await wait(autoOn?240:520);
+  if(a.act&&!FX.calm){ MUSIC.duck(2.6,.03); await SKILL.play(JOB(a.id)?.hero||a.id,2,{kind:'ult',look:a.id,mon:game.monster[0],total,cut:true}); await wait(autoOn?200:420); } // 액티브는 그 캐릭터의 필살기 장면을 통째로 보여 준다
 }
 
 // ── 탭, 랭킹 ──────────────────────────────────────────
@@ -1297,7 +1299,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=64`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=65`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

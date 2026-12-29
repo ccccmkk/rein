@@ -82,13 +82,13 @@ const DUEL=(()=>{
       const g=new SlotGame(); g.applyState({...JSON.parse(JSON.stringify(b)),season:9,floor:101,dv:DV}); g.pendingMilestone=null; g.jobPick=false; g.floor=1; g.floorWin=0; g.floorSpins=0; g.bet=100; g.js={}; g.phx=0;
       Object.defineProperty(g,'target',{value:hp}); const tiers=Object.fromEntries(ALL_SYMBOLS.map(s=>[s.id,g.symTier(s.id)])); if(g.hero) g.charge=Math.min(g.heroInfo.need,Math.floor(g.rv('cell')));
       for(let i=0;i<n;i++){
-        const v=chgOk(c,ch[i]),was=g.floorWin; let best=null,k=0,skill=false; const each=[]; if(i===n-1&&g.hero) g.charge=g.heroInfo.need; // 마지막 판은 필살기를 채워 준다
+        const v=chgOk(c,ch[i]),was=g.floorWin; let best=null,k=0,skill=false,as=null; const each=[]; if(i===n-1&&g.hero) g.charge=g.heroInfo.need; // 마지막 판은 필살기를 채워 준다
         while(k<40&&(i<n-1?g.free||g.floorSpins<Math.ceil(g.spinsMax*(i+1)/n):g.free||g.spinsLeft>0)){
           g.balance=1e15; if(g.hero&&g.skillReady&&!g.skillOn&&!g.freeLeft){ g.useSkill(); skill=true; } if(v!==null) g.chg={t:c.t,v};
-          g.spin(); const grid=g.grid.map(r=>[...r]),r=g.resolve(); k++; each.push(r.total); if(g.js.best>hp) g.js.best=hp; /* 어제의 별은 몬스터 체력만큼까지만 다시 부른다 */ if(!best||r.total>best.total) best={total:r.total,grid,cells:cellsOf(r,grid)};
+          g.spin(); const grid=g.grid.map(r=>[...r]),r=g.resolve(); k++; each.push(r.total); if(r.assist?.act) as=r.assist; if(g.js.best>hp) g.js.best=hp; /* 어제의 별은 몬스터 체력만큼까지만 다시 부른다 */ if(!best||r.total>best.total) best={total:r.total,grid,cells:cellsOf(r,grid)};
         }
         if(!best) best={grid:g.grid.map(r=>[...r]),cells:[]};
-        out.push({grid:best.grid,cells:best.cells,t:Math.max(0,Math.round(g.floorWin-was)),skill,tiers,k,each});
+        out.push({grid:best.grid,cells:best.cells,t:Math.max(0,Math.round(g.floorWin-was)),skill,tiers,k,each,as});
       }
     }finally{ Math.random=old; }
     return out;
@@ -178,7 +178,7 @@ const DUEL=(()=>{
     await new Promise(res=>{ const id=setInterval(()=>{ const t=performance.now()-t0; for(let c=done;c<n;c++){ if(t>=stop(c)||FX.calm){ for(let y=0;y<n;y++){ const x=s.cells[y*n+c]; x.className='cell'; x.innerHTML=art(r.grid[y][c]); } done=c+1; if(s===d.A) SND.stop(c); } else for(let y=0;y<n;y++) s.cells[y*n+c].innerHTML=ico(pool[Math.floor(Math.random()*pool.length)]); } if(done>=n){ clearInterval(id); res(); } },55); });
     if(D!==d) return; r.cells.forEach(([y,c])=>s.cells[y*n+c].classList.add('win')); s.sum+=r.t; const o=s===d.A?d.B:d.A;
     const pip=s.el.querySelectorAll('.dr span')[s.i]; pip.textContent=fmt(r.t); pip.className=r.t>=1000?'hot':r.t?'on':''; s.el.querySelector('.dsum').textContent=fmt(s.sum);
-    if(r.t&&turns(d)){ await delay(260); if(D!==d) return; const big=r.t>=s.pow[1]*.8; if(r.skill&&(r.t>=s.pow[0]||big)) await scene(s,o,{kind:'ult',total:r.t}); else await scene(s,o,{total:r.t},big?3:r.t>=(s.pow[0]+s.pow[1])*.22?2:1); if(D!==d) return; }
+    if(r.t&&turns(d)){ await delay(260); if(D!==d) return; const big=r.t>=s.pow[1]*.8; if(r.as){ say_(d,`${LOOKS.find(l=>l.id===r.as.id).name} 지원! ${r.as.name}`); await scene({hero:JOB(r.as.id)?.hero||r.as.id,look:r.as.id},o,{kind:'ult',total:r.t,cut:true}); if(D!==d) return; await delay(300); } if(r.skill&&(r.t>=s.pow[0]||big)) await scene(s,o,{kind:'ult',total:r.t,cut:true}); else if(!r.as||big) await scene(s,o,{total:r.t,cut:true},big?3:r.t>=(s.pow[0]+s.pow[1])*.22?2:1); if(D!==d) return; }
     if(r.t){ hit(s,o,r.t); } else { if(s===d.A) SND.miss(); setPose(s,4); }
     bar(d); s.i++; await delay(r.t?620:300); s.el.classList.remove('sk'); setPose(s,4); s.busy=false; if(D!==d) return;
     ready(d); if(turns(d)){ nudge(); if(s===d.A) drain(d); }
