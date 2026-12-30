@@ -687,16 +687,18 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   useSkill(){
     if(this.spinning||!this.skillReady) return false;
     this.tally('ult'); this.js.ult=1; this.charge=0; this.js.coil=0; if(this.rv('heart')) this.js.heart=2; this.rung=Math.random()<this.rv('echo'); if(this.rung) this.charge=this.heroInfo.need;
-    if(this.job==='curse') this._hurt('eye','영혼 계약',this.target*Math.min(.45,.15+.03*(this.js.deep||0)));
-    else if(this.job==='thief'){ const d=Math.round((this.target-this.floorWin)*(this.fxOf('heist')||.4)); this._hurt('bag','한탕',d); this.balance+=d; this.rs.win+=d; this.runEarn+=d; this.totalEarn+=d; this.bestRun=Math.max(this.bestRun,this.runEarn); this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance); }
+    if(this.job==='curse') this._hurt('eye','영혼 계약',this.hpw*Math.min(.45,.15+.03*(this.js.deep||0)));
+    else if(this.job==='thief'){ const d=Math.round(Math.min(this.target-this.floorWin,this.hpw)*(this.fxOf('heist')||.4)); this._hurt('bag','한탕',d); if(this.tower) return true; this.balance+=d; this.rs.win+=d; this.runEarn+=d; this.totalEarn+=d; this.bestRun=Math.max(this.bestRun,this.runEarn); this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance); }
     else if(this.job==='dance') this.js.wild=3;
-    else if(this.hero==='mint'&&!this.job) this.freeLeft=2; else this.skillOn=true;
+    else if(this.hero==='mint'&&!this.job){ this.freeLeft=2; if(this.tower) this.js.tk=2; } else this.skillOn=true;
     return true;
   }
 
   // 코인과 상관없이 몬스터 체력만 깎는다
   // 저주로 깎는 건 다 합쳐 한 층에 70%까지. 나머지는 스핀으로 잡아야 한다
-  _hurt(e,name,d){ if(this.tower) return null; if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; if(!this.flat){ this._stat(e,name,d/this.target); const t=this._mine(); if(t) t[1]+=d/this.target; } return {e,name,add:d}; }
+  // 체력을 몇 %씩 깎는 효과가 기준으로 삼는 체력. 탑은 스핀이 무제한이라 그대로 두면 끝없이 뚫리니, 내 힘으로 한 층치 스핀만큼 때린 피해를 넘지 못한다
+  get hpw(){ return this.tower&&!this._smp?Math.min(this.target,(this._pw||this.power()).avg*SPINS):this.target; }
+  _hurt(e,name,d){ if(this.job==='curse') d=Math.min(d,this.hpw*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; if(!this.flat){ this._stat(e,name,d/this.target); const t=this._mine(); if(t) t[1]+=d/this.target; } return {e,name,add:d}; }
   relic(id){ return this.relics[id]||0; }
   // 대결 결과: w는 1 승, -1 패, 0 무
   duelEnd(mode,w){ if(w>0) this.duelW++; else if(w<0) this.duelL++; else this.duelD++; const a=[...(this.duelBy[mode]||[0,0,0])]; a[w>0?0:w<0?1:2]++; this.duelBy={...this.duelBy,[mode]:a}; }
@@ -1028,13 +1030,14 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   // 지금 세팅으로 n번 돌려 본 피해 목록. 똑같은 복사본을 정해진 난수로 돌리므로 실제 게임에는 영향이 없다
   sample(n,seed=20261229,from=0){
     const s=JSON.parse(JSON.stringify(this.getState())),old=Math.random,out=[]; let a=seed; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-    try{ const g=new SlotGame(); g.applyState(s); g._smp=1; g.activeEffects.clear(); g._bal=s.balance;
-      for(let i=from;i<from+n;i++){ a=(seed+Math.imul(i+1,0x9E3779B1))|0; g.balance=1e300; g.bet=s.bet; g.freeSpin=false; g.freeLeft=0; g.skillOn=false; g.charge=0; g.phx=1; g.freeGot=9; g.floorWin=0; g.floorSpins=s.floorSpins; g.winStreak=s.winStreak||0; g.loseStreak=0; g.js=JSON.parse(JSON.stringify(s.js||{})); g.spin(); out.push(g.resolve().total); }
+    try{ const g=new SlotGame(); g.applyState(s); g._smp=1; if(this.tower){ g.tower={n:this.tower.n}; s.js=this.js; g.hex=[]; } // 탑에서는 본판의 보스 규칙을 받지 않는다
+      g.activeEffects.clear(); g._bal=s.balance;
+      for(let i=from;i<from+n;i++){ a=(seed+Math.imul(i+1,0x9E3779B1))|0; g.balance=1e300; g.bet=s.bet; g.freeSpin=false; g.freeLeft=0; g.skillOn=false; g.charge=0; g.phx=1; g.freeGot=9; g.floorWin=0; g.floorSpins=this.floorSpins; g.winStreak=this.winStreak||0; g.loseStreak=0; g.js=JSON.parse(JSON.stringify(s.js||{})); g.spin(); out.push(g.resolve().total); }
     }finally{ Math.random=old; }
     return out;
   }
   // 한 스핀에 나올 수 있는 피해의 폭. 240번 돌려 보는데, 화면이 끊기지 않게 PWN번씩 나눠서도 잴 수 있다
-  get powKey(){ const s=this.getState(); return JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.eq,s.rx,s.cards,s.deck,s.cc,s.mk,s.qn,s.symLv,s.au,s.wp,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js,this.floorSpins,s.winStreak]); }
+  get powKey(){ const s=this.getState(); return JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.eq,s.rx,s.cards,s.deck,s.cc,s.mk,s.qn,s.symLv,s.au,s.wp,s.hero,s.job,s.job3,s.job4,this.hex,s.dv,this.js,this.floorSpins,this.winStreak,this.tower?.n]); }
   power(){ let p; while(!(p=this.powStep())); return p; }
   powStep(){
     const key=this.powKey,N=240,k=PWN; if(this._pw?.key===key) return this._pw;
@@ -1164,11 +1167,13 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   // 탑에 들어가고 나오기. t = {n: 층, d: 준 피해, best, mine, hunt, back}
-  enterTower(t){ const cp=k=>this[k]&&typeof this[k]==='object'?JSON.parse(JSON.stringify(this[k])):this[k]; this.log(); this._keep=Object.fromEntries(TWKEEP.map(k=>[k,cp(k)])); this.tower=t; Object.assign(this,{floorSpins:0,js:{},hex:[],phx:1,skillOn:false,freeSpin:false,freeLeft:0,freeGot:0,winStreak:0,loseStreak:0,floorWin:t.d||0}); this.held=[]; }
-  leaveTower(){ if(!this.tower) return; this.tw=this.twNow(); const k=this._keep; this.tower=this._keep=null; Object.assign(this,k); this.held=[]; }
+  enterTower(t){ const cp=k=>this[k]&&typeof this[k]==='object'?JSON.parse(JSON.stringify(this[k])):this[k]; this.log(); this._keep=Object.fromEntries(TWKEEP.map(k=>[k,cp(k)])); this.tower=t; this._pw=null; Object.assign(this,{floorSpins:0,js:{},hex:[],phx:1,skillOn:false,freeSpin:false,freeLeft:0,freeGot:0,winStreak:0,loseStreak:0,floorWin:t.d||0}); this.held=[]; }
+  leaveTower(){ if(!this.tower) return; this.tw=this.twNow(); const k=this._keep; this.tower=this._keep=this._pw=null; Object.assign(this,k); this.held=[]; }
+  // 탑에서 다음 싸움으로 이어지는 것. 써 둔 필살기와 쌓은 힘은 그대로 가고, 한 층에 정해진 한도만 새로 찬다
+  twJs(kill){ const o=this.js,k={}; for(const x of ['edge','ghosts','inf','wild','sure','ice','wweak','pig','ult','heart','coil','tk',...(kill?[]:['snow','blood',...(this.skillOn?['best','abest']:[])])]) if(o[x]!=null) k[x]=o[x]; if(kill&&this.job==='oni'&&o.killed) k.blood=6; return k; }
   twNow(){ const t=this.tower,p=t.hunt?t.back:{n:t.n,d:Math.min(this.floorWin,TWHP(t.n)*.999)}; return {...this.tw,f:Math.max(this.tw?.f||0,t.best),n:p.n,d:p.d,r:this.tw?.r||0,h:this.hero,hb:{...this.tw?.hb,[this.hero]:t.mine}}; }
   spin(){
-    if(this.tower&&this.floorSpins>=this.spinsMax-1){ this.floorSpins=0; this.js={edge:this.js.edge||0,ghosts:this.js.ghosts||0,inf:this.js.inf}; } // 탑은 스핀이 무제한이다
+    if(this.tower&&this.floorSpins>=this.spinsMax-1){ this.floorSpins=0; this.js=this.twJs(); } // 탑은 스핀이 무제한이다
     const wasFree=this.wasFree=this.free;
     if(!this.freeSpin&&this.freeLeft>0) this.freeLeft--;
     this.skillNow=this.skillOn; this.skillOn=false; this.ultNow=this.skillNow||!!this.js.ult; this.js.ult=0;
@@ -1401,6 +1406,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.relic('r_last')&&left<(this.dv>1?3:5)) boost('flame','뒷심',1.5**this.relic('r_last'));
     if(this.relic('r_crit')&&Math.random()<1-0.92**this.relic('r_crit')) boost('double','치명타!',3);
     if(this.skillNow&&this.hero==='rose'&&!this.job) boost('double','일섬',3);
+    if(this.tower&&this.js.tk>0){ this.js.tk--; boost('coin','공짜 표',2); } // 탑은 스핀이 늘 공짜라 두 배로 때리는 걸로 대신한다
     const hitN=wins.filter(w=>!w.two).length,few=Math.ceil(hitN*(n===5?1:20/allN)); // 작은 판은 5×5의 20줄에 맞춰 센다
     const J=this.job,st=this.js,hp=1-Math.min(1,this.floorWin/this.target);
     if(bloom){ boosts.push({e:'flame',name:'만개',add:bloom}); total+=bloom; }
@@ -1466,15 +1472,15 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.rv('snow')&&total) st.snow=(st.snow||0)+1;
     const hits=[],hpBefore=this.floorWin;
     this.floorWin+=total;
-    if(weak&&this.rv('doll')){ const h=this._hurt('rx_doll',RXOF('doll').name,Math.min(this.target*this.rv('doll'),this.target*.3-(st.doll||0))); if(h){ st.doll=(st.doll||0)+h.add; hits.push(h); } }
-    if(!this.flat&&this.cv('dot')){ const h=this._hurt('m_scorpion','모래 전갈 카드',Math.min(this.target*this.cv('dot'),this.target*.1-(st.sting||0))); if(h){ st.sting=(st.sting||0)+h.add; hits.push(h); } }
+    if(weak&&this.rv('doll')){ const h=this._hurt('rx_doll',RXOF('doll').name,Math.min(this.hpw*this.rv('doll'),this.hpw*.3-(st.doll||0))); if(h){ st.doll=(st.doll||0)+h.add; hits.push(h); } }
+    if(!this.flat&&this.cv('dot')){ const h=this._hurt('m_scorpion','모래 전갈 카드',Math.min(this.hpw*this.cv('dot'),this.hpw*.1-(st.sting||0))); if(h){ st.sting=(st.sting||0)+h.add; hits.push(h); } }
     if(this.as){ const A=this.as,nm=LOOKS.find(l=>l.id===A.id).name+' 지원',cut=(d,cap)=>{ const h=this._hurt('star',nm,Math.min(d,cap)); if(h){ A.on=true; hits.push(h); } return h; };
-      if(A.k==='curse'){ const h=cut(this.target*(A.act?.14:.06)*A.s,this.target*.5-(st.aid||0)); if(h) st.aid=(st.aid||0)+h.add; } if(A.k==='thief'&&A.act){ const h=cut((this.target-this.floorWin)*.16*A.s,this.target); if(h){ this.balance+=h.add; this.rs.win+=h.add; } }
+      if(A.k==='curse'){ const h=cut(this.hpw*(A.act?.14:.06)*A.s,this.hpw*.5-(st.aid||0)); if(h) st.aid=(st.aid||0)+h.add; } if(A.k==='thief'&&A.act){ const h=cut(Math.min(this.target-this.floorWin,this.hpw)*.16*A.s,this.target); if(h&&!this.tower){ this.balance+=h.add; this.rs.win+=h.add; } }
       if(A.k==='oni'&&!A.act&&this.floorWin<this.target&&this.target-this.floorWin<this.target*(.1+.06*A.s)) cut(this.target,this.target); if(A.k==='mint'&&A.act){ this.freeLeft+=2; A.on=true; } }
     st.abest=Math.max(st.abest||0,total);
-    if(J==='curse'&&!this.flat){ st.deep=(st.deep||0)+1+(flat.includes('wild')?1:0); const cap=this.target*.6-(st.cursed||0),h=this._hurt('eye',`저주 ${st.deep}`,Math.min(cap,this.target*(this.dv>1?.009:.0036)*st.deep)); if(h){ st.cursed=(st.cursed||0)+h.add; hits.push(h); } }
-    if(F('dot')&&!this.flat){ const h=this._hurt('glass',E.t[0],Math.min(this.target*F('dot'),this.target*(this.job4?.35:.25)-(st.night||0))); if(h){ st.night=(st.night||0)+h.add; hits.push(h); } }
-    if(J==='oni'&&!this.flat&&this.floorWin<this.target&&this.target-this.floorWin<this.target*(F('exec')||.18)){ const h=this._hurt('skull','처형!',this.target); if(h){ st.killed=true; if(F('reap')) this.charge=this.heroInfo.need; hits.push(h); } }
+    if(J==='curse'&&!this.flat){ st.deep=(st.deep||0)+1+(flat.includes('wild')?1:0); const cap=this.hpw*.6-(st.cursed||0),h=this._hurt('eye',`저주 ${st.deep}`,Math.min(cap,this.hpw*(this.dv>1?.009:.0036)*st.deep)); if(h){ st.cursed=(st.cursed||0)+h.add; hits.push(h); } }
+    if(F('dot')&&!this.flat){ const h=this._hurt('glass',E.t[0],Math.min(this.hpw*F('dot'),this.hpw*(this.job4?.35:.25)-(st.night||0))); if(h){ st.night=(st.night||0)+h.add; hits.push(h); } }
+    if(J==='oni'&&!this.flat&&this.floorWin<this.target&&this.target-this.floorWin<this.hpw*(F('exec')||.18)){ const h=this._hurt('skull','처형!',this.target); if(h){ st.killed=true; if(F('reap')) this.charge=this.heroInfo.need; hits.push(h); } }
     // 150층 딜러: 체력이 반이 되면 멈추고 가면을 벗는다. 스핀 세 번을 돌려준다
     let phase=false; if(this.floor===LAST_FLOOR&&this.dv>1&&!this.flat&&!this.tower&&!st.ph&&this.floorWin>=this.target/2){ this.floorWin=Math.round(this.target/2); st.ph=2; phase=true; this.floorSpins=Math.max(0,this.floorSpins-3); }
     let phoenix=false; if(this.rv('phoenix')&&!this.phx&&this.floorState==='fail'){ this.phx=1; phoenix=true; this.tally('phx'); this.floorSpins=Math.max(0,this.floorSpins-Math.floor(this.rv('phoenix'))); }
