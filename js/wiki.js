@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=78`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=79`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -327,7 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
- ['78','12월 30일','위키 통계 새로 재기',{변경:['[[guide|공략]]의 직업 순위, 가장 좋은 조합, 유물, 전리품 갈래, 무엇이 중요한지를 지금 규칙으로 모두 다시 쟀다.','[[augs|증강]] 표에 하나를 골랐을 때 몇 층을 더 가는지가 나온다.','민트의 직업 이름이 도박사가 됐다.']}],
+ ['78 ~ 79','12월 30일','위키 통계 새로 재기',{변경:['[[guide|공략]]의 직업 순위, 가장 좋은 조합, 유물, 전리품 갈래, 무엇이 중요한지를 지금 규칙으로 모두 다시 쟀다.','[[augs|증강]] 표에 하나를 골랐을 때 몇 층을 더 가는지가 나온다.','민트의 직업 이름이 갬블러가 됐다.']}],
  ['76 ~ 77','12월 30일','무한의 탑을 본 게임 화면으로',{변경:['[[tower|무한의 탑]]이 따로 뜨는 창이 아니라 본 게임 화면에서 그대로 열린다. 슬롯, 카드, 무기, 유물, 소모품, 길게 누르기가 지금 판과 똑같고 몬스터만 바뀐다. 나오면 하던 판이 그대로 이어진다.','다음 스핀 3배 소모품의 그림이 ×3으로 바뀌었다.'],추가:['무한의 탑 전용 배경 네 장과 음악. 50층마다 배경이 바뀌고 조가 올라간다.']}],
  ['75','12월 30일','난이도 되돌리기, 손으로 치는 탑',{변경:['난이도를 60번대 버전만큼 되돌렸다. 몬스터 체력은 그대로고, 심볼을 키우는 값이 더 가파르게 오른다. 5×5 판, BOMB, 연승 보너스, 벨과 별도 줄였다.','[[augs|증강]]은 전직할 때(30층, 60층, 100층)만 고른다. 넓은 방(6×6)은 60층부터 나온다. 동전 던지기는 더 크게 벌고 더 크게 잃는다.','[[tower|무한의 탑]]이 자동 사냥에서 직접 SPIN을 눌러 때리는 방식으로 바뀌었다. 하루 제한이 없어졌고, 캐릭터를 바꾸면 1층부터 오른다. 전투 화면 왼쪽에 들어가는 단추가 생겼다.','정보 탭 맨 위에 캐릭터, 무기, 유물이 한눈에 보인다.','배당표 단추를 통계로 바꿨다. 누르면 통계가 먼저 나오고 받는 효과, 배당표, 위키가 그 옆에 있다.','무기 그래프가 무기마다 같은 자로 그려지고, 다른 캐릭터의 무기와 아직 없는 무기도 보인다.'],삭제:['분포를 바꾸는 소모품 세 개. 갖고 있던 것은 별조각으로 돌려준다.','보스의 대사와 카드의 기억.'],수정:['일부 폰에서 딜 그래프의 선이 안 보이던 것을 고쳤다.','카드 설명이 길면 화면이 옆으로 밀리던 것을 고쳤다.']}],
  ['74','12월 30일','사람 보스',{추가:['30층, 60층, 100층, 150층에 [[monsters|사람 보스]]가 선다. 150층은 두 번 싸운다.','[[weapons|무기]] 화면에서 세 캐릭터의 무기를 모두 볼 수 있고, 다른 캐릭터의 무기도 떨어진다.','벨과 별이 판에 하나 있을 때마다 당첨금 전체가 커진다. 전에는 열면 오히려 손해였다.'],변경:['운의 모양을 마음대로 고르던 단추를 없앴다. 이제 무기, 특수 슬롯, 증강으로만 바뀐다.','콤보 보너스는 사지 않아도 처음부터 켜져 있다.','4×4 판을 없애고 3×3에서 바로 5×5로 간다.','선물 심볼을 BOMB에 합쳤다.','벨 마스터와 별 집중은 맑은 종소리로, 스캐터 맥스는 폭탄 연쇄로 합쳤다. 과일 콤보는 없앴다.']}],
