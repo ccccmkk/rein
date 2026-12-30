@@ -102,4 +102,7 @@ const SND=(()=>{
 })();
 
 // 진동은 안드로이드에서만 된다 (아이폰 브라우저는 지원하지 않음)
-function buzz(p){ if(!SND.muted&&navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
+// 진동은 소리와 따로 켜고 끈다
+let buzz_=true; try{ buzz_=localStorage.getItem('rein_buzz')!=='0'; }catch(e){}
+const buzzOn=()=>buzz_,setBuzz=v=>{ buzz_=v; try{ localStorage.setItem('rein_buzz',v?'1':'0'); if(!v) navigator.vibrate?.(0); }catch(e){} };
+function buzz(p){ if(buzz_&&navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }

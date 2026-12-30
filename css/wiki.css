@@ -25,19 +25,19 @@ p{margin:0 0 12px}ul{margin:0 0 14px;padding-left:22px}li{margin:4px 0}
 @media(max-width:600px){table{font-size:14px}th,td{padding:6px}h1{font-size:30px}}
 tr:target,.hit{background:light-dark(#fff1c4,#4a3a12)}
 .ico,.rxi,.mon,.girl,.pose{display:inline-block;image-rendering:pixelated;flex:none;vertical-align:middle}
-.ico{width:32px;height:32px;background:url(../img/sprites.png?v=79) calc(var(--c)*-32px) calc(var(--r)*-32px)/256px 736px}.x{position:relative;display:inline-block;line-height:0}.x .ico+.ico{position:absolute;left:0;top:0}
+.ico{width:32px;height:32px;background:url(../img/sprites.png?v=80) calc(var(--c)*-32px) calc(var(--r)*-32px)/256px 736px}.x{position:relative;display:inline-block;line-height:0}.x .ico+.ico{position:absolute;left:0;top:0}
 .rxi{width:32px;height:32px;background:url(../img/relics.png) calc(var(--c)*-32px) calc(var(--r)*-32px)/256px 128px}
-.mon{width:64px;height:64px;background:url(../img/mons.png?v=79) calc(var(--m)*-64px) 0/auto 64px}.mon.b{width:128px;height:128px;background-size:auto 128px;background-position:calc(var(--m)*-128px) 0}
+.mon{width:64px;height:64px;background:url(../img/mons.png?v=80) calc(var(--m)*-64px) 0/auto 64px}.mon.b{width:128px;height:128px;background-size:auto 128px;background-position:calc(var(--m)*-128px) 0}
 .girl{width:64px;height:76px;background:url(../img/heroes.png) calc(var(--g)*-64px) 0/3072px 228px}
 .pose{width:168px;height:144px;background:url(../img/poses.png) calc(var(--k)*-168px) calc(var(--g)*-144px)/840px 6912px}
 .gr{display:inline-block;padding:0 7px;font-size:13px;line-height:22px;font-weight:700;color:#14101a;background:var(--c);white-space:nowrap}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:0 0 16px}.cards a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid var(--line);padding:6px 2px 8px;color:var(--ink);font-size:14px;line-height:1.35}.cards a small{display:block;color:var(--dim);font-size:13px}.cards a:hover{background:var(--head);text-decoration:none}
 .tree{margin:0 0 16px;border:1px solid var(--line)}.tree>div{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-top:1px solid var(--line)}.tree>div:first-child{border-top:0;background:var(--head);font-weight:700}.tree span,.tree a{padding:7px 9px;font-size:15px}.tree .me{font-weight:700;background:light-dark(#fff1c4,#4a3a12)}
-.top{margin:-22px calc(50% - 50vw) 20px;height:236px;background:url(../img/z/s0.png?v=79) 50% 100%/416px 600px repeat-x;image-rendering:pixelated;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.top .pose{margin:0 -30px}.top .mon{margin:0 6px 6px}.top .fl{transform:scaleX(-1)}
+.top{margin:-22px calc(50% - 50vw) 20px;height:236px;background:url(../img/z/s0.png?v=80) 50% 100%/416px 600px repeat-x;image-rendering:pixelated;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.top .pose{margin:0 -30px}.top .mon{margin:0 6px 6px}.top .fl{transform:scaleX(-1)}
 .nt{border-left:4px solid #e0a020;background:var(--head);padding:10px 14px;margin:0 0 16px}.nt p:last-child{margin:0}
 .fn{font-size:14px;border-top:1px solid var(--line);margin-top:34px;padding-top:12px;clear:both}.fn p{margin:0 0 4px}sup a{padding:0 2px}
 .bar{display:grid;grid-template-columns:128px 1fr 58px;gap:8px;align-items:center;margin:5px 0;font-size:15px}.bar i{display:block;height:16px;background:var(--red)}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .calc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}.calc input{width:96px;height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--dim);padding:18px 0 30px}footer p{margin:0 0 6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.wpi{display:inline-block;width:48px;height:48px;background:url(../img/wicon.png?v=79) calc(var(--c)*-48px) calc(var(--r)*-48px)/720px 192px;image-rendering:pixelated}
+.wpi{display:inline-block;width:48px;height:48px;background:url(../img/wicon.png?v=80) calc(var(--c)*-48px) calc(var(--r)*-48px)/720px 192px;image-rendering:pixelated}

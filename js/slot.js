@@ -462,24 +462,24 @@ function upgradePrice(upg, currentLevel){
 // ══ 2차 직업마다 다른 슬롯 규칙. 릴이 멈춘 뒤의 계산만 바꾸므로 심볼 강화, 유물, 카드가 모두 그대로 먹힌다
 const RUSH_FREE=.35;
 // ── 무기: 캐릭터마다 다섯 개. 강화와 특수 슬롯은 그 캐릭터가 가진 모든 무기가 같이 쓴다
-const WGRADE=[['일반','#c8d0dc',60,30],['희귀','#5cb8ff',30,80],['전설','#ffb83c',10,200]]; // 이름, 색, 나올 비중, 또 나왔을 때 별조각
-const WV={flat:1.6,mid:2.2,dice:[.5,3.2],tail:4,nova:[.06,20],jack:[.3,2]};
+const WDUP=60; // 이미 가진 무기가 또 나왔을 때 별조각. 무기에는 등급이 없다. 세기는 비슷하고 하는 일만 다르다
+const WV={line:.42,wild:.45,deal:[.6,1,2.2,6],mid:2.7,dice:[.5,4],tail:3.2,nova:[.08,25],jack:[.2,1.5],cut:.4,flip:1,best:5,tome:4,mal:.06};
 const WEAPONS=[
-  {id:'sakura',h:'rose',g:0,name:'벚꽃도',d:()=>`당첨금 ×${WV.flat}`,gr:'그래프가 그대로 오른쪽으로 간다'},
-  {id:'twin',h:'rose',g:0,name:'쌍월 단검',d:()=>'스핀마다 판 두 개를 굴려 좋은 쪽을 쓴다',gr:'그래프의 무게가 오른쪽으로 기운다'},
-  {id:'scythe',h:'rose',g:1,name:'사신의 낫',d:()=>'나쁜 쪽 40%의 판은 나오지 않는다',gr:'그래프 왼쪽 끝을 베어 낸다'},
-  {id:'odachi',h:'rose',g:1,name:'참마도',d:()=>'절반은 판 여덟 개 중 가장 좋은 판, 절반은 두 개 중 나쁜 판',gr:'가운데가 낮아지고 양쪽으로 넓게 퍼진다'},
-  {id:'dragon',h:'rose',g:2,name:'용아검',d:()=>`상위 20% 안에 드는 판이면 당첨금 ×${WV.tail}`,gr:'오른쪽 꼬리가 길게 늘어난다'},
-  {id:'starrod',h:'luna',g:0,name:'별 지팡이',d:()=>`당첨금 ×${WV.flat}`,gr:'그래프가 그대로 오른쪽으로 간다'},
-  {id:'orb',h:'luna',g:0,name:'수정 구슬',d:()=>`판 세 개를 굴려 가운데 판을 쓰고 당첨금 ×${WV.mid}`,gr:'그래프가 좁고 높아진다'},
-  {id:'tome',h:'luna',g:1,name:'별의 마도서',d:()=>'약한 스핀 다음에는 판 여섯 개 중 가장 좋은 판이 나온다',gr:'나쁜 날 다음은 언제나 좋은 날'},
-  {id:'moonmir',h:'luna',g:1,name:'달 거울',d:()=>'나쁜 쪽 절반의 판이면 60% 확률로 좋은 쪽 판으로 뒤집힌다',gr:'왼쪽이 접혀서 오른쪽에 겹친다'},
-  {id:'nova',h:'luna',g:2,name:'초신성 홀',d:()=>`${Math.round(WV.nova[0]*100)}% 확률로 당첨금 ×${WV.nova[1]}`,gr:'오른쪽 멀리 작은 봉우리가 하나 더 생긴다'},
-  {id:'trump',h:'mint',g:0,name:'은빛 트럼프',d:()=>`당첨금 ×${WV.flat}`,gr:'그래프가 그대로 오른쪽으로 간다'},
-  {id:'bones',h:'mint',g:0,name:'뼈 주사위',d:()=>`스핀마다 당첨금 ×${WV.dice[0]}에서 ×${WV.dice[1]} 사이`,gr:'그래프가 납작하고 넓어진다'},
-  {id:'piggy',h:'mint',g:1,name:'돼지 저금통',d:()=>'나쁜 쪽 절반의 판이 두 번 나오면, 다음은 판 열 개 중 가장 좋은 판',gr:'나쁜 운을 모아 오른쪽 끝에 쓴다'},
-  {id:'mallet',h:'mint',g:1,name:'토끼 망치',d:()=>'한 층에서 스핀할 때마다 나쁜 쪽 판이 10%씩 사라진다 (80%까지)',gr:'스핀마다 그래프 왼쪽이 조금씩 부서진다'},
-  {id:'roulette',h:'mint',g:2,name:'황금 룰렛',d:()=>`${Math.round(WV.jack[0]*100)}% 확률로 판 열 개 중 가장 좋은 판이 나오고 당첨금 ×${WV.jack[1]}`,gr:'오른쪽에 큰 봉우리가 하나 더 솟는다'},
+  {id:'sakura',h:'rose',name:'벚꽃도',d:()=>`맞은 줄 하나마다 당첨금 +${pc100(WV.line)} (열 줄까지)`,gr:'좋은 판일수록 더 멀리 밀려난다'},
+  {id:'twin',h:'rose',name:'쌍월 단검',d:()=>'스핀마다 판 두 개를 굴려 좋은 쪽을 쓴다',gr:'그래프의 무게가 오른쪽으로 기운다'},
+  {id:'scythe',h:'rose',name:'사신의 낫',d:()=>`나쁜 쪽 ${pc100(WV.cut)}의 판은 나오지 않는다`,gr:'그래프 왼쪽 끝을 베어 낸다'},
+  {id:'odachi',h:'rose',name:'참마도',d:()=>`절반은 판 ${WV.best}개 중 가장 좋은 판, 절반은 두 개 중 나쁜 판`,gr:'가운데가 낮아지고 양쪽으로 넓게 퍼진다'},
+  {id:'dragon',h:'rose',name:'용아검',d:()=>`상위 20% 안에 드는 판이면 당첨금 ×${WV.tail}`,gr:'오른쪽 꼬리가 길게 늘어난다'},
+  {id:'starrod',h:'luna',name:'별 지팡이',d:()=>`판에 나온 WILD 하나마다 당첨금 +${pc100(WV.wild)} (다섯 개까지)`,gr:'WILD가 나온 판만 오른쪽으로 옮겨 간다'},
+  {id:'orb',h:'luna',name:'수정 구슬',d:()=>`판 세 개를 굴려 가운데 판을 쓰고 당첨금 ×${WV.mid}`,gr:'그래프가 좁고 높아진다'},
+  {id:'tome',h:'luna',name:'별의 마도서',d:()=>`약한 스핀 다음에는 판 ${WV.tome}개 중 가장 좋은 판이 나온다`,gr:'나쁜 날 다음은 언제나 좋은 날'},
+  {id:'moonmir',h:'luna',name:'달 거울',d:()=>'나쁜 쪽 절반의 판이면 좋은 쪽 판으로 뒤집힌다',gr:'왼쪽이 접혀서 오른쪽에 겹친다'},
+  {id:'nova',h:'luna',name:'초신성 홀',d:()=>`${Math.round(WV.nova[0]*100)}% 확률로 당첨금 ×${WV.nova[1]}`,gr:'오른쪽 멀리 작은 봉우리가 하나 더 생긴다'},
+  {id:'trump',h:'mint',name:'은빛 트럼프',d:()=>`카드 넉 장을 차례로 낸다. 당첨금 ${WV.deal.map(v=>'×'+v).join(', ')} 순서로 되풀이`,gr:'네 스핀마다 그래프가 크게 오른쪽으로 뛴다'},
+  {id:'bones',h:'mint',name:'뼈 주사위',d:()=>`스핀마다 당첨금 ×${WV.dice[0]}에서 ×${WV.dice[1]} 사이`,gr:'그래프가 납작하고 넓어진다'},
+  {id:'piggy',h:'mint',name:'돼지 저금통',d:()=>'나쁜 쪽 절반의 판이 두 번 나오면, 다음은 판 열 개 중 가장 좋은 판',gr:'나쁜 운을 모아 오른쪽 끝에 쓴다'},
+  {id:'mallet',h:'mint',name:'토끼 망치',d:()=>`한 층에서 스핀할 때마다 나쁜 쪽 판이 ${pc100(WV.mal)}씩 사라진다 (60%까지)`,gr:'스핀마다 그래프 왼쪽이 조금씩 부서진다'},
+  {id:'roulette',h:'mint',name:'황금 룰렛',d:()=>`${Math.round(WV.jack[0]*100)}% 확률로 판 열 개 중 가장 좋은 판이 나오고 당첨금 ×${WV.jack[1]}`,gr:'오른쪽에 큰 봉우리가 하나 더 솟는다'},
 ];
 const WOF=id=>WEAPONS.find(w=>w.id===id),WUP=[[30,1],[50,1],[80,.9],[120,.8],[180,.7],[260,.6],[380,.5],[550,.4],[800,.3]],WPOW=1.2,WSLOT=[3,6,9],CUBE=40;
 const WG=[['레어','#5cb8ff'],['에픽','#b87cff'],['유니크','#ffc83c'],['레전드리','#6cf08c']],WGUP=[.1,.04,.015],WGPITY=[20,50,120];
@@ -742,8 +742,8 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   // 이번에 무엇이 나올지. 이미 가진 것은 절반만 나온다
   // 지금 캐릭터 것이 절반, 다른 두 캐릭터 것이 4분의 1씩. 첫 무기는 지금 캐릭터 것
   gainWeapon(hero=Object.keys(this.wp).length&&Math.random()<.5?HEROES.filter(h=>h.id!==this.hero)[Math.floor(Math.random()*2)].id:this.hero){
-    const L=WEAPONS.filter(x=>x.h===hero),own=this.wp[hero]?.own||{},wt=x=>WGRADE[x.g][2]*(own[x.id]?.5:1); let r=Math.random()*L.reduce((a,x)=>a+wt(x),0),x=L[0]; for(const y of L){ x=y; if((r-=wt(y))<=0) break; }
-    this.wm=0; const dup=!!own[x.id]; if(dup) this.shards+=WGRADE[x.g][3]; else{ const w=this.wp[hero]||{own:{},w:null,lv:0,f:0,s:[null,null,null]}; w.own={...w.own,[x.id]:1}; if(!w.w) w.w=x.id; this.wp={...this.wp,[hero]:w}; } return {x,dup,back:dup?WGRADE[x.g][3]:0};
+    const L=WEAPONS.filter(x=>x.h===hero),own=this.wp[hero]?.own||{},wt=x=>own[x.id]?.5:1; let r=Math.random()*L.reduce((a,x)=>a+wt(x),0),x=L[0]; for(const y of L){ x=y; if((r-=wt(y))<=0) break; }
+    this.wm=0; const dup=!!own[x.id]; if(dup) this.shards+=WDUP; else{ const w=this.wp[hero]||{own:{},w:null,lv:0,f:0,s:[null,null,null]}; w.own={...w.own,[x.id]:1}; if(!w.w) w.w=x.id; this.wp={...this.wp,[hero]:w}; } return {x,dup,back:dup?WDUP:0};
   }
   // 몬스터를 잡을 때. 첫 무기는 보스 40마리, 그다음은 200마리 안에 꼭 나온다
   weaponDrop(boss){ if(!this.hero) return null; if(boss) this.wm++; const none=!Object.keys(this.wp).length; return Math.random()<(boss?.012:.0008)||(boss&&this.wm>=(none?40:200))?this.gainWeapon():null; }
@@ -768,17 +768,17 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     const mk=()=>{ const g=this._rollGrid(n); return {g,s:this._score(g)}; }; let cur={g:this.grid,s:this._score(this.grid)};
     const best=k=>{ for(let i=1;i<k;i++){ const x=mk(); if(x.s>cur.s) cur=x; } },worst=k=>{ for(let i=1;i<k;i++){ const x=mk(); if(x.s<cur.s) cur=x; } },mid=k=>{ const L=[cur]; while(L.length<k) L.push(mk()); cur=L.sort((x,y)=>x.s-y.s)[k>>1]; };
     let R=null; const ref=()=>R||(R=Array.from({length:20},mk).sort((x,y)=>x.s-y.s)),rank=()=>ref().filter(x=>x.s<cur.s).length/20,cut=q=>{ if(q>0&&rank()<q) cur=ref()[Math.min(19,Math.floor(20*(q+Math.random()*(1-q))))]; };
-    if(a==='triple') best(3); if(a==='calm') mid(5); if(a==='peaks') Math.random()<.5?best(8):worst(2); if(w==='twin') best(2); if(w==='orb') mid(3); if(w==='odachi') Math.random()<.5?best(8):worst(2);
-    if(lk&&this.loseStreak>=lk) best(10); if(w==='tome'&&st.wweak) best(6); if(w==='roulette'&&Math.random()<WV.jack[0]){ best(10); this._bt*=WV.jack[1]; st.wj=1; }
+    if(a==='triple') best(3); if(a==='calm') mid(5); if(a==='peaks') Math.random()<.5?best(8):worst(2); if(w==='twin') best(2); if(w==='orb') mid(3); if(w==='odachi') Math.random()<.5?best(WV.best):worst(2);
+    if(lk&&this.loseStreak>=lk) best(10); if(w==='tome'&&st.wweak) best(WV.tome); if(w==='roulette'&&Math.random()<WV.jack[0]){ best(10); this._bt*=WV.jack[1]; st.wj=1; }
     if(w==='piggy'){ if((st.pig||0)>=2){ st.pig=0; best(10); } else if(rank()<.5) st.pig=(st.pig||0)+1; }
-    if(w==='moonmir'&&rank()<.5&&Math.random()<.6) cur=ref()[19-Math.min(9,Math.floor(rank()*20))];
+    if(w==='moonmir'&&rank()<.5&&Math.random()<WV.flip) cur=ref()[19-Math.min(9,Math.floor(rank()*20))];
     if(two&&Math.random()<two) best(2);
-    let c=cut0; const add=q=>{ c=1-(1-c)*(1-q); }; if(a==='prune') add(.5); if(w==='scythe') add(.4); if(w==='mallet') add(Math.min(.8,.1*this.floorSpins)); if(c>0) cut(Math.min(.9,c));
+    let c=cut0; const add=q=>{ c=1-(1-c)*(1-q); }; if(a==='prune') add(.5); if(w==='scythe') add(WV.cut); if(w==='mallet') add(Math.min(.6,WV.mal*this.floorSpins)); if(c>0) cut(Math.min(.9,c));
     if(a==='comet'||w==='dragon'||tl){ const q=rank(); if(q>=.8){ if(a==='comet') this._bt*=AV.comet; if(w==='dragon') this._bt*=WV.tail; } if(q>=.9&&tl) this._bt*=tl; }
     this.grid=cur.g;
   }
-  _wpBoost(boost){
-    const w=this.wd; if(!this.flat&&this._bt&&this._bt!==1) boost('chart','그래프 끝',Math.round(this._bt*100)/100); if(!w?.w) return; let m=WPOW**w.lv*(1+this.so('win')); if(['sakura','starrod','trump'].includes(w.w)) m*=WV.flat; if(w.w==='orb') m*=WV.mid; if(w.w==='bones') m*=WV.dice[0]+Math.random()*(WV.dice[1]-WV.dice[0]); if(this.boss) m*=1+this.so('boss'); if(this.ultNow) m*=1+this.so('ult');
+  _wpBoost(boost,{hitN=0,flat=[]}={}){
+    const w=this.wd; if(!this.flat&&this._bt&&this._bt!==1) boost('chart','그래프 끝',Math.round(this._bt*100)/100); if(!w?.w) return; let m=WPOW**w.lv*(1+this.so('win')); if(w.w==='sakura') m*=1+WV.line*Math.min(10,hitN); if(w.w==='starrod') m*=1+WV.wild*Math.min(5,flat.filter(x=>x==='wild').length); if(w.w==='trump') m*=WV.deal[(this.runSpins+3)%4]; if(w.w==='orb') m*=WV.mid; if(w.w==='bones') m*=WV.dice[0]+Math.random()*(WV.dice[1]-WV.dice[0]); if(this.boss) m*=1+this.so('boss'); if(this.ultNow) m*=1+this.so('ult');
     if(m!==1) boost('flame',WOF(w.w).name,Math.round(m*100)/100); if(w.w==='nova'&&Math.random()<WV.nova[0]) boost('star','초신성!',WV.nova[1]); if(Math.random()<this.so('crit')) boost('double','급소!',3);
   }
   // 증강. 운 대결에서는 쓰지 않는다
@@ -1443,7 +1443,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     const rage=this.hexOn('rage'); if(rage) boost('flame',rage.m?'저주 사랑':'신남',rage.m||2);
     for(const x of this.hex) if(x.id!=='rage'&&x.m&&x.left>0){ const q=HEX.find(h=>h.id===x.id); boost(q.e,q.name,x.m); }
     if(this.hexOn('weak')&&!this.rv('book')) boost('skull','무력',.5);
-    this._rxBoost(boost,{hitN,few,used,lines:allN,wins,hp}); this._augBoost(boost,{used}); this._wpBoost(boost); this._cardBoost(boost,{hitN,used,wins,hp,flat,scatters,mega:megaCount,bingo:bingoGroups.length>0}); { const x=this._aid(boost,{wins,hitN,hp,few}); if(x){ boosts.push({e:'star',name:x[0],add:x[1]}); total+=x[1]; } }
+    this._rxBoost(boost,{hitN,few,used,lines:allN,wins,hp}); this._augBoost(boost,{used}); this._wpBoost(boost,{hitN,flat}); this._cardBoost(boost,{hitN,used,wins,hp,flat,scatters,mega:megaCount,bingo:bingoGroups.length>0}); { const x=this._aid(boost,{wins,hitN,hp,few}); if(x){ boosts.push({e:'star',name:x[0],add:x[1]}); total+=x[1]; } }
     this.hex=this.hex.map(x=>({...x,left:x.left-1})).filter(x=>x.left>0);
     // 어제의 별: 이미 배수가 다 붙은 당첨이라 맨 끝에 그대로 더하고, 더한 몫은 다음 기록에 넣지 않는다
     const again=J==='chrono'&&!this.flat&&this.skillNow&&st.best?Math.round(st.best*(F('best')||4)):0; if(again){ boosts.push({e:'glass',name:'어제의 별',add:again}); total+=again; }
