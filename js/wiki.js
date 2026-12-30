@@ -1,13 +1,13 @@
 // REIN 위키. 수치는 js/slot.js의 표를 그대로 읽어서 만든다. 여기에는 설명과 공략만 적는다.
 {
 const $=i=>document.getElementById(i),n=v=>Number(v).toLocaleString('ko-KR'),pc=(v,d=1)=>+(v*100).toFixed(d)+'%';
-const big=v=>{ const U=['','만','억','조','경','해','자','양','구','간','정','재','극']; let i=0; while(v>=1e4&&i<U.length-1){ v/=1e4; i++; } return i?(v>=100?Math.round(v).toLocaleString():+v.toFixed(1))+U[i]:n(Math.round(v)); };
+const big=v=>{ if(v>=1e16){ const k=Math.floor(Math.log10(v)/4+1e-9)-4,x=v/10**(k*4+16); return (x>=100?Math.round(x).toLocaleString():+x.toFixed(1))+(k<26?String.fromCharCode(65+k):String.fromCharCode(64+Math.floor(k/26))+String.fromCharCode(65+k%26)); } const U=['','만','억','조']; let i=0; while(v>=1e4&&i<3){ v/=1e4; i++; } return i?(v>=100?Math.round(v).toLocaleString():+v.toFixed(1))+U[i]:n(Math.round(v)); };
 // ── 그림
 const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=68`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=69`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -16,26 +16,31 @@ const AID=typeof SlotGame.prototype.rescue==='function';
 const hp=f=>nice(floorBet(f)*SPINS*floorNeed(f)),TN={2:'2차',3:'3차',4:'4차'},TF={2:30,3:60,4:100};
 const hero=id=>HEROES.find(h=>h.id===id),root=j=>JOB(LINE(j.id)[0]);
 
-// ── 봇으로 재 본 값. 무작위로 고르는 봇이 같은 조건에서 평균 몇 층까지 갔나 (v56과 같은 규칙, 타고난 운 8, 항목마다 3,000판. 유물은 4,000판, 직업은 v58 규칙으로 260판)
-const SIM={v:'v'+56,
-  keep:[["0배", 9.8], ["10배", 15.7], ["30배", 20.4], ["60배", 21.5], ["120배", 21.7]],bet:[["1배", 9.0], ["2배", 12.4], ["5배", 18.1], ["최대(10배)", 20.3]],luck:[["0", 15.6], ["5", 18.7], ["10", 21.6], ["20", 26.5], ["40", 36.1]],
-  rx:{dragon:5.5,dice:4.0,twin:3.2,cell:2.5,key:2.5,greed:2.0,phoenix:2.0,mask:1.9,doll:1.8,snow:1.8},
-  job:{sword:29.3,oni:32.2,dance:31.6,chrono:40.3,curse:32.1,star:31.0,high:31.7,magic:34.8,thief:29.8,saint:45.5,asura:48.8,sage:49.6,night:50.5,empress:47.0,phantom:50.3,bloom:98.8,cosmos:98.2,fate:99.5,swordgod:87.0,frost:47.3,blizzard:86.8,wargod:101.2,reaper:45.9,yama:90.5,papillon:49.8,gale:51.2,raijin:100.2,warp:54.2,eternal:133.0,seer:56.3,oracle:118.0,abyss:96.4,necro:50.5,lich:105.7,moon:47.4,eclipse:94.2,midas:91.0,gambler:49.0,dream:94.2,jester:48.6,grand:95.1,shade:49.4,nightlord:94.7,pirate:47.6,corsair:100.3}};
+// ── 봇으로 재 본 값 (v69 규칙). 직업마다 심볼, 전리품, 필살기 때, 유물을 여러 가지로 시험해 가장 멀리 간 방법으로 돌린다
+// job: 잘 돌렸을 때 간 층, dumb: 생각 없이 돌렸을 때. 2차는 타고난 운 25에 150판, 3차와 4차는 운 45에 40~60판. 유물은 모두 3단계 세 개
+// play: [키울 심볼, 전리품 갈래, 필살기 때, 유물]. car: 새 계정이 [31, 61, 101층, 150층 정복]에 처음 닿은 판, 그때까지 스핀, 운, 유물 뽑기, 가장 빠른 판, 가장 늦은 판
+const SIM={v:'v'+69,job:{"sword":78,"dance":70.6,"curse":79.9,"high":76.2,"thief":78.7,"oni":74.8,"chrono":82.9,"star":76.6,"magic":72.4,"saint":106.7,"sage":108,"empress":107.2,"frost":106.5,"papillon":104.5,"warp":109.7,"necro":107.8,"gambler":106.7,"shade":107.1,"asura":106.3,"night":107.6,"phantom":102.6,"reaper":106.9,"gale":104.2,"seer":109.2,"moon":111.5,"jester":101.6,"pirate":109.1,"bloom":135.3,"fate":140.4,"blizzard":133.4,"yama":132.8,"eternal":145.6,"abyss":144.3,"eclipse":142.4,"dream":133.9,"nightlord":137.7,"cosmos":140.3,"swordgod":134.2,"wargod":135.9,"raijin":136.1,"oracle":142.8,"lich":144.9,"midas":143.2,"grand":126.9,"corsair":138.4},dumb:{"sword":59.1,"dance":55.2,"curse":61.8,"high":57.3,"thief":56,"oni":56.7,"chrono":59.7,"star":55.3,"magic":51,"saint":88.2,"sage":87.8,"empress":89.6,"frost":90.9,"papillon":77.7,"warp":91.4,"necro":84.6,"gambler":91.2,"shade":83.4,"asura":86,"night":87.1,"phantom":71.1,"reaper":84.2,"gale":83.1,"seer":86.3,"moon":84.2,"jester":65.9,"pirate":82.3,"bloom":81.8,"fate":89.7,"blizzard":91.2,"yama":91.5,"eternal":107.9,"abyss":97.8,"eclipse":88.2,"dream":76,"nightlord":87,"cosmos":92.8,"swordgod":87.4,"wargod":80.1,"raijin":81.8,"oracle":91.6,"lich":96.7,"midas":88.2,"grand":68.2,"corsair":88.5},
+  play:{"sword":["three","boom","low",["even","book","dice"]],"dance":["three","boom","now",["dice","greed","snow"]],"curse":["crown","gem","low",["dice","odd","book"]],"high":["three","gem","warm",["book","even","clock"]],"thief":["three","boom","now",["greed","snow","odd"]],"oni":["three","gem","now",["book","quiet","mask"]],"chrono":["three","boom","low",["even","coil","dice"]],"star":["three","gem","boss",["dice","greed","snow"]],"magic":["three","gem","boss",["quiet","dice","greed"]],"saint":["three","boom","now",["even","book","dice"]],"sage":["three","boom","boss",["dice","greed","snow"]],"empress":["three","boom","low",["book","even","clock"]],"frost":["three","boom","low",["even","book","dice"]],"papillon":["three","boom","now",["dice","greed","snow"]],"warp":["three","boom","now",["even","coil","dice"]],"necro":["crown","boom","low",["dice","odd","book"]],"gambler":["three","boom","low",["book","even","clock"]],"shade":["three","boom","now",["greed","snow","odd"]],"asura":["three","boom","low",["book","quiet","mask"]],"night":["crown","boom","low",["dice","odd","book"]],"phantom":["three","gem","now",["quiet","dice","greed"]],"reaper":["three","boom","low",["book","quiet","mask"]],"gale":["three","boom","boss",["dice","greed","snow"]],"seer":["three","boom","low",["even","coil","dice"]],"moon":["three","boom","now",["dice","greed","snow"]],"jester":["three","gem","now",["quiet","dice","greed"]],"pirate":["three","boom","now",["greed","snow","odd"]],"bloom":["three","boom","boss",["dice","greed","snow"]],"fate":["three","boom","now",["book","even","clock"]],"blizzard":["three","boom","low",["even","book","dice"]],"yama":["three","boom","now",["book","quiet","mask"]],"eternal":["three","boom","now",["even","coil","dice"]],"abyss":["crown","boom","low",["dice","odd","book"]],"eclipse":["three","boom","boss",["dice","greed","snow"]],"dream":["three","boom","boss",["quiet","dice","greed"]],"nightlord":["three","boom","now",["greed","snow","odd"]],"cosmos":["three","boom","now",["dice","greed","snow"]],"swordgod":["three","boom","now",["even","book","dice"]],"wargod":["three","boom","now",["book","quiet","mask"]],"raijin":["three","boom","now",["dice","greed","snow"]],"oracle":["three","boom","low",["even","coil","dice"]],"lich":["crown","boom","now",["dice","odd","book"]],"midas":["three","boom","low",["book","even","clock"]],"grand":["three","boom","boss",["quiet","dice","greed"]],"corsair":["three","boom","now",["greed","snow","odd"]]},
+  car:{"bloom":[1,4,6,10,3510,46,91,9,14],"fate":[1,3,5,7,1170,31,61,5,9],"blizzard":[1,3,4,8,2160,37,81,7,10],"yama":[1,2,4,8,2640,38,81,7,9],"eternal":[1,2,4,5,3950,21,41,3,6],"abyss":[1,3,5,9,3300,41,81,7,10],"eclipse":[1,5,6,10,2560,40,81,5,10],"dream":[1,4,5,9,3190,36,71,8,10],"nightlord":[1,4,4,7,4480,32,71,6,9],"cosmos":[1,4,5,8,2540,29,61,7,8],"swordgod":[1,4,5,9,3100,41,81,8,10],"wargod":[1,3,5,8,2860,35,71,7,9],"raijin":[1,3,7,10,2940,38,81,6,12],"oracle":[1,2,3,3,2200,11,21,2,4],"lich":[1,4,5,9,2980,39,81,7,10],"midas":[1,4,4,7,1150,26,51,4,8],"grand":[1,4,5,10,3810,39,81,7,12],"corsair":[1,3,4,6,4710,27,61,4,7]},
+  ab:{"전리품을 아무거나 집으면":-16.6,"3×3 판만 쓰면":-9.0,"왕관 하나만 키우면":-7.1,"비싼 심볼 셋을 키우면":0.2,"필살기를 몬스터가 반쯤 깎인 뒤에 쓰면":-0.3,"전리품 gem":-1.0,"전리품 star":-20.2,"전리품 time":-4.5,"전리품 boom":-0.5,"길게 누르기를 안 쓰면":-2.5,"유물을 안 끼면":-14.0,"4×4 판까지만 쓰면":-1.2,"비싼 심볼 둘을 키우면":-2.1,"필살기를 차는 대로 쓰면":-0.6,"필살기를 보스에게 아끼면":-1.2,"전리품 wild":-6.3,"전리품 combo":-7.4,"전리품 burst":-4.3},
+  rx:{"jar":0.4,"odd":5.0,"boot":1.7,"cell":0.4,"twin":1.3,"doll":2.0,"snow":5.1,"ring":1.0,"heart":1.9,"crown":1.3,"coil":2.0,"key":1.2,"phoenix":1.5,"dice":5.9,"star":3.4,"dragon":4.3,"even":4.3,"pot":0.8,"candle":3.3,"quiet":0.7,"hour":1.8,"mask":1.5,"hand":1.3,"mark":0.9,"fang":1.3,"chain":2.1,"greed":4.4,"echo":2.1,"clock":2.2,"book":6.9,"loop":8.4}};
+const PF={crown:'왕관 하나',two:'왕관과 머니백',three:'왕관, 머니백, 다이아'},PK={gem:['비싼 심볼','보석 세공, 고급 집중, 줄 강화, 왕관의 힘'],wild:['WILD','조커의 힘, WILD 자석, 줄 강화'],combo:['콤보','콤보 증폭, 보석 세공, 줄 강화'],time:['스핀 늘리기','모래시계, 줄 강화, 보석 세공'],burst:['한 방','먼저 치기, 치명타, 보석 세공'],boom:['폭탄과 MEGA','더 큰 폭죽, 스캐터 맥스, 폭탄 연쇄, MEGA 감각'],star:['별과 종','별 집중, 종과 별']},PS={now:'차는 대로 바로 쓴다',low:'몬스터 체력을 반쯤 깎은 뒤에 쓴다',warm:'다섯 번쯤 돌려 큰 당첨이 나온 뒤에 쓴다',boss:'보스 층까지 아껴 둔다',late:'스핀이 다섯 번 이하로 남았을 때 쓴다'};
+const ways=h=>JOBS.filter(j=>j.tier===4&&j.hero===h).sort((a,b)=>SIM.car[a.id][3]-SIM.car[b.id][3]||SIM.job[b.id]-SIM.job[a.id]),way=id=>LINE(id).map(x=>`[[j-${x}|${JOB(x).name}]]`).join(' → '),turn=v=>Number.isInteger(v)?v+'판':Math.floor(v)+'~'+Math.ceil(v)+'판';
 
 // ── 직업별 운영법 (2차 갈래 기준. 3차와 4차도 같은 줄기면 그대로 통한다)
 const TIP={
   rose:['꾸밈없이 센 캐릭터다. 처음 하는 사람에게 무난하다. 필살기가 7스핀이면 차서 셋 가운데 가장 자주 쓴다.','필살기는 아끼지 말고 차는 대로 쓰는 편이 낫다. 한 층이 12스핀이라 아껴 두면 한 번을 그냥 버리게 된다.'],
   luna:['WILD를 처음부터 들고 시작한다. 상점에서 WILD를 살 돈을 아끼는 셈이라 초반이 편하다. 대신 WILD가 나올 확률은 다른 캐릭터의 절반이다.','필살기가 14스핀으로 가장 느리다. 한 층에 한 번 쓰기도 어려우니 보스 층 바로 앞에서 차도록 맞추면 좋다.'],
   mint:['시작 코인이 500개 많고 층 보상이 ×1.7이라 돈이 잘 모인다. 상점을 제일 넉넉하게 쓰는 캐릭터다.','공짜 표는 스핀 횟수도 코인도 안 쓴다. 남은 스핀이 모자랄 때 쓰면 사실상 두 번 더 도는 것과 같다.'],
-  sword:['검기는 이어질수록 세지고, 베팅만큼도 못 딴 스핀이 나오면 반으로 준다. 큰 한 방보다 꾸준히 맞는 판이 좋다.','그리드를 키우고 줄이 많이 맞게 만들면 검기가 잘 끊기지 않는다.'],
-  oni:['몬스터 체력을 18% 밑으로만 만들면 그 자리에서 끝난다. 사실상 모든 몬스터의 체력이 18% 적은 셈이다.','참월은 몬스터가 약해져 있을수록 세다. 체력이 가득할 때 쓰지 말고 절반쯤 깎은 뒤에 쓴다.'],
-  dance:['두 칸만 이어져도 당첨이라 꽝이 거의 없다. 작은 그리드에서도 안정적이다.','왼손 칼이 나갈 때 당첨금이 두 번 들어온다. 난무를 켠 3스핀에 길게 누르기까지 겹치면 가장 세다.'],
-  chrono:['약한 스핀의 절반이 없던 일이 되고 스핀도 3번 많다. 오래 버티는 쪽으로는 으뜸이다.','어제의 별은 그 층에서 가장 컸던 당첨을 다시 받는다. 큰 당첨이 나온 뒤에 쓴다.'],
-  curse:['스핀마다 몬스터 체력이 저절로 깎인다. 당첨이 안 나와도 층을 깰 수 있는 유일한 갈래다.','저주로는 한 층에 60%까지만 깎인다. 나머지 40%는 직접 때려야 하니 줄 당첨도 키워야 한다.'],
-  star:['WILD가 나온 자리에 별이 박혀 다음 스핀까지 간다. WILD가 나올 확률을 올릴수록 끝없이 좋아진다.','WILD 자석, 조커의 힘처럼 WILD에 붙는 전리품을 먼저 집는다.'],
-  high:['적게 맞아야 세다. 한 줄만 맞으면 8배다. 남들이 좋아하는 "줄 많이 맞히기"가 오히려 독이다.','비싼 심볼 하나만 높이 키우고, 조용한 종 유물을 끼면 한 줄 당첨이 더 커진다. 콤보 보너스는 거의 못 받는다.'],
-  magic:['심볼 하나를 가장 비싸지는 심볼로 바꿔 준다. 2차 직업 가운데 봇이 가장 높이 올라갔다.','꽝 다음에는 반드시 바꿔치기가 나오니 연달아 망하는 일이 드물다.'],
-  thief:['보스 규칙이 통하지 않고 보스 층 당첨금이 두 배다. 5층마다 오는 고비가 쉬는 시간이 된다.','남긴 스핀을 다음 층으로 가져간다. 쉬운 층을 빨리 깨고 어려운 층에 몰아 쓴다.']};
+  sword:['검기는 센 스핀을 이을수록 쌓이고, 다섯 번이 넘으면 가끔 스핀이 공짜가 된다. 한 방보다 끊기지 않는 것이 먼저다.','길게 눌러 금색 칸에 맞추면 검기가 2씩 는다. 층의 첫 스핀부터 맞추면 세 번 만에 폭주가 시작된다.','검기는 다음 층으로 이어진다. 앞 층을 약한 스핀으로 끝내지 않으면 다음 층을 처음부터 세게 시작한다.'],
+  oni:['몬스터 체력을 18% 밑으로만 만들면 그 자리에서 끝난다. 사실상 모든 몬스터의 체력이 18% 적은 셈이다.','참월은 체력이 가득한 몬스터에게는 2배, 거의 죽은 몬스터에게는 10배다. 남은 체력을 보고 쓴다.','처형으로 층을 깨면 다음 층 첫 6스핀이 ×1.5다. 마지막 한 방은 처형에 맡긴다.'],
+  dance:['왼쪽 릴이 오른쪽에 비쳐 같은 줄이 겹쳐 맞는다. 왼쪽 세 릴만 보면 된다.','특별히 때를 잴 것이 없어 자동으로 돌리기 좋다.','난무를 켠 3스핀에 길게 누르기까지 겹치면 가장 세다.'],
+  chrono:['어제의 별은 그 층에서 가장 컸던 당첨을 네 번 더 준다. 큰 당첨이 나오기 전에 쓰면 버리는 것과 같다. 이 직업의 실력은 거의 여기서 갈린다.','제일 비싼 줄이 다음 스핀까지 남는다. 남은 줄이 더 길어지면 또 남으니 비싼 심볼을 높이 키울수록 좋다.','약한 스핀의 절반은 없던 일이 되고 스핀도 3번 많다. 서두르지 않는다.'],
+  curse:['당첨된 심볼이 옆 칸을 물들이고 점점 자주 나온다. 그래서 다른 직업과 달리 왕관 하나에 몰아 키우는 편이 가장 멀리 갔다.','영혼 계약은 저주가 깊을수록 많이 깎는다 (15%에서 최대 45%). 층의 앞쪽에서 쓰지 말고 저주를 쌓은 뒤에 쓴다.','길게 눌러 세 칸을 채우면 저주가 두 겹 더 쌓인다. 저주만으로는 60%까지라 줄 당첨도 키워야 한다.'],
+  star:['당첨된 칸이 터지고 새 심볼이 떨어지는 연쇄가 핵심이다. 칸이 많을수록 잘 이어지니 5×5를 빨리 연다. 4차까지 가도 4×4에 머문 봇은 30층 넘게 낮았다.','WILD가 나온 자리에 별이 박혀 다음 스핀까지 간다.','때를 잴 것이 적어 자동으로 돌리기 좋다.'],
+  high:['스핀 한 번에 스핀 3개와 베팅 3번 값을 쓴다. 층마다 네 번쯤밖에 못 돌리니 한 번 한 번이 크다.','적게 맞을수록 배수가 크다. 줄 수를 늘리는 전리품보다 심볼 값을 올리는 전리품을 고른다.','길게 누르기의 ×5 칸을 맞히는 것이 이 직업의 고점이다. 바늘 가운데가 ×5다.'],
+  magic:['심볼 하나를 가장 비싸지는 심볼로 바꿔 준다. 알아서 이득을 찾으므로 손이 덜 간다.','약한 스핀 다음에는 반드시 바꿔치기가 나온다.','대마술은 심볼 셋을 바꾼다. 보스 층에 아껴 두면 고비를 넘기기 쉽다.'],
+  thief:['보스 규칙이 통하지 않고 보스 층 당첨금이 두 배다. 5층마다 오는 고비가 쉬는 시간이 된다.','남긴 스핀을 다음 층으로 가져간다. 쉬운 층을 빨리 깨고 어려운 층에 몰아 쓴다.','한탕으로 뺏은 체력은 코인이 된다. 층 초반에 쓰면 코인도 체력도 가장 많이 가져온다.']};
 const BOSS_TIP={nofruit:'과일만 키웠다면 고비다. 벨이나 별을 하나는 갖고 간다.',nodiag:'대각선 강화를 집었다면 손해가 크다. 5×5에서는 20줄 가운데 10줄이 사라진다.',short:'12스핀이 8스핀으로 준다. 필살기를 채워 들어간다.',nowild:'WILD가 평소의 35%만 나온다. 루나 갈래에게 가장 까다롭다.',noscat:'BOMB, 선물에 기대지 않았다면 거의 보통 몬스터다.',tax:'당첨금이 25% 줄어든다. 특별한 대비법은 없고 그냥 세야 한다.'};
 
 // ── 문서
@@ -45,9 +50,9 @@ const item=(t,s,id,at,ic='')=>A.push({t,s,id,at,ic});
 
 page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${pose('rose',1,'fl')}${pose('luna',0,'fl')}${pose('mint',2,'fl')}</div>
 <p><b>REIN SLOTS</b>는 슬롯을 돌려 몬스터를 잡고 끝없는 층을 오르는 게임이다. 이 위키는 게임에 나오는 모든 캐릭터와 아이템, 그리고 더 높이 올라가는 법을 정리한다.</p>
-<div class="cards">${[['guide','공략','lever'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
+<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
 == 처음이라면
-<ul><li>[[guide|공략]] 문서의 앞쪽 세 문단만 읽어도 초반 파산은 거의 막을 수 있다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
+<ul><li>[[guide|공략]]에서 무엇이 중요한지 먼저 보고, [[clear|150층 정복 공략]]을 따라가면 된다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
 ${T(['무엇','수'],[['캐릭터',HEROES.length],['직업 (2차, 3차, 4차)',JOBS.length],['유물',RX.length],['전리품',MILESTONE_PERKS.length+RELICS.length],['심볼',ALL_SYMBOLS.length],['몬스터와 보스',MON_ART.length],['룰렛',WHEELS.length],['스테이지',ZONES.length],['도전과제',QUESTS.length]].map(r=>[r[0],r[1]+(r[0]==='캐릭터'?'명':r[0]==='스테이지'?'곳':'종')]),[1])}`);
 
@@ -74,32 +79,47 @@ ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','4×4','5×5'],[2,3,4,5].m
 == 쓰러졌을 때
 <p>유니코인 20개로 스핀 5번을 더 받을 수 있다. 같은 판에서 또 쓰면 40개, 80개로 두 배씩 오른다.${AID?' 판마다 한 번은 코인이 바닥났을 때 비상금이 나온다. 그 층 기본 베팅의 50배다.':''} 불사조 깃털 [[relics|유물]]을 끼고 있으면 공짜로 한 번 살아난다.</p>`);
 
-page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 무작위로 고르는 봇을 수천 판 돌려 잰 평균이다 (${SIM.v} 기준, 직업별 층수는 ${'v'+'66'} 기준). 사람은 골라서 집으니 이보다 높이 간다. 순서와 차이만 참고하자.`)}
-<p>세 줄 요약: <b>상점에서 돈을 다 쓰지 말 것. 유물은 필살기 쪽부터 낄 것. 남는 별조각은 타고난 운에 넣을 것.</b></p>
-== 파산하지 않는 법
-<p>초반에 판이 끝나는 이유는 대부분 몬스터가 세서가 아니라 <b>돈이 떨어져서</b>다. 베팅이 언제나 최대로 맞춰지기 때문에, 상점에서 지갑을 비우고 나오면 서너 번만 꽝이어도 바닥난다. 판마다 한 번은 비상금이 나오지만 두 번째는 없다.</p>
-<p>상점에 다녀온 뒤 기본 베팅의 몇 배를 남기느냐에 따라 평균 층이 이렇게 달라졌다.</p>${bars(SIM.keep)}
-<p>기본 베팅의 <b>60배</b>, 그러니까 최대 베팅 여섯 번 값은 남기는 것이 좋다. 다 쓰고 나오면 71%가 파산으로 끝났고, 30배를 남기면 11%, 60배를 남기면 1%였다.</p>
-== 베팅은 얼마가 좋은가
-${bars(SIM.bet)}
-<p><b>최대가 가장 높이 간다.</b> 다만 파산도 최대에서 가장 많으니(11%, 5배는 1%), 돈이 최대 베팅 다섯 번 값 밑으로 내려가면 한 단계 낮추는 것이 안전하다. 1배로 버티는 것은 파산은 없지만 체력을 못 깎아 진다.</p>
+page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 직업마다 가장 잘 맞는 방법을 찾아 쓰는 봇으로 쟀다 (${SIM.v} 기준). 봇은 실수를 하지 않으니 사람은 이보다 더 걸린다. 순서와 차이를 참고하자.`)}
+<p>세 줄 요약: <b>비싼 심볼에 몰아 키울 것. 전리품은 한 갈래로 모을 것. 유물 세 칸을 비워 두지 말 것.</b></p>
+<p>150층을 깨는 순서는 [[clear|150층 정복 공략]]에 따로 정리했다.</p>
+== 무엇이 가장 중요한가
+<p>전부 제대로 한 봇에서 한 가지만 빼면 평균 몇 층이 내려가는지 쟀다. 2차 직업 아홉 개의 평균이다.</p>
+${T(['무엇을 안 하면','달라지는 층'],[['전리품을 아무거나 집으면'],['유물을 안 끼면'],['3×3 판만 쓰면'],['왕관 하나만 키우면'],['길게 누르기를 안 쓰면'],['4×4 판까지만 쓰면'],['필살기를 차는 대로 쓰면']].map(([k])=>[k,`<b>${SIM.ab[k]}층</b>`]),[1])}
+<p>전리품과 유물이 실력의 대부분이다. 필살기 때는 평균으로는 작지만, 시간술사와 흑마술사처럼 때를 재는 직업에서는 크다.</p>
 == 상점에서 사는 순서
-<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>가 첫 목표다. 그리드를 아예 안 산 봇은 평균 6층쯤 낮았다.</li><li>심볼은 <b>별, WILD, 벨</b>부터 연다. 하나만 열었을 때 별은 6층, WILD는 5층, 벨은 4층쯤 더 갔고 나머지는 1~3층이었다. 돈이 생기는 대로 전부 여는 것은 이득도 손해도 아니었으니 예비금이 먼저다.</li><li>그다음은 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>. 모든 줄에 붙어서 버리는 것이 없다.</li><li>심볼 레벨은 비싼 것 하나에 몰기보다 <b>여러 종류를 고르게</b> 올린 봇이 6층쯤 더 갔다. 낮은 레벨이 싸기 때문이다. 5단계마다 ×1.5가 더 붙으니 4단계에서 멈추지 않는다.</li></ul>
+<ul><li><b>4×4 그리드 (${n(GRID_ITEMS[0].price)})</b>, 그다음 <b>5×5 그리드 (${n(GRID_ITEMS[1].price)})</b>. 판이 클수록 줄이 많아진다.</li><li>심볼은 <b>왕관, 머니백, 다이아</b>를 연다. WILD와 별도 돈이 생기는 대로 연다.</li><li><b>왕관, 머니백, 다이아 레벨</b>에 몰아준다. 셋을 비슷하게 올리는 것이 가장 좋았고, 5단계마다 ×1.5가 더 붙으니 4단계에서 멈추지 않는다.</li><li>남는 돈으로 <b>매치 배율 강화</b>와 <b>심볼 가치 강화</b>를 산다. 모든 줄에 붙어서 버리는 것이 없다.</li><li>베팅은 최대가 좋다. 자동으로 최대에 맞춰진다.</li></ul>
 == 전리품 고르기
-<p>나올 때마다 그것만 집은 봇끼리 비교하면, 앞선 것은 <b>콤보 무료, 과일 절멸 네 종류, 모래시계, WILD 자석</b>이었다. 차이는 1층 안팎이다. 저금통만 고집하면 도리어 2층쯤, 치명타와 조커의 힘은 1층쯤 낮았다.</p>
-<p>한 가지만 고집하기보다 <b>지금 판에 맞는 것</b>을 집는 편이 낫다는 뜻이다. 비싼 심볼을 키웠으면 보석 세공, WILD가 많으면 조커의 힘처럼 고른다.</p>
+<p><b>과일 절멸 네 개</b>는 어떤 직업이든 나오면 집는다. 싼 심볼이 사라진 만큼 비싼 심볼이 자주 나온다. 그다음부터는 한 갈래만 모은다.</p>
+${T(['갈래','집을 것','평균 층 차이'],[['boom','전리품 boom'],['gem','전리품 gem'],['burst','전리품 burst'],['time','전리품 time'],['wild','전리품 wild'],['combo','전리품 combo'],['star','전리품 star']].map(([k,a])=>[`<b>${PK[k][0]}</b>`,PK[k][1],SIM.ab[a]+'층']),[2])}
+<p>차이는 직업마다 가장 잘 맞는 갈래를 쓴 봇과 견준 값이다. 폭탄과 MEGA, 비싼 심볼 갈래가 거의 모든 직업에서 좋았다.</p>
 == 유물 고르기
-<p>유물은 판이 끝나도 남는다. 처음 한 번은 공짜로 뽑을 수 있다. 1단계 하나만 꼈을 때 평균으로 몇 층 더 갔는지 재면 이렇다.</p>${bars(Object.entries(SIM.rx).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[RXOF(k).name,v]))}
-<p>필살기를 빨리 채우는 유물(용의 심장, 쌍둥이 전지, 작은 건전지)이 고르게 좋다. 일반 등급인 <b>작은 건전지</b>가 영웅 유물 일곱 종 가운데 유령 열쇠와 비슷하고 나머지보다는 높게 나왔다.</p>
+<p>유물은 판이 끝나도 남는다. 처음 한 번은 공짜이고, 신화는 ${MYTH_PITY}번 안에 꼭 나온다. 3단계 하나만 꼈을 때 평균으로 더 간 층이다.</p>${bars(Object.entries(SIM.rx).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>[RXOF(k).name,v]))}
+<p>일반 등급인 <b>외눈 안경</b>과 <b>짝수 주사위</b>가 전설 못지않다. 둘 다 끼면 모든 스핀에 배수가 붙는다.</p>
 == 별조각 쓰기
-<p>처음 받는 별조각 ${SEASON_GIFT}개로는 <b>첫수 전리품(6개)</b>을 먼저 사고 나머지를 타고난 운에 넣는다. 타고난 운은 끝없이 살 수 있고 모든 당첨에 곱해진다.</p>${bars(SIM.luck.map(([k,v])=>['운 '+k+'단계',v]))}
-<p>보스를 잡을 때마다 별조각이 3개씩 나온다. 5층마다 보스가 나오므로, 질 것 같아도 다음 보스까지는 버티는 편이 이득이다.</p>
+<ul><li>처음 ${SEASON_GIFT}개로 <b>첫수 전리품(6개)</b>을 산다.</li><li>유물 세 칸이 찰 때까지는 유물을 뽑는다. 열 번씩 뽑는 편이 싸다.</li><li>그 뒤로는 <b>타고난 운</b>과 유물에 반씩 쓴다. 타고난 운은 끝없이 살 수 있고 모든 당첨에 곱해진다.</li></ul>
+<p>보스를 잡을 때마다 별조각이 3개씩 나온다. 질 것 같아도 다음 보스까지는 버티는 편이 이득이다.</p>
 == 어느 직업이 센가
-<p>1층부터 그 직업으로 시작했을 때 평균으로 간 층이다. 실제로는 30층에서 전직하니 층수보다 순서를 본다.</p>
-${[2,3,4].map(t=>`=== ${TN[t]} 직업\n${bars(JOBS.filter(j=>j.tier===t&&SIM.job[j.id]).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).slice(0,9).map(j=>[`[[j-${j.id}|${j.name}]]`,SIM.job[j.id]]))}`).join('\n')}
-<p>순위가 낮다고 못 쓰는 직업은 아니다. 봇은 필살기 때를 맞추지 않기 때문에 [[j-oni|나찰]]처럼 때를 재는 직업은 실제보다 낮게 나온다.</p>
+<p><b>잘 돌렸을 때</b>와 <b>생각 없이 돌렸을 때</b> 간 층이다. 어려운 직업일수록 잘했을 때 더 높이 가도록 맞췄다.</p>
+${[2,3,4].map(t=>`=== ${TN[t]} 직업\n${T(['순위','직업','난이도','잘 돌리면','막 돌리면'],JOBS.filter(j=>j.tier===t).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).map((j,i)=>[i+1,`[[j-${j.id}|${j.name}]]`,HARDT[HARD[LINE(j.id)[0]]],`<b>${SIM.job[j.id]}</b>`,SIM.dumb[j.id]]),[0,3,4])}`).join('\n')}
+<p>2차는 타고난 운 25, 3차와 4차는 운 45에서 쟀으니 단계끼리 층수를 견주지 않는다.</p>
 == 길게 누르기
 <p>공짜로 얻는 배수라서 익혀 두면 그대로 이득이다. 자세한 것은 [[charge|길게 누르기]] 문서에 있다.</p>`);
+
+page('clear','150층 정복 공략','공략',()=>`${note(`새 계정으로 시작해 판을 거듭하는 봇을 길마다 다섯 번씩 돌렸다 (${SIM.v} 기준). 별조각으로 성장과 유물을 사고 카드도 모은다. 봇은 실수가 없어서 사람은 두세 배쯤 더 걸린다고 보면 된다.`)}
+<p>150층이 마지막 층이고, 깨면 [[floors|정복의 징표]]를 받는다. 가장 빠른 길은 <b>${(j=>way(j.id)+', '+turn(SIM.car[j.id][3]))(JOBS.filter(j=>j.tier===4).sort((a,b)=>SIM.car[a.id][3]-SIM.car[b.id][3])[0])}</b>이었다.</p>
+== 몇 번째 판에 깨나
+${HEROES.map(h=>`=== ${h.name}\n${T(['길','61층','101층','정복','스핀'],ways(h.id).map(j=>{ const c=SIM.car[j.id]; return [way(j.id),turn(c[1]),turn(c[2]),`<b>${turn(c[3])}</b><br><small>${c[7]}~${c[8]}판</small>`,n(c[4])]; }),[1,2,3,4])}`).join('\n')}
+<p>"정복"의 작은 글씨는 다섯 번 가운데 가장 빠른 판과 가장 늦은 판이다.</p>
+== 1층에서 30층까지: 판을 키운다
+<ul><li>처음 몇 층은 과일 줄로 넘긴다. 돈이 모이면 <b>4×4 그리드</b>부터 산다.</li><li>전리품에 <b>절멸</b>이 나오면 무조건 집는다.</li><li>왕관과 머니백을 열고 5×5까지 산다. 여기까지 오면 30층은 첫 판에도 넘는다.</li></ul>
+== 30층에서 60층까지: 직업을 정한다
+<ul><li>30층을 깨면 2차 직업을 고른다. 처음이면 <b>쉬움</b> 직업, 익숙해지면 <b>어려움</b> 직업이 멀리 간다.</li><li>왕관, 머니백, 다이아 레벨을 5의 배수로 맞춰 올린다.</li><li>전리품은 비싼 심볼이나 폭탄 가운데 <b>한 갈래만</b> 모은다.</li><li>여기서 막히면 그 판은 접고 별조각으로 유물 세 칸부터 채운다.</li></ul>
+== 60층에서 100층까지: 3차로 버틴다
+<ul><li>3차가 되면 당첨금 배수가 크게 오른다. 61층에 처음 닿은 판은 대개 86~100층에서 끝난다.</li><li>5층마다 오는 보스가 고비다. 보스 앞 층에서 필살기를 채워 둔다.</li><li>100층을 깨려면 봇 기준으로 타고난 운 11~18, 유물 뽑기 20~40번쯤에 처음 넘었다.</li></ul>
+== 100층에서 150층까지: 4차 각성
+<ul><li>4차는 층이 오를수록 당첨금이 저절로 커진다. 대신 100층부터 몬스터 체력도 훨씬 가파르게 오른다.</li><li>처음 4차가 된 판은 대개 135~146층에서 끝난다. 두세 판 더 돌며 별조각을 운에 넣으면 넘어간다.</li><li>정복했을 때 봇의 성장은 가운데 값으로 <b>타고난 운 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[5]).sort((a,b)=>a-b))}</b>, <b>유물 뽑기 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[6]).sort((a,b)=>a-b))}번</b>이었다.</li></ul>
+== 정복한 다음
+<p>첫 징표는 <b>힘의 각인</b>에 쓴다. 모든 당첨금이 ×100이라 다음 판은 60층까지 거의 쉬지 않고 올라간다.</p>`);
 
 page('heroes','캐릭터와 직업','캐릭터',()=>`<p>캐릭터는 세 명이다. ${[2,3,4].map(t=>`<b>${TF[t]}층</b>을 깨면 ${TN[t]}`).join(', ')} 직업으로 진화한다. 2차 직업 아홉 개가 저마다 두 갈래의 3차로 나뉘고, 3차마다 4차가 하나씩 있다.</p><p>새 판은 언제나 기본 캐릭터로 시작한다. 전에 올린 직업은 기록으로만 남는다. 원래 특성과 2차 직업의 특성, 필살기는 끝까지 이어진다.</p>
 ${HEROES.map(h=>`== ${h.name}\n<p>[[h-${h.id}|${h.name}]]. ${h.job}. ${h.passive}.</p><div class="cards">${[2,3,4].flatMap(t=>JOBS.filter(j=>j.tier===t&&j.hero===h.id)).map(j=>`<a href="#j-${j.id}">${girl(j.id)}${j.name}<small>${TN[j.tier]}</small></a>`).join('')}</div>`).join('\n')}`);
@@ -111,16 +131,20 @@ for(const h of HEROES) page('h-'+h.id,h.name,'캐릭터',()=>{ const c=chg(h.id)
 == 운영법
 <p>${TIP[h.id][1]}</p>
 == 진화
-<p>30층, 60층, 100층을 깰 때마다 이어진 직업 하나를 고른다. 봇 기준으로는 ${JOBS.filter(j=>j.tier===2&&j.hero===h.id).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).map(j=>`[[j-${j.id}|${j.name}]]`).join(', ')} 순서로 높이 갔다.</p>${tree(h.id)}`; },'');
+<p>30층, 60층, 100층을 깰 때마다 이어진 직업 하나를 고른다. 잘 돌린 봇 기준으로는 ${JOBS.filter(j=>j.tier===2&&j.hero===h.id).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).map(j=>`[[j-${j.id}|${j.name}]]`).join(', ')} 순서로 높이 갔다.</p>${tree(h.id)}
+== 150층까지 걸린 판
+${T(['길','101층','정복'],ways(h.id).map(j=>[way(j.id),turn(SIM.car[j.id][2]),`<b>${turn(SIM.car[j.id][3])}</b>`]),[1,2])}<p>새 계정으로 시작한 봇의 기록이다. 단계별로 할 일은 [[clear|150층 정복 공략]]에 있다.</p>`; },'');
 for(const j of JOBS) page('j-'+j.id,j.name,TN[j.tier]+' 직업',()=>{ const h=hero(j.hero),r=root(j),c=chg(r.id)||chg(h.id),L=LINE(j.id).map(JOB),rank=JOBS.filter(x=>x.tier===j.tier).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).indexOf(j)+1; const prev=JOB(j.from);
-  return `${box(j,[['캐릭터',`[[h-${h.id}|${h.name}]]`],['단계',`${TN[j.tier]} (${TF[j.tier]}층)`],...(prev?[['이전',`[[j-${prev.id}|${prev.name}]]`]]:[]),...(KIN(j.id).length?[['다음',KIN(j.id).map(x=>`[[j-${x.id}|${x.name}]]`).join(', ')]]:[]),['필살기',`${r.skill}<br>${r.sdesc}`],['필살기 칸',r.need+'스핀'],['봇 순위',`${TN[j.tier]} ${JOBS.filter(x=>x.tier===j.tier).length}개 가운데 ${rank}위`]],{2:3,3:5,4:7}[j.tier])}<p><b>${j.name}</b>은(는) [[h-${h.id}|${h.name}]]의 ${TN[j.tier]} 직업이다. ${TF[j.tier]}층을 깨면 ${prev?`[[j-${prev.id}|${prev.name}]]에서`:''} 진화할 수 있다.</p>
+  return `${box(j,[['캐릭터',`[[h-${h.id}|${h.name}]]`],['단계',`${TN[j.tier]} (${TF[j.tier]}층)`],...(prev?[['이전',`[[j-${prev.id}|${prev.name}]]`]]:[]),...(KIN(j.id).length?[['다음',KIN(j.id).map(x=>`[[j-${x.id}|${x.name}]]`).join(', ')]]:[]),['필살기',`${r.skill}<br>${r.sdesc}`],['필살기 칸',r.need+'스핀'],['난이도',HARDT[HARD[r.id]]],['봇 순위',`${TN[j.tier]} ${JOBS.filter(x=>x.tier===j.tier).length}개 가운데 ${rank}위`]],{2:3,3:5,4:7}[j.tier])}<p><b>${j.name}</b>은(는) [[h-${h.id}|${h.name}]]의 ${TN[j.tier]} 직업이다. ${TF[j.tier]}층을 깨면 ${prev?`[[j-${prev.id}|${prev.name}]]에서`:''} 진화할 수 있다.</p>
 == 능력
-<ul><li><b>${j.t[0]}</b>: ${j.t[1]}</li><li><b>${j.t2[0]}</b>: ${j.t2[1]}</li></ul>
-${j.tier>2?`=== 이어받는 능력\n<ul><li><b>${r.t[0]}</b>: ${r.t[1]}</li><li><b>${r.t2[0]}</b>: ${r.t2[1]}</li><li>${h.name} 특성: ${h.passive}</li></ul>${note(`3차와 4차의 당첨금 배수는 겹치지 않는다. 4차가 되면 배수는 4차의 것으로 바뀌고, 4차 설명에 없는 3차 능력은 그대로 남는다.`)}`:`=== 이어받는 능력\n<ul><li>${h.name} 특성: ${h.passive}</li></ul>`}
+<ul>${j.r?`<li><b>${j.r[0]}</b> (슬롯 규칙): ${j.r[1]}</li>`:''}<li><b>${j.t[0]}</b>: ${j.t[1]}</li><li><b>${j.t2[0]}</b>: ${j.t2[1]}</li></ul>
+${j.tier>2?`=== 이어받는 능력\n<ul>${r.r?`<li><b>${r.r[0]}</b> (슬롯 규칙): ${r.r[1]}</li>`:''}<li><b>${r.t[0]}</b>: ${r.t[1]}</li><li><b>${r.t2[0]}</b>: ${r.t2[1]}</li><li>${h.name} 특성: ${h.passive}</li></ul>${note(`3차와 4차의 당첨금 배수는 겹치지 않는다. 4차가 되면 배수는 4차의 것으로 바뀌고, 4차 설명에 없는 3차 능력은 그대로 남는다.`)}`:`=== 이어받는 능력\n<ul><li>${h.name} 특성: ${h.passive}</li></ul>`}
 === 필살기와 길게 누르기
 <ul><li><b>${r.skill}</b> (${r.need}스핀마다): ${r.sdesc}</li><li><b>${c.name}</b>: ${c.desc}</li></ul>
 == 운영법
 <ul>${TIP[r.id].map(t=>`<li>${t}</li>`).join('')}</ul>
+=== 봇이 찾은 가장 좋은 조합
+${(([f,k,sk,rx])=>T(['무엇','어떻게'],[['키울 심볼',PF[f]],['전리품',`<b>${PK[k][0]}</b> 갈래: ${PK[k][1]}`],['필살기',PS[sk]],['유물',rx.map(x=>`[[relics|${RXOF(x).name}]]`).join(', ')],['잘 돌리면',`<b>${SIM.job[j.id]}층</b> (막 돌리면 ${SIM.dumb[j.id]}층)`],...(SIM.car[j.id]?[['150층 정복',`새 계정에서 <b>${turn(SIM.car[j.id][3])}</b>, 스핀 ${n(SIM.car[j.id][4])}번`]]:[])]))(SIM.play[j.id])}
 == 진화 경로
 ${tree(h.id,j.id)}`; },'');
 
@@ -259,6 +283,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['69','12월 30일','새 슬롯 규칙과 전체 밸런스',{추가:['2차 직업 여섯 개에 <b>슬롯 규칙</b>이 생겼다. 검성은 폭주, 쌍검무희는 거울, 시간술사는 잔상, 흑마술사는 전염, 점성술사는 연쇄, 하이롤러는 올인이다. 3차와 4차에도 이어진다.','직업마다 <b>운영 난이도</b>가 생겼다. 어려운 직업일수록 잘했을 때 더 높이 간다.','도전과제를 하나 깰 때마다 당첨금이 1%씩 오른다.','위키에 [[clear|150층 정복 공략]]과 직업별로 가장 좋은 조합을 넣었다.'],변경:['약한 [[relics|유물]] 열아홉 개와 [[cards|몬스터 카드]] 열일곱 장, [[chars|캐릭터 카드]] 다섯 갈래를 상향했다. 무한의 고리와 금지된 책은 혼자 껴도 당첨금이 오른다.','100층부터 몬스터 체력이 더 가파르게 오른다. 4차가 되면 그 판에 바로 끝까지 가 버리던 것을 막았다. 100층까지는 그대로다.','2차, 3차, 4차의 당첨금 배수를 다시 맞췄다.','조보다 큰 수는 A, B, C 순서로 보인다. 뒤 글자일수록 1만 배씩 크다.'],수정:['시간술사의 어제의 별에 배수가 두 번 곱해져 끝없이 불어나던 것을 고쳤다. 대신 네 번 더 받고, 시간술사 계열의 배수를 올렸다.','해적 선장과 해적왕의 한탕이 10%씩 줄었다.','용암 도마뱀 카드와 용의 심장이 흑마술사, 괴도, 쌍검무희, 민트의 필살기에는 듣지 않던 것을 고쳤다.','직업, 유물, 카드 설명을 실제 계산과 하나씩 맞춰 다른 곳을 고쳤다.']}],
  ['68','12월 30일','신화 유물 보장',{추가:['[[relics|유물]]을 100번 뽑는 동안 신화가 한 번도 안 나오면 100번째는 반드시 신화다. 신화가 아직 없는 사람은 지금까지 뽑은 횟수도 쳐준다.'],변경:['신화 확률을 0.5%에서 1%로 올렸다. 일반은 58%에서 57.5%가 됐다.']}],
  ['67','12월 30일','설명 수정',{수정:['검성 설명에 당첨금 ×2가 두 번 적혀 있고 점성술사 설명에는 빠져 있던 것을 고쳤다. 실제 효과는 그대로다.']}],
  ['66','12월 29일','4차 각성과 150층 정복',{추가:['[[floors|150층]]이 마지막 층이 됐다. 깨면 정복의 징표를 하나 받고, 징표로 영원히 남는 각인을 새긴다. 힘의 각인 하나가 모든 당첨금 ×100이다.','4차 직업에 <b>각성</b>이 생겼다. 층이 하나 오를 때마다 당첨금이 ×1.07씩 더 붙는다. 100층이면 약 ×811이다.','4차 직업 전용 등장 컷과 마지막 폭발 연출.','랭킹과 기록 창에 장착한 카드가 보인다.'],변경:['4차 직업의 기본 당첨금 배수를 ×25~70에서 ×100~400으로 올렸다. 영원의 마녀와 시간의 신은 ×25다.','약한 2차, 3차 직업과 로제, 민트를 상향했다. 너프한 캐릭터는 없다.','숙련도 100 보상: 층이 오를 때마다 당첨금 ×1.03씩 더, 층마다 스핀 +2, 별조각 150개.']}],
@@ -311,7 +336,7 @@ for(const i of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) i
 for(const m of META_ITEMS) item(m.name,'별조각 성장','meta','m-'+m.id,ico(m.e)); for(const w of WHEELS) item(w.name,'룰렛','wheel','w-'+w.id);
 for(const h of HEX) item(h.name,'룰렛','wheel',null,ico(h.e)); for(const b of BOSSES) item(b.name,'보스','monsters','b-'+b.id); for(const m of MONSTERS.flat()) item(m[1],'몬스터','monsters');
 for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'+j.id); for(const h of HEROES) item(h.skill,h.name+' 필살기','h-'+h.id);
-for(const j of JOBS) for(const t of [j.t,j.t2]) item(t[0],j.name+' 능력','j-'+j.id);
+for(const j of JOBS) for(const t of [j.r,j.t,j.t2].filter(Boolean)) item(t[0],j.name+' 능력','j-'+j.id);
 
 // ── 문서 그리기: == 문단, === 작은 문단, [[문서|글]], ((각주))
 const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','quests','duel','chat','faq'];
