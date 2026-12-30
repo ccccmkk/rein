@@ -321,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=83'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=84'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -434,6 +434,8 @@ const wait=ms=>delay(fast?Math.min(ms,60):ms);
 // 보여주는 금액을 다 더하면 실제 당첨금이 되도록 순서대로 쌓는다
 // 능력이 터지면 뜨는 전용 연출
 const EV_OF={'외줄 승부 1줄':'solo','외줄 승부 2줄':'solo','왼손 칼':'offhand','낙뢰!':'bolt','승부!':'dice','보물!':'chest','대보물!':'chest','아수라참!':'fury','파천참!':'fury','빙결':'ice','보름달':'moon','금환':'sun','꽃보라':'petals','예지 적중':'eye','마지막 장난':'box','피날레':'box','어둠 속':'shadow','더블 업!':'double'};
+// 배수는 곱한 순서대로 더해진 금액을 적으면 나중 것일수록 커 보인다. 그래서 몇 배인지로 적는다
+const mulT_=v=>'×'+(v>=1000?fmt(Math.round(v)):v>=10?Math.round(v):+v.toFixed(2));
 function buildRevealList(res){
   const list=[...res.wins].sort((a,b)=>a.pay-b.pay).map(w=>({add:w.pay,cells:w.cells,line:true,sym:w.sym,cls:'wl-line',text:`${ico(w.sym)}×${w.count}`}));
   let sym=res.wins.reduce((a,w)=>a+w.pay,0);
@@ -448,7 +450,8 @@ function buildRevealList(res){
   if(res.chargeBonus) list.push({add:res.chargeBonus,cls:'wl-perk',text:ico('battery')+'패배 충전'});
   for(const g of res.bingoGroups) list.push({add:g.bonus,cls:'wl-bingo',text:ico(g.sym)+g.name});
   if(res.fullBingo) list.push({add:res.bet*100,cls:'wl-bingo',text:ico('target')+'FULL BINGO',boom:true});
-  for(const b of res.boosts) list.push({add:b.add,cls:b.add<0?'wl-tax':'wl-double',text:ico(b.e)+b.name,boom:b.name==='치명타!',ev:EV_OF[b.name]});
+  let run=list.reduce((a,x)=>a+x.add,0);
+  for(const b of res.boosts){ const mul=b.m??(run>0?(run+b.add)/run:1); run+=b.add; list.push({add:b.add,mul,cls:b.add<0?'wl-tax':'wl-double',text:ico(b.e)+b.name,boom:b.name==='치명타!',ev:EV_OF[b.name]}); }
   return list;
 }
 
@@ -512,7 +515,7 @@ async function reveal(res){
   gridEl.classList.add('dim');
   const gap=autoOn?Math.max(60,Math.min(220,900/list.length)):Math.max(110,Math.min(360,1700/list.length));
   let sum=0; const groups={};
-  const label=g=>`${g.text}${g.line?` ${g.n}줄`:''} <b>${g.sum<0?'-':'+'}${fmt(Math.abs(g.sum))}</b>`;
+  const label=g=>g.mul?`${g.text} <b>${mulT_(g.mul)}</b>`:`${g.text}${g.line?` ${g.n}줄`:''} <b>${g.sum<0?'-':'+'}${fmt(Math.abs(g.sum))}</b>`;
   for(let i=0;i<list.length;i++){
     const it=list[i]; sum+=it.add;
     if(it.cells){
@@ -526,12 +529,12 @@ async function reveal(res){
     const amt=(it.add<0?'-':'+')+fmt(Math.abs(it.add)),key=it.sym||it.text;
     // 같은 심볼의 줄은 한 칸에 모아 한눈에 보이게 한다
     const grp=groups[key]||(groups[key]={n:0,sum:0,text:it.sym?ico(it.sym):it.text,cls:it.cls,line:!!it.sym,el:$('win-lines').appendChild(document.createElement('span'))});
-    grp.n++; grp.sum+=it.add; grp.el.className='wl-item '+it.cls;
+    grp.n++; grp.sum+=it.add; if(it.mul) grp.mul=(grp.mul||1)*it.mul; grp.el.className='wl-item '+it.cls;
     grp.el.innerHTML=label(grp); void grp.el.offsetWidth; grp.el.classList.add('wl-reveal');
-    setResult('+'+fmt(sum),`${it.text} ${amt}`,res.total<res.bet?'small':'on pop');
+    setResult('+'+fmt(sum),`${it.text} ${it.mul?mulT_(it.mul):amt}`,res.total<res.bet?'small':'on pop');
     await wait(gap);
   }
-  if(game.history[0]) game.history[0].why=Object.values(groups).map(g=>[g.text,g.line?g.n+'줄':'',g.sum]);
+  if(game.history[0]) game.history[0].v=1,game.history[0].why=Object.values(groups).map(g=>g.mul?[g.text,'',0,g.mul]:[g.text,g.line?g.n+'줄':'',g.sum]);
   // 베팅보다 적게 돌아온 판은 당첨처럼 띄우지 않고 그대로 알려준다
   setResult('+'+fmt(res.total),game.dv>1?`체력 ${pctText(res.total/game.target)} · ${res.weak?'약한 스핀':'센 스핀'}`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.weak?'small':'on');
   if(hasExtra(res)) await extras(res);
@@ -724,7 +727,10 @@ addEventListener('click',e=>{ const b=e.target.closest?.('button,[role=button]')
 // 판을 누르면 최근 12번의 내역을 자세히 보여 준다
 $('panel').onclick=()=>{
   const m=$('run-modal');
-  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h2>최근 결과</h2><div class="log">${game.history.map(h=>`<div class="log-row"><div><b class="${h.win>=h.bet?'on':''}">${h.win>0?'+'+fmt(h.win):'꽝'}</b><small>${h.floor?h.floor+'층 · ':''}베팅 ${fmt(h.bet||10)}${h.win?` · ${(h.win/(h.bet||10)).toFixed(1)}배`:''}</small></div>${h.why?.length?`<p>${h.why.map(([t,n,s])=>`<span>${t}${n?' '+n:''} ${s<0?'-':'+'}${fmt(Math.abs(s))}</span>`).join('')}</p>`:''}</div>`).join('')||'아직 돌린 적이 없어'}</div><button class="big-btn">닫기</button></div>`;
+  // 기본 당첨을 먼저, 그다음 배수를 센 것부터. 막대는 배수의 자릿수에 비례한다
+  const row=(h,i)=>{ const W=h.v?h.why||[]:[],B=W.filter(w=>!w[3]),X=W.filter(w=>w[3]).sort((a,b)=>b[3]-a[3]),base=B.reduce((a,w)=>a+w[2],0),top=Math.max(Math.log(2),...X.map(w=>Math.abs(Math.log(w[3]))));
+    return `<details class="lg"${i?'':' open'}><summary><b class="${h.win>=h.bet?'on':''}">${h.win>0?'+'+fmt(h.win):'꽝'}</b><small>${h.floor?h.floor+'층 · ':''}베팅 ${fmt(h.bet||10)}</small></summary>${W.length?`<div class="lb"><h4>기본 당첨 <b>${fmt(base)}</b></h4>${B.sort((a,b)=>b[2]-a[2]).map(([t,n,s])=>`<p><span>${t}${n?' '+n:''}</span><em>${base?(p=>p<1?'1% 미만':p+'%')(Math.round(s/base*100)):''}</em></p>`).join('')}${X.length?`<h4>곱해진 배수 <b>${mulT_(X.reduce((a,w)=>a*w[3],1))}</b></h4>${X.map(([t,,,v])=>`<p class="${v<1?'dn':''}"><i style="width:${Math.max(2,Math.abs(Math.log(v))/top*100)}%"></i><span>${t}</span><em>${mulT_(v)}</em></p>`).join('')}`:''}</div>`:''}</details>`; };
+  m.innerHTML=`<div class="sheet runs" role="dialog" aria-modal="true"><h2>최근 결과</h2><div class="rbody"><p class="own">기본 당첨에 배수를 모두 곱한 게 딜이야. 배수는 센 것부터 보여 줘.</p>${game.history.map(row).join('')||'<p class="own">아직 돌린 적이 없어</p>'}</div><button class="big-btn">닫기</button></div>`;
   m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
   m.classList.remove('hidden');
 };
@@ -1406,7 +1412,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=83`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=84`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

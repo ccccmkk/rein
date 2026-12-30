@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=83`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=84`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['84','12월 30일','딜 내역 알아보기 쉽게',{변경:['최근 결과 창이 기본 당첨과 배수를 나눠서 보여 준다. 배수는 센 것부터 나온다. 전에는 더해진 금액을 적어서, 나중에 곱하는 카드가 늘 가장 세 보였다.','전투 화면의 당첨 내역도 배수로 적는다.']}],
  ['83','12월 30일','위키 통계 갱신',{변경:['[[guide|공략]]의 직업 순위, 증강 층수, 정복까지 걸리는 판 수를 지금 규칙으로 다시 쟀다.']}],
  ['82','12월 30일','과일 왕국과 귀족 연회',{변경:['[[augs|증강]] 과일 왕국: 과일 줄이 120개 맞을 때마다 모든 과일이 공짜로 1레벨씩 오른다. 오래 버틸수록 세진다.','증강 귀족 연회: 다이아, 머니백, 왕관이 한 줄에 섞여 있어도 맞은 것으로 친다. 둘 다 전에는 고르면 손해였다.']}],
  ['80 ~ 81','12월 30일','무기 등급 없애기',{변경:['[[weapons|무기]]의 등급을 없앴다. 나올 확률이 모두 같고, 세기도 비슷하게 맞췄다.','벚꽃도, 별 지팡이, 은빛 트럼프가 서로 다른 능력을 갖게 됐다. 전에는 셋 다 당첨금만 올려 줬다.'],추가:['소리 창에서 진동을 따로 켜고 끌 수 있다.']}],
