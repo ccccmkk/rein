@@ -850,7 +850,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return got;
   }
   get boss(){ if(this.tower) return null; if(this.dv>1&&HUMAN[this.floor]) return this.js.ph===2?REIN_:HUMAN[this.floor]; return this.floor%5?null:BOSSES[(this.floor/5-1+this.runNo-1)%BOSSES.length]; }
-  get place(){ return this.boss||(this.tower&&this.tower.n%10===0)?8:this.zone[2]; }
+  get place(){ return this.tower?15+Math.min(3,Math.floor((this.tower.n-1)/50)):this.boss?8:this.zone[2]; }
   get zone(){ return ZONES[this.tower?Math.floor((this.tower.n-1)/10)%MONSTERS.length:Math.floor((this.floor-1)/5)%ZONES.length]; }
   // 층의 몬스터: 딴 코인이 그대로 피해가 된다
   get monster(){ if(this.tower) return twMob(this.tower.n); const b=this.boss; return b?[(b.h?'h_':'b_')+b.id,b.name]:MONSTERS[Math.floor((this.floor-1)/5)%MONSTERS.length][(this.floor+this.runNo)%2]; }
