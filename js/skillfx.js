@@ -20,8 +20,11 @@ const SKILL=(()=>{
   // 부딪힌 순간의 뾰족한 빛: 길이가 제각각인 가시
   function spike(x,y,r,cs,sd,k=0){ const n=11; for(const [z,c] of [[1.18,cs[1]],[1,cs[0]],[.66,'#fff']]) for(let i=0;i<n;i++){ const a=(i+rnd(i+sd)*.7)/n*TAU,L=r*z*(.45+rnd(i+sd+9)*.75)*(1+k*.4),w=(.09+rnd(i+sd+3)*.09)*(1-k*.6); pfill([[x+Math.cos(a-w-.12)*r*.2*z,y+Math.sin(a-w-.12)*r*.2*z],[x+Math.cos(a)*L,y+Math.sin(a)*L],[x+Math.cos(a+w+.12)*r*.2*z,y+Math.sin(a+w+.12)*r*.2*z]],c); } disc(x,y,r*.3,'#fff'); }
   function fireTile(W,H,cs,f,sd){ const P=rampOf(cs); return tile('f'+W+'|'+H+'|'+cs.join()+'|'+f+'|'+sd,W*2+4,H+2,(x,y)=>{ const u=(x-W-1.5)/W,v=1-(y+1)/(H+2),sway=Math.sin(v*5+f/12*TAU+sd)*.22*v,a=Math.abs(u+sway),n=fbm(x*.17+sd*9,y*.11+f*.55)-.5,h=(1-a**1.7)*(1-v*.78)+n*(.35+v*.9)-v*.34; return h<.16?null:P[h>.78?5:h>.6?4:h>.42?3:h>.27?2:1]; }); }
-  const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast=img('img/poses.png'),mob=img('img/mons.png?v=72'),PL={},MN=MON_ART;
+  const P=2,TAU=6.2832,img=s=>{ const i=new Image(); i.src=s; return i; },cast0=img('img/poses.png'),mob=img('img/mons.png?v=73'),PL={},MN=MON_ART;
   const HI=Object.fromEntries(LOOKS.map((l,i)=>[l.id,i])),PAL={saint:['#fff4c0','#ffc83c','#8a5a14'],asura:['#ffd070','#ff5a1c','#6a1408'],sage:['#d8f4ff','#58b0ff','#1c4a90'],night:['#e0c4ff','#8c4ce0','#24104c'],empress:['#fff0a0','#f03c54','#6a1024'],phantom:['#f0f6ff','#9c84f0','#2c1c60'],bloom:['#ffe0f0','#ff70b0','#9c2c64'],cosmos:['#d8dcff','#7c6cf0','#1c1858'],fate:['#fff4c0','#2cd0b8','#8a6420'],sword:['#a8e0ff','#3c8cff','#14306c'],oni:['#ff8a70','#e01e3c','#4a0818'],dance:['#dcb8ff','#48d4e0','#3c1c78'],chrono:['#fff0c0','#40d4c8','#6a3a18'],curse:['#ff8ce0','#40e088','#3c0c4c'],star:['#fff2a0','#6cc4ff','#28508c'],high:['#ffe88a','#ff9a28','#6a1024'],magic:['#cfe0ff','#4c84ff','#14204c'],thief:['#dcb4ff','#9040e0','#24103c']}; let LOOK=null; const pal=c=>PAL[LOOK]||(JOBFX[LOOK]?[JOBFX[LOOK].c[0],JOBFX[LOOK].c[1],JOBFX[LOOK].c[2]]:c);
+  // 무기를 든 모습: 빈손 그림 위에 무기 그림을 얹은 다섯 동작을 한 장으로 만들어 둔다
+  let cu=null,wi=null,WR=-1,MR=-1; const mix_={},ready=()=>{ if(!cu){ cu=img('img/poses_u.png?v=73'); wi=img('img/weapons.png?v=73'); } return cu.width&&wi.width; };
+  const castOf=(i,r)=>{ if(r<0||!ready()) return [cast0,i*96,'']; const k=i+'_'+r; if(!mix_[k]){ const q=document.createElement('canvas'); q.width=560; q.height=96; const d=q.getContext('2d'); d.drawImage(cu,0,i*96,560,96,0,0,560,96); d.drawImage(wi,0,r*96,560,96,0,0,560,96); mix_[k]=q; } return [mix_[k],0,'w'+r]; };
   let cv=null,out0,g,world,w,h,cx,cy,gy,hx,mx,my,pats={},MON='b_tax',TOTAL=0;
   const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),seg=(t,a,b)=>cl((t-a)/(b-a)),out=k=>1-(1-k)**3,inn=k=>k*k*k,R=Math.round,mix=(a,b,k)=>a+(b-a)*k;
   const rnd=s=>{ const x=Math.sin(s*127.1+3.7)*43758.5453; return x-Math.floor(x); };
@@ -43,10 +46,10 @@ const SKILL=(()=>{
   const sils={};
   function sil(key,src,sx,sy,sw,sh,c){ const id=key+c; if(!sils[id]){ const q=document.createElement('canvas'); q.width=sw; q.height=sh; const d=q.getContext('2d'); d.drawImage(src,sx,sy,sw,sh,0,0,sw,sh); d.globalCompositeOperation='source-in'; d.fillStyle=c; d.fillRect(0,0,sw,sh); sils[id]=q; } return sils[id]; }
   function hero(id,k,x,y,o={}){ // x,y: 발밑
-    if(!cast.complete||!cast.width) return; const i=HI[LOOK||id],s=o.s||1; g.save(); g.translate(R(x),R(y)); g.scale((o.flip?-1:1)*s*(o.sx||1),s*(o.sy||1)); if(o.a) g.globalAlpha=o.a;
-    if(o.c) g.drawImage(sil('h'+i+k,cast,k*112,i*96,112,96,o.c),-56,-93); else { g.drawImage(cast,k*112,i*96,112,96,-56,-93,112,96); if(o.lit){ g.globalAlpha=o.lit; g.drawImage(sil('h'+i+k,cast,k*112,i*96,112,96,o.lc),-56,-93); } } g.restore(); }
+    if(!cast0.complete||!cast0.width) return; const i=HI[LOOK||id],s=o.s||1,[cast,sy,ck]=castOf(i,WR); g.save(); g.translate(R(x),R(y)); g.scale((o.flip?-1:1)*s*(o.sx||1),s*(o.sy||1)); if(o.a) g.globalAlpha=o.a;
+    if(o.c) g.drawImage(sil('h'+i+k+ck,cast,k*112,sy,112,96,o.c),-56,-93); else { g.drawImage(cast,k*112,sy,112,96,-56,-93,112,96); if(o.lit){ g.globalAlpha=o.lit; g.drawImage(sil('h'+i+k+ck,cast,k*112,sy,112,96,o.lc),-56,-93); } } g.restore(); }
   function mon(x,y,o={}){ // 가운데 기준, 64x64. 대결에서는 '@직업'이 오고, 그 캐릭터가 마주 보고 선다
-    if(MON?.[0]==='@'){ const i=HI[MON.slice(1)]; if(i===undefined||!cast.complete||!cast.width) return; const k=o.c?4:o.r&&Math.abs(o.r)>.08?3:4; g.save(); g.translate(R(x),R(y)); if(o.r) g.rotate(R(o.r/.13)*.13); g.scale(-(o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1)); if(o.clip) o.clip(g); if(o.c) g.drawImage(sil('h'+i+k,cast,k*112,i*96,112,96,o.c),-56,-64); else g.drawImage(cast,k*112,i*96,112,96,-56,-64,112,96); return g.restore(); }
+    if(MON?.[0]==='@'){ const i=HI[MON.slice(1)]; if(i===undefined||!cast0.complete||!cast0.width) return; const [cast,sy,ck]=castOf(i,MR); const k=o.c?4:o.r&&Math.abs(o.r)>.08?3:4; g.save(); g.translate(R(x),R(y)); if(o.r) g.rotate(R(o.r/.13)*.13); g.scale(-(o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1)); if(o.clip) o.clip(g); if(o.c) g.drawImage(sil('h'+i+k+ck,cast,k*112,sy,112,96,o.c),-56,-64); else g.drawImage(cast,k*112,sy,112,96,-56,-64,112,96); return g.restore(); }
     if(!mob.complete||!mob.width) return; const n=Math.max(0,MN.indexOf(MON)),sx=n*64,sy=0; g.save(); g.translate(R(x),R(y)); if(o.r) g.rotate(R(o.r/.13)*.13); g.scale((o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1)); if(o.clip) o.clip(g);
     if(o.c) g.drawImage(sil('m'+n,mob,sx,sy,64,64,o.c),-32,-32); else g.drawImage(mob,sx,sy,64,64,-32,-32,64,64); g.restore(); }
 
@@ -555,7 +558,7 @@ const SKILL=(()=>{
   function make0(id,tier,o){ if(STORY[o.kind]){ const q=STORY[o.kind](id,o); q.id=id; q.tier=2; q.raw=true; return q; } const s=o.kind==='ult'?ultS(id,o):tier===3?jack(id):SC[id](tier); s.id=id; s.tier=o.kind==='ult'?2:tier; s.raw=o.kind==='ult'||tier===3; return s; }
   function play(id,tier,o={}){
     if(FX.calm||!SC[id]) return Promise.resolve(); if(cv){ if(!STORY[o.kind]&&!o.cut) return Promise.resolve(); cv.remove(); cv=null; } // 이야기 장면은 앞 장면의 꼬리를 밀어내고 바로 시작한다
-    cv=document.createElement('canvas'); cv.id='skillfx'; LOOK=JOB(o.look)?.hero===id?o.look:null; MON=o.mon||MON; TOTAL=o.total||0; setup(Math.ceil(innerWidth/P),Math.ceil(innerHeight/P)); document.body.appendChild(cv);
+    cv=document.createElement('canvas'); cv.id='skillfx'; LOOK=JOB(o.look)?.hero===id?o.look:null; WR=o.w??(id===game.hero&&(o.look===game.look||!o.look)?wRow():-1); MR=o.mw??-1; MON=o.mon||MON; TOTAL=o.total||0; setup(Math.ceil(innerWidth/P),Math.ceil(innerHeight/P)); document.body.appendChild(cv);
     const s=make(id,tier,o); const rv=real(s.reveal,s.stops),end=real(s.end,s.stops),cue=s.cues.map(([a,f])=>[real(a,s.stops),f]).concat(s.hits.filter(q=>q.p>=.5).map(q=>[real(q.t,s.stops),()=>buzz(q.big||q.imp?[70,20,40]:18)])).sort((a,b)=>a[0]-b[0]);
     let t=0,last=performance.now(); const me=cv,kill=()=>{ me.remove(); if(cv===me) cv=null; };
     return new Promise(res=>{ let open=false; me.addEventListener('pointerdown',()=>{ if(t<rv){ t=rv; cue.length=0; SND.boom(); } });
@@ -569,5 +572,5 @@ const SKILL=(()=>{
   function warm(){ const id=game.hero,lk=JOB(game.look)?game.look:null,k=id+lk; if(!id||FX.calm||k===warmed||cv||evq.length||game.spinning) return; warmed=k; let t=0;
     const go=()=>{ if(game.hero!==id) return; if(cv||evq.length||game.spinning) return setTimeout(go,400); const S=[LOOK,MON,TOTAL,g,w,h,world,out0,pats,cx,cy,gy,hx,mx,my,hud]; try{ LOOK=lk; MON=game.monster[0]; TOTAL=1; cv=document.createElement('canvas'); setup(Math.ceil(innerWidth/P),Math.ceil(innerHeight/P)); const s=make(id,2,{kind:'ult'}); s.draw(t); }catch(e){} cv=null; [LOOK,MON,TOTAL,g,w,h,world,out0,pats,cx,cy,gy,hx,mx,my,hud]=S; t+=.13; if(t<2.3) setTimeout(go,70); }; setTimeout(go,300); }
   setInterval(warm,1200);
-  return {place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=72`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
+  return {arm(){ if(wRow()>=0) ready(); },place(p){ bgi=PL[p]||(PL[p]=img(`img/z/s${p}.png?v=73`)); },play,event,fresh(){ evn=0; },jackName,EV,_scene:(id,tier,W,H2,mon0,total,look=null,o={})=>{ LOOK=look; cv=document.createElement('canvas'); MON=mon0; TOTAL=total; setup(W,H2); const s=make(id,tier,o),c=cv; cv=null; return {c,end:real(s.end,s.stops),at:t=>render(s,t)}; }};
 })();

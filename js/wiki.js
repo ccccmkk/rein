@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=72`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=73`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -50,7 +50,7 @@ const item=(t,s,id,at,ic='')=>A.push({t,s,id,at,ic});
 
 page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${pose('rose',1,'fl')}${pose('luna',0,'fl')}${pose('mint',2,'fl')}</div>
 <p><b>REIN SLOTS</b>는 슬롯을 돌려 몬스터를 잡고 끝없는 층을 오르는 게임이다. 이 위키는 게임에 나오는 모든 캐릭터와 아이템, 그리고 더 높이 올라가는 법을 정리한다.</p>
-<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['augs','증강','magnet'],['tower','무한의 탑','skull'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
+<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['weapons','무기','flame'],['luck','운의 모양','chart'],['augs','증강','magnet'],['tower','무한의 탑','skull'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
 == 처음이라면
 <ul><li>[[guide|공략]]에서 무엇이 중요한지 먼저 보고, [[clear|150층 정복 공략]]을 따라가면 된다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
@@ -240,6 +240,28 @@ ${T(['층','기본 베팅','체력','필요한 배수'],F.map(f=>[f+(f%5?'':' �
 <p>${LAST_FLOOR}층이 마지막 층이다. 깨면 판이 끝나고 <b>정복의 징표</b>를 하나 받는다. 새 판을 준비하는 창의 성장 탭에서 각인을 새긴다. 각인은 판이 끝나도 남고, 능력치 [[duel|대결]]에도 들어간다.</p>
 ${T(['각인','효과 (하나마다)','최대'],MARKS.map(m=>['<b>'+m.name+'</b>',m.desc,m.max]),[2])}`; });
 
+const wic=(id,t=0)=>`<i class="wpi" style="--c:${WEAPONS.findIndex(w=>w.id===id)};--r:${t}"></i>`;
+page('weapons','무기','아이템',()=>`<p>캐릭터마다 무기가 다섯 개씩, 모두 ${WEAPONS.length}개다. 지금 하는 캐릭터의 무기만 나온다. 하나를 들 수 있고, 층을 깨고 전리품을 고를 때 바꾼다. 무기마다 공격력 그래프의 모양을 다르게 바꾸고, 때릴 때 나오는 그림도 다르다.</p>
+== 얻는 법
+<ul><li>몬스터를 잡으면 ${pc(.0008,2)}, 보스를 잡으면 ${pc(.012,1)} 확률로 떨어진다. 100층쯤 가는 판이면 서너 판에 한 번꼴이다.</li><li>첫 무기는 보스 40마리, 그다음부터는 200마리 안에 꼭 나온다. 무기가 나오면 다시 센다.</li><li>[[tower|무한의 탑]] 보스도 0.3% 확률로 준다. 하루 한 번까지.</li><li>등급마다 나올 비중은 ${WGRADE.map(g=>`${g[0]} ${g[2]}`).join(', ')}이다. 이미 가진 무기는 절반만 나오고, 나오면 별조각 ${WGRADE.map(g=>g[3]).join(', ')}개로 바뀐다.</li></ul>
+== 무기 목록
+${HEROES.map(h=>`=== ${h.name}\n${T(['','9강','이름','능력','그래프'],WEAPONS.filter(w=>w.h===h.id).map(w=>({id:'w-'+w.id,c:[wic(w.id),wic(w.id,3),`<b>${w.name}</b><br><small>${WGRADE[w.g][0]}</small>`,w.d(),w.gr]})))}`).join('\n')}
+== 강화
+<p>한 캐릭터의 강화와 특수 슬롯은 그 캐릭터의 <b>모든 무기가 같이 쓴다</b>. 새 무기를 얻어도 처음부터 다시 키우지 않는다. 한 단계마다 당첨금이 ×${WPOW}씩 곱해져 9강이면 ×${(WPOW**9).toFixed(2)}다. 실패해도 부서지거나 내려가지 않고, 다음 확률이 10%씩 오른다. 3강, 6강, 9강에서 모습이 바뀌고 특수 슬롯이 하나씩 열린다.</p>
+${T(['단계','별조각','성공 확률'],WUP.map(([c,p],i)=>[(i+1)+'강',c,pc(p,0)]),[1,2])}
+<p>9강까지 별조각이 보통 4,600개쯤 든다. 운이 나쁘면 6,500개다.</p>
+== 특수 슬롯과 큐브
+<p>큐브 한 번에 별조각 ${CUBE}개. 옵션이 새로 나오고, 원래 것과 새것 가운데 고른다. 같은 옵션이 겹치면 더해진다.</p>
+${T(['옵션',...WG.map(g=>g[0])],WOPT.map(o=>[o.d(o.v[3]).replace(/[+×]?[\\d.]+%?/,'○'),...o.v.map((v,i)=>i<(o.lo||0)?'-':o.k==='tail'?'×'+v:o.k==='spin'?'+'+v:o.k==='luck'?v+'번':pc(v,0))]),[1,2,3,4])}
+<p>등급은 돌릴 때마다 ${WGUP.map((p,i)=>`${WG[i][0]}에서 ${pc(p,1)}`).join(', ')} 확률로 오르고, 늦어도 ${WGPITY.join('번, ')}번 안에 오른다. 내려가지 않는다.</p>`);
+
+page('luck','운의 모양','시스템',()=>`<p>전투 화면 왼쪽 단추나 공격력 확률 창에서 고른다. 5층부터 쓸 수 있고, 스핀마다 바꿔도 된다. 평균은 비슷하고 퍼지는 모양만 다르다. 봇이 하나만 끝까지 쓰면 어느 것이든 간 층이 거의 같았다.</p>
+${T(['이름','하는 일'],LENS_.map(l=>[`<b>${l.name}</b>`,l.d+(l.m?` 대신 당첨금 ×${l.m}`:'')]))}
+== 언제 쓰나
+<ul><li><b>좁은 정규</b>: 남은 체력이 평소 한 방의 절반도 안 되고 스핀이 넉넉할 때. 약한 스핀으로 놓칠 일이 준다.</li><li><b>파레토</b>: 남은 스핀으로는 평소대로 해도 못 잡을 때. 대부분 더 약해지지만 한 번 크게 터지면 뒤집는다.</li><li><b>균등</b>: 한두 배만 더 나오면 한 방에 잡을 수 있을 때.</li></ul>
+== 그래프를 바꾸는 다른 것들
+<p>판을 정말로 여러 개 굴려 보고 그중에서 고르기 때문에 공격력 확률 창의 그래프 모양이 그대로 바뀐다. [[weapons|무기]], 특수 슬롯의 분포 옵션, [[augs|증강]]의 가지치기, 세쌍둥이, 두 봉우리, 혜성 꼬리, 평정심이 여기에 든다. 약한 스핀이 이어지면 다음 판을 좋게 해 주는 <b>불운 보정</b>은 특수 슬롯과 돼지 저금통에 있다.</p>`);
+
 page('augs','증강','시스템',()=>`<p>${AUG_FLOORS.join(', ')}층을 깨면 <b>증강</b> 셋 가운데 하나를 고른다. 이번 판의 규칙이 바뀌고, 판이 끝나면 사라진다. 마음에 안 들면 그때마다 한 번씩 셋을 다시 뽑을 수 있다.</p>
 <ul><li>판 크기, 심볼, 스핀 흐름처럼 같은 것을 바꾸는 증강끼리는 함께 나오지 않는다.</li><li>[[tower|무한의 탑]]과 능력치 [[duel|대결]]에도 그대로 들어간다. 운 대결에는 들어가지 않는다.</li><li>증강마다 그에 맞게 플레이하는 봇으로 재서, 하나를 잘 쓰면 두세 층에서 예닐곱 층쯤 더 가도록 맞췄다.</li></ul>
 == 증강 목록
@@ -303,6 +325,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['73','12월 30일','무기, 운의 모양',{추가:['[[weapons|무기]] 열다섯 개. 캐릭터마다 다섯 개씩 있고 공격력 그래프를 저마다 다르게 바꾼다. 때릴 때 그림도 무기마다 다르다.','무기 강화 9강, 3강, 6강, 9강마다 바뀌는 모습, 큐브로 돌리는 특수 슬롯 세 칸.','[[luck|운의 모양]]. 정규, 좁은 정규, 균등, 파레토 가운데 하나를 스핀마다 고른다. 약한 스핀이 이어질 때의 불운 보정도 생겼다.','분포를 바꾸는 [[augs|증강]] 다섯 개.','공격력 확률 창에 무기와 분포를 뺀 그래프가 점선으로 겹쳐 나온다.','랭킹에 무기와 탑이 나오고, 누르면 카드 완성도, 세트, 무기, 도전과제까지 볼 수 있다.','도전과제 마흔 개쯤 추가.'],수정:['넓은 방(6×6)으로 하는 판을 관전하면 판이 안 보이던 것을 고쳤다.']}],
  ['72','12월 30일','내 조합으로 돌려 보기, 위키 링크',{추가:['무한의 탑에서 소모품도 낮은 확률로 나온다. 하루 다섯 개까지.','정보 탭에 <b>내 조합으로 돌려 보기</b>가 생겼다. 가진 직업, 유물, 카드를 골라 봇에게 맡기면 평균 몇 층까지 가는지, 100층과 150층을 깰 확률, 딜이 나온 곳을 보여 준다.','위키에 나오는 유물, 전리품, 증강, 카드, 직업 이름을 누르면 설명이 있는 자리로 바로 간다.'],수정:['위키에서 뒤로 가면 맨 위가 아니라 보고 있던 자리로 돌아온다.']}],
  ['71','12월 30일','증강, 탑 사냥, 완성 보너스',{추가:['[[augs|증강]]이 생겼다. 5, 15, 25, 40, 60, 80층을 깨면 스무 가지 가운데 셋이 나오고 하나를 골라 이번 판의 규칙을 바꾼다. 하던 판도 다음에 바로 고를 수 있다.','[[tower|무한의 탑]]에 보상이 생겼다. 최고 층을 새로 깨면 별조각과 유니코인을 준다. 이미 오른 층도 쳐준다.','탑에서 구역을 골라 사냥할 수 있다. 몬스터 카드 조각과 캐릭터 카드가 낮은 확률로 나온다.','카드 [[cards|완성 보너스]]. 끝까지 키운 카드는 끼지 않아도 한 장에 당첨금 +5%, 세트를 채우면 전체에 곱해진다.','통계에 층마다 딜이 어떻게 컸는지 그래프가 생겼다. 그냥 보기와 로그로 보기를 바꿀 수 있다.'],변경:['큰 수의 단위가 A, B, C에서 다시 경, 해, 자, 양 순서로 돌아왔다. 공격력 옆에 지금 단위가 어디쯤인지 순서를 보여 준다.','화면 곳곳의 글에서 낱말이 중간에 끊기거나 마지막 줄에 한두 글자만 남던 것을 정리했다.']}],
  ['70','12월 30일','무한의 탑',{추가:['[[tower|무한의 탑]]이 열렸다. 도전 탭에서 들어간다. 지금 공격력 그대로 스핀 제한 없이 싸우고, 몬스터 체력만 끝없이 오른다.','랭킹에 탑 순위가 생겼다.']}],
@@ -356,17 +379,17 @@ for(const s of ALL_SYMBOLS) item(s.name,'심볼','symbols','sym-'+s.id,ico(s.id)
 for(const r of RELICS) item(r.name,'전리품','loot','l-'+r.id,ico(r.e)); for(const r of MILESTONE_PERKS) item(r.name,'전리품','loot','l-'+r.id,ico(r.e));
 for(const c of CARDS) item(c.name+' 카드','몬스터 카드','cards','c-'+c.id); for(const x of RX) item(x.name,GRADES[x.g][0]+' 유물','relics','r-'+x.id,rxi(x.id));
 for(const i of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) item(i.name,'상점','shop','s-'+i.id,ico(i.e));
-for(const m of META_ITEMS) item(m.name,'별조각 성장','meta','m-'+m.id,ico(m.e)); for(const w of WHEELS) item(w.name,'룰렛','wheel','w-'+w.id);
+for(const w of WEAPONS) item(w.name,WGRADE[w.g][0]+' 무기','weapons','w-'+w.id,wic(w.id)); for(const a of AUGS) item(a.name,'증강','augs','a-'+a.id,ico(a.e)); for(const m of META_ITEMS) item(m.name,'별조각 성장','meta','m-'+m.id,ico(m.e)); for(const w of WHEELS) item(w.name,'룰렛','wheel','w-'+w.id);
 for(const h of HEX) item(h.name,'룰렛','wheel',null,ico(h.e)); for(const b of BOSSES) item(b.name,'보스','monsters','b-'+b.id); for(const m of MONSTERS.flat()) item(m[1],'몬스터','monsters');
 for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'+j.id); for(const h of HEROES) item(h.skill,h.name+' 필살기','h-'+h.id);
 for(const j of JOBS) for(const t of [j.r,j.t,j.t2].filter(Boolean)) item(t[0],j.name+' 능력','j-'+j.id);
 
 // ── 문서 그리기: == 문단, === 작은 문단, [[문서|글]], ((각주))
-const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','augs','tower','quests','duel','chat','faq'];
+const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','weapons','luck','augs','tower','quests','duel','chat','faq'];
 $('nav').innerHTML=NAV.map(i=>`<a href="#${i}">${i==='main'?'대문':P[i].t}</a>`).join('');
 const J=(w,ok)=>{ const c=w.charCodeAt(w.length-1)-44032; return c>=0&&c<11172&&c%28?ok[0]:ok[1]; };
 // 문서에 나온 아이템과 직업 이름에 저절로 링크를 단다. 칸 하나가 통째로 이름이면 언제나, 글 속에서는 네 글자 넘는 이름의 첫 번째에만
-const NAMES=(()=>{ const m=new Map(),put=(n,to)=>{ if(!m.has(n)) m.set(n,to); }; for(const x of RX) put(x.name,'relics/r-'+x.id); for(const x of [...MILESTONE_PERKS,...RELICS]) put(x.name,'loot/l-'+x.id); for(const x of AUGS) put(x.name,'augs/a-'+x.id); for(const c of CARDS){ put(c.name+' 카드','cards/c-'+c.id); put(c.name,c.boss?'monsters/b-'+c.id.slice(2):'cards/c-'+c.id); } for(const x of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) put(x.name,'shop/s-'+x.id); for(const x of META_ITEMS) put(x.name,'meta/m-'+x.id); for(const w of WHEELS) put(w.name,'wheel/w-'+w.id); for(const j of JOBS) put(j.name,'j-'+j.id); for(const h of HEROES) put(h.name,'h-'+h.id); return m; })();
+const NAMES=(()=>{ const m=new Map(),put=(n,to)=>{ if(!m.has(n)) m.set(n,to); }; for(const x of RX) put(x.name,'relics/r-'+x.id); for(const x of [...MILESTONE_PERKS,...RELICS]) put(x.name,'loot/l-'+x.id); for(const x of AUGS) put(x.name,'augs/a-'+x.id); for(const x of WEAPONS) put(x.name,'weapons/w-'+x.id); for(const c of CARDS){ put(c.name+' 카드','cards/c-'+c.id); put(c.name,c.boss?'monsters/b-'+c.id.slice(2):'cards/c-'+c.id); } for(const x of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) put(x.name,'shop/s-'+x.id); for(const x of META_ITEMS) put(x.name,'meta/m-'+x.id); for(const w of WHEELS) put(w.name,'wheel/w-'+w.id); for(const j of JOBS) put(j.name,'j-'+j.id); for(const h of HEROES) put(h.name,'h-'+h.id); return m; })();
 const LONG=[...NAMES.keys()].filter(n=>n.length>=4).sort((a,b)=>b.length-a.length),NRE=new RegExp(LONG.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 function linkify(root,page){
   const W=document.createTreeWalker(root,4),N=[],seen=new Set(); while(W.nextNode()) if(!W.currentNode.parentElement.closest('a,h1,h2,h3,button,label,.toc,.cat,.calc')) N.push(W.currentNode);

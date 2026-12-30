@@ -24,7 +24,7 @@ const WATCH=(()=>{
   setInterval(()=>{ const t=Date.now(); for(const [k,f] of fans) if(t-f.t>32000) drop(k); tick(); },1000);
   document.addEventListener('visibilitychange',()=>tick());
   // 화면 가득 나오는 장면은 보는 쪽에서도 똑같이 튼다
-  const play=SKILL.play; SKILL.play=(id,tier,o={})=>{ cast('w_fx',{hero:id,tier,kind:o.kind||'',look:o.look,mon:o.mon,total:o.total||0,win:!!o.win,cut:!!o.cut}); return play(id,tier,o); };
+  const play=SKILL.play; SKILL.play=(id,tier,o={})=>{ cast('w_fx',{hero:id,tier,kind:o.kind||'',look:o.look,w:id===game.hero&&(!o.look||o.look===game.look)?wRow():-1,mon:o.mon,total:o.total||0,win:!!o.win,cut:!!o.cut}); return play(id,tier,o); };
 
   // ── 보는 쪽
   function open(p){
@@ -39,7 +39,7 @@ const WATCH=(()=>{
   function close(why){ const w=W; if(!w) return; W=null; clearInterval(w.t); removeEventListener('resize',fit); N.peek(null); N.say(w.id,'w_out'); w.el.remove(); if(CHAT.on) CHAT.toggle(); SKILL.place(game.place); N.track(); if(why) toast(why); }
   function end(t){ if(!W||W.end) return; W.end=true; clearInterval(W.t); W.q=[]; put('.wsay',t); W.el.querySelector('.wsay').classList.add('on'); W.el.querySelectorAll('.wc button,.again').forEach(b=>b.disabled=true); }
   const put=(s,t)=>{ const e=W.el.querySelector(s); if(e.textContent!==String(t)) e.textContent=t; };
-  const okGrid=g=>Array.isArray(g)&&[3,4,5].includes(g.length)&&g.every(r=>Array.isArray(r)&&r.length===g.length&&r.every(s=>Object.hasOwn(SYM,s)));
+  const okGrid=g=>Array.isArray(g)&&[3,4,5,6].includes(g.length)&&g.every(r=>Array.isArray(r)&&r.length===g.length&&r.every(s=>Object.hasOwn(SYM,s)));
   const art=(id,t)=>{ const k=Math.floor(num(t?.[id],9)); return ico(k?id+'@'+k:id); };
   function board(g,t){ const n=g.length,d=W.el.querySelector('.dg'); if(n!==W.n){ W.n=n; d.style.setProperty('--n',n); d.innerHTML='<span class="cell"></span>'.repeat(n*n); W.cells=[...d.children]; fit(); } g.flat().forEach((s,i)=>{ W.cells[i].className='cell'; W.cells[i].innerHTML=art(s,t); }); }
   function fit(){ if(!W?.cells.length) return; const b=W.el.querySelector('.wgb'),d=b.firstChild; d.style.width=Math.min(b.clientWidth-20,b.clientHeight-4,420)+'px'; const r=devicePixelRatio||1,k=Math.max(1,Math.floor((W.cells[0].clientWidth-2)*r/16)/2); d.style.setProperty('--sym',32*k/r+'px'); }
@@ -47,7 +47,7 @@ const WATCH=(()=>{
   function paint(s,keep){
     const e=W.el,g=face(s.look),p=Math.floor(num(s.place,14)),pose=e.querySelector('.pose'); pose.style.visibility=g<0?'hidden':''; if(g>=0) pose.style.setProperty('--g',g); setK(4);
     const m=Math.floor(num(s.mon,MON_ART.length-1)),mo=e.querySelector('.wm'); mo.style.setProperty('--m',m); mo.className='wm'+(s.boss===true?' boss':'');
-    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=72`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
+    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=73`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p); }
     put('.wfl b',Math.floor(num(s.floor,99999))+'층'); put('.wfl span',String(s.name||'').slice(0,14)); hp(num(s.win),num(s.goal)); put('.wf',`관전 ${Math.max(1,Math.floor(num(s.fans,99)))}명`);
     const I=e.querySelectorAll('.wi b'); I[0].textContent=fmtS(num(s.coin)); I[1].textContent=fmtS(num(s.bet)); I[2].textContent=Math.floor(num(s.left,9999));
     const t=String(s.say||'').slice(0,24); put('.wsay',t); e.querySelector('.wsay').classList.toggle('on',!!t);

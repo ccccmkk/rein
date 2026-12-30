@@ -31,7 +31,7 @@ const JOBFX={
 const FX=(()=>{
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const cv=document.getElementById('fx'),g=cv.getContext('2d');
-  const P=2,sheet=new Image(); sheet.src='img/sprites.png?v=72';
+  const P=2,sheet=new Image(); sheet.src='img/sprites.png?v=73';
   const COIN=SPRITES.indexOf('coin');
   const dot=(x,y,s)=>g.fillRect(Math.round(x/P)*P,Math.round(y/P)*P,s,s);
   let W=0,H=0,items=[],raf=0,last=0;
@@ -54,6 +54,7 @@ const FX=(()=>{
       o.vy+=o.grav*dt; o.vx*=.985; o.x+=o.vx*dt; o.y+=o.vy*dt;
       g.fillStyle=k<.3?'#fff':o.color; dot(o.x,o.y,k<.35?P*3:k<.7?P*2:P);
     },
+    wfx(o,k){ WFX.draw(g,dot,P,o,k); },
     coin(o,k,dt){
       o.vy+=o.grav*dt; o.x+=o.vx*dt; o.y+=o.vy*dt; o.a+=o.va*dt;
       if(o.y>H-14&&o.vy>0&&!o.b){ o.vy*=-.42; o.b=1; }
@@ -103,6 +104,7 @@ const FX=(()=>{
     job(x,y,id,count=5){ const J=JOBFX[id]; if(!J) return; const [gr,vy]={fall:[140,-60],rise:[-160,-50],flit:[-30,-40],toss:[700,-260],spin:[180,-90],puff:[-60,-20]}[J.m];
       for(let i=0;i<n(count);i++) add({kind:'glyph',J,s:i*2,x:x+(Math.random()-.5)*46,y:y+(Math.random()-.5)*40,vx:(Math.random()-.5)*150,vy:vy*(.6+Math.random()*.8),grav:gr,life:.55+Math.random()*.35}); },
     shot(a,b,done,color){ if(calm.matches) return done(); add({kind:'shot',color,x:a[0],y:a[1],tx:b[0],ty:b[1],done,life:.26}); },
+    wep(x,y,id,t=0){ if(!calm.matches) add({kind:'wfx',x,y,id,tr:t,life:WFX.life(id)}); },
     line(pts){ add({kind:'line',pts,life:.8}); },
     fountain(count){ for(let i=0;i<n(count);i++) setTimeout(()=>add({kind:'coin',x:W/2+(Math.random()-.5)*90,y:H*.66,vx:(Math.random()-.5)*620,vy:-560-Math.random()*620,grav:1250,r:15+Math.random()*9,a:Math.random()*6,va:5+Math.random()*9,life:2.4}),i*14); },
     rain(count){ for(let i=0;i<n(count);i++) setTimeout(()=>add({kind:'coin',x:Math.random()*W,y:-20,vx:(Math.random()-.5)*60,vy:120+Math.random()*260,grav:700,r:14+Math.random()*10,a:Math.random()*6,va:4+Math.random()*8,life:2.6}),i*26); },

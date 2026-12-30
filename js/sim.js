@@ -18,7 +18,7 @@ const SIMU=(()=>{
       for(const u of UPGRADES){ const lv=g.upgradeLevels[u.id]||0; if(lv<u.maxLevel&&can(upgradePrice(u,lv))) q.push([u.id==='up_match_mult'||u.id==='up_sym_val'?4:T.scat&&(u.id==='up_scatter_bonus'||u.id==='up_mega_jackpot')?5:1.5,()=>g.buyUpgrade(u.id)]); }
       if(!q.length) return; q.sort((a,b)=>b[0]-a[0]); if(!q.some(x=>x[1]())) return; } };
     const job=()=>{ for(let i=0;i<4&&g.jobPick;i++){ const l=g.nextJobs; if(!l.length){ g.jobPick=false; return; } const own=l.filter(j=>game.jobs.includes(j.id)),j=l.find(j=>line.includes(j.id))||own[0]||l[0]; if(!g.takeJob(j.id)){ g.jobPick=false; return; } const q=PLAY[j.id]; if(q) T={...T,foc:q[0],kind:q[1],sk:q[2],...Object.assign({},...g.au.map(a=>FIT[a]||{}))}; } };
-    const aug=()=>{ for(let i=0;i<6&&g.augDue;i++){ const sc=a=>AW[a.id]+Math.random()*2,a=g.augChoices().sort((x,y)=>sc(y)-sc(x))[0]; if(!a||!g.takeAug(a.id)) return; T={...T,...FIT[a.id]}; } };
+    const aug=()=>{ for(let i=0;i<6&&g.augDue;i++){ const sc=a=>(AW[a.id]||4)+Math.random()*2,a=g.augChoices().sort((x,y)=>sc(y)-sc(x))[0]; if(!a||!g.takeAug(a.id)) return; T={...T,...FIT[a.id]}; } };
     loot();
     while(!g.broke&&n++<9000){ g.fitBet(); if(g.skillReady&&!g.skillOn&&!g.freeLeft&&(SK[T.sk]||SK.now)(g)) g.useSkill();
       if(g.floorState!=='clear'){ const c=CHG[g.job]||CHG[g.hero],r=Math.random(); g.chg=c.t==='sweet'?{t:'sweet',v:r<.5?2:r<.8?1:0}:c.t==='hold'?{t:'hold',v:r<.6?3:2}:{t:'spin',v:c.seg[r<.35?c.seg.indexOf(Math.max(...c.seg)):Math.floor(Math.random()*c.seg.length)]}; g.spin(); g.resolve(); g.rollHex?.(); g.rescue?.(); }
