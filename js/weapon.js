@@ -40,7 +40,7 @@ const WFX=(()=>{
     roulette(x,y,k,t,c){ const r=(36+t*5)*out(cl(k*4)),rt=out(k)*11,f=k>.86&&(k*40|0)%2; if(f) return; disc(x,y,r+5,'#8a5a14'); disc(x,y,r+3,c[1]); for(let i=0;i<12;i++) for(let q=.4;q<1;q+=.12){ const a=(i+.5)/12*T+rt; px(x+Math.cos(a)*r*q,y+Math.sin(a)*r*q,r*q*.42,i===3?'#3cbe6e':i%2?'#241c38':c[2]); } disc(x,y,r*.3,c[1]); disc(x,y,r*.14,'#fff'); const b=-rt*1.7; px(x+Math.cos(b)*r*.86,y+Math.sin(b)*r*.86,P*4,'#fff'); if(k>.6){ const u=(k-.6)/.4; for(let i=0;i<10+t*2;i++) ray(x,y,i/(10+t*2)*T,r+8,r+10+40*u,(1-u)*7,i%2?c[1]:c[0]); } }
   };
   const LIFE={nova:.62,mallet:.6,bones:.7,roulette:.72,tome:.62,trump:.62,piggy:.66};
-  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=74'; }};
+  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=75'; }};
 })();
 WFX.load();
 
@@ -48,11 +48,17 @@ WFX.load();
 const WEAPON=(()=>{
   const el=()=>document.getElementById('weap'); let sel=null,busy=false,who=null;
   const chip=(x,cls='')=>x?`<b class="wo ${cls}" style="--gc:${WG[x.g][1]}"><small>${WG[x.g][0]}</small>${WOP(x.k).d(WOP(x.k).v[x.g])}</b>`:'';
-  // 무기를 뺐을 때와 견준 공격력 그래프
-  function compare(id){
-    const base=JSON.parse(JSON.stringify(game.getState())),run=w=>{ const g=new SlotGame(),s=JSON.parse(JSON.stringify(base)); s.wp={...s.wp,[s.hero]:{own:{},lv:0,f:0,s:[null,null,null],...s.wp?.[s.hero],w}}; g.applyState(s); return g.sample(700); };
-    const A=run(null),B=run(id),hit=B.filter(x=>x>0).sort((a,b)=>a-b),h0=A.filter(x=>x>0).sort((a,b)=>a-b),av=L=>L.reduce((a,b)=>a+b,0)/L.length; return hit.length?`<div class="wgr">${distSvg(hit,0,22,74,B.length,{hit:h0,N:A.length})}<p><i></i>이 무기를 들면 <u></u>무기 없을 때 <b>평균 ×${(av(B)/Math.max(1,av(A))).toFixed(1)}</b></p></div>`:'';
+  // 무기만의 그래프: 심볼을 다 연 5×5 빈 판에서 강화 없이 돌린다. 가로축은 무기 없을 때의 가운데 값의 몇 배인지이고, 어느 무기나 자가 같다
+  const NB=30,LO=.03,HI=100,CV={},was={}; let bars=null;
+  function shape(h,id){
+    const k=h+(id||''); if(CV[k]) return CV[k]; const g=new SlotGame(); g.applyState({hero:h,dv:2,floor:8,runSpins:3,season:SEASON,gridSize:5,unlockedGridSizes:[3,5],unlockedSymIds:ALL_SYMBOLS.map(s=>s.id),wp:{[h]:{own:id?{[id]:1}:{},w:id,lv:0,f:0,s:[null,null,null]}}}); g.balance=1e9; g.bet=100;
+    const L=g.sample(1600).filter(x=>x>0).sort((a,b)=>a-b),m=id?shape(h,null).m:L[L.length>>1],b=Array(NB).fill(0); for(const v of L) b[Math.max(0,Math.min(NB-1,Math.floor(Math.log(v/m/LO)/Math.log(HI/LO)*NB)))]+=1/L.length; const s=b.map((_,i)=>[.25,.5,.25].reduce((a,q,j)=>a+q*(b[i+j-1]||0),0)); return CV[k]={m,b:s,av:L.reduce((a,x)=>a+x,0)/1600};
   }
+  function compare(id){
+    const A=shape(who,null),B=shape(who,id),top=.17,H=v=>Math.min(100,v/top*100).toFixed(1),at=x=>Math.log(x/LO)/Math.log(HI/LO)*100; bars=B.b.map(H);
+    return `<div class="wgr"><div class="wb">${B.b.map((v,i)=>`<i style="height:${was.b?.[i]??H(A.b[i])}%"></i>`).join('')}${A.b.map((v,i)=>v>.001?`<u style="left:${i/NB*100}%;width:${100/NB}%;bottom:${H(v)}%"></u>`:'').join('')}<s style="left:${at(1)}%"></s></div><div class="wx">${[.1,1,10].map(x=>`<span style="left:${at(x)}%">×${x}</span>`).join('')}</div><p><i></i>이 무기 <u></u>무기 없을 때 <b>평균 ×${(B.av/A.av).toFixed(1)}</b></p></div>`;
+  }
+  const grow=()=>{ if(!bars) return; const L=el()?.querySelectorAll('.wb i'),b=bars; was.b=b; bars=null; if(L) requestAnimationFrame(()=>requestAnimationFrame(()=>L.forEach((x,i)=>x.style.height=b[i]+'%'))); };
   const W=()=>game.wp[who]||null;
   function open(id){
     who=WOF(id)?.h||game.hero; if(game.spinning) return toast('릴이 멈춘 다음에 열 수 있어'); if(!game.hero) return; stopAuto(); if(!el()){ const e=document.createElement('div'); e.id='weap'; document.body.appendChild(e); SND.open(); } draw(id);
@@ -62,11 +68,11 @@ const WEAPON=(()=>{
     const h=HEROES.find(x=>x.id===who),w=W(),mine=who===game.hero,can=!mine||game.canDeck,L=WEAPONS.filter(x=>x.h===h.id); sel=id||sel; if(!L.some(x=>x.id===sel)) sel=w?.w||L[0].id; const x=WOF(sel),own=!!w?.own[sel],on=w?.w===sel,lv=w?.lv||0,e=el(),top=e.querySelector('.rbody')?.scrollTop||0,max=!WUP[lv];
     e.innerHTML=`<div class="sheet runs"><h2>무기</h2><div class="qtabs wht">${HEROES.map(q=>`<button data-h="${q.id}" aria-pressed="${q.id===who}">${q.name} <small>${Object.keys(game.wp[q.id]?.own||{}).length}/5</small></button>`).join('')}</div><div class="rbody"><div class="wst${own?'':' no'}" style="--gc:${WGRADE[x.g][1]}"><i class="pose w" style="--g:${LOOKS.findIndex(l=>l.id===(mine?game.look:who))};--k:${h.id==='mint'?0:1};--w:${wRowOf(sel,own?lv:0)}"></i><div><b>${x.name}</b><small>${WGRADE[x.g][0]}${own?lv?` · ${lv}강`:'':' · 아직 없음'}</small></div></div>
       <div class="wls">${L.map(q=>`<button data-w="${q.id}" class="${w?.own[q.id]?'':'no'}${w?.w===q.id?' eq':''}" aria-pressed="${q.id===sel}" aria-label="${q.name}${w?.own[q.id]?'':', 아직 없음'}" style="--gc:${WGRADE[q.g][1]}">${wIco(q.id,lv)}</button>`).join('')}</div>
-      <p class="wd"><b>${x.d()}</b><br>${x.gr}</p>${mine?compare(sel):''}${own?'':`<p class="own">몬스터를 잡으면 아주 드물게 나와. 보스가 훨씬 잘 줘. 절반은 지금 하는 캐릭터 것, 절반은 다른 캐릭터 것이야.</p>`}
+      <p class="wd"><b>${x.d()}</b><br>${x.gr}</p>${compare(sel)}${own?'':`<p class="own">몬스터를 잡으면 아주 드물게 나와. 보스가 훨씬 잘 줘. 절반은 지금 하는 캐릭터 것, 절반은 다른 캐릭터 것이야.</p>`}
       <button class="big-btn weq" ${own&&can?'':'disabled'}>${!own?'아직 없는 무기야':!can?'층을 깨고 전리품을 고를 때 바꿀 수 있어':on?'빼기':'들기'}</button>
       ${w?`<div class="sect">강화 <small>${h.name}의 모든 무기가 같이 써</small></div><div class="wup"><div class="pips">${WUP.map((_,i)=>`<i class="${i<lv?'on':''}${WSLOT.includes(i+1)?' s':''}"></i>`).join('')}</div><p>${lv}강, 당첨금 <b>×${(WPOW**lv).toFixed(2)}</b>${max?'':` <span class="nx">다음 ×${(WPOW**(lv+1)).toFixed(2)}</span>`}</p><button class="big-btn gu" ${max||game.shards<game.wCost(who)?'disabled':''}>${max?'끝까지 강화했어':`${lv+1}강 도전 ${ico('shard')}${game.wCost(who)} <small>성공 ${Math.round(game.wRate(who)*100)}%</small>`}</button>${max?'':`<p class="own">실패해도 부서지지 않고, 다음 확률이 10%씩 올라가.</p>`}</div>
       <div class="sect">특수 슬롯 <small>${ico('shard')}${game.shards}</small></div>${WSLOT.map((q,i)=>{ const s=w.s[i],c=w.c?.i===i?w.c:null; return `<div class="wsl${s?'':' lock'}" data-i="${i}">${!s?`<span>${q}강에 열려</span>`:c?`<div class="wvs"><button data-k="0"><small>원래 것</small>${chip(s)}</button><button data-k="1"><small>새로 나온 것</small>${chip(c,'nw')}</button></div>`:`<div class="wrl">${chip(s)}</div><button class="cb" ${game.shards<CUBE||w.c?'disabled':''}><span>큐브</span><span>${ico('shard')}${CUBE}</span></button>`}</div>`; }).join('')}<p class="own">큐브를 돌리면 옵션이 새로 나와. 결과를 보고 고를 수 있고, 돌릴수록 등급이 올라가. ${WG.map(g=>`<i style="color:${g[1]}">${g[0]}</i>`).join(' ')}</p>`:''}</div><button class="big-btn x">닫기</button></div>`;
-    e.querySelector('.rbody').scrollTop=top;
+    e.querySelector('.rbody').scrollTop=top; grow();
     e.onclick=async ev=>{ const b=ev.target.closest('button'); if(!b||busy||b.disabled) return; const d=b.dataset;
       if(b.classList.contains('x')) return close(); if(d.h){ SND.tap(); who=d.h; sel=null; e.querySelector('.rbody').scrollTop=0; return draw(); } if(d.w){ SND.tap(); return draw(d.w); }
       if(b.classList.contains('weq')){ if(game.setWeapon(sel)){ on?SND.swap():SND.relic(); persist(); checkQuests(); draw(); if(!on){ const p=e.querySelector('.wst'); const [X,Y]=FX.center(p); FX.wep(X+60,Y,sel,wTier(lv)); } } return; }
@@ -89,12 +95,4 @@ const WEAPON=(()=>{
   // 새 무기를 얻었을 때
   const got=r=>{ if(!r) return; if(r.dup) return toast(`${r.x.name}, 이미 있어서 별조각 +${r.back}`); SND.evolved(r.x.g+2); buzz([60,30,60,30,160]); const e=document.createElement('div'); e.className='wgot'; e.style.setProperty('--gc',WGRADE[r.x.g][1]); const o=r.x.h!==game.hero&&HEROES.find(h=>h.id===r.x.h); e.innerHTML=`<small>${WGRADE[r.x.g][0]} 무기 획득!</small>${wIco(r.x.id,game.wp[r.x.h]?.lv||0,2)}<b>${r.x.name}</b><p>${r.x.d()}</p>${o?`<p class="wo2">${o.name}의 무기야. ${o.name}로 하면 들 수 있어</p>`:''}`; document.body.appendChild(e); FX.light(innerWidth/2,innerHeight*.42,340,WGRADE[r.x.g][1]); FX.burst(innerWidth/2,innerHeight*.42,40,WGRADE[r.x.g][1],460); const off=()=>e.remove(); e.onclick=off; setTimeout(off,3200); checkQuests(); };
   return {open,panel,got};
-})();
-
-// ── 분포 그림
-const LENS_UI=(()=>{
-  // 고르는 그림: 분포의 생김새를 도트로
-  const SH={norm:x=>Math.exp(-((x-.5)**2)/.035),narrow:x=>Math.exp(-((x-.55)**2)/.006),uni:x=>x>.08&&x<.92?.62:0,pareto:x=>x<.08?0:Math.min(1,.0125/(x*x*.9+.004))*.95+(x>.86&&x<.93?.16:0)};
-  const pic=(id,w=30,h=16)=>{ let o=''; for(let x=0;x<w;x++){ const v=Math.round(SH[id]((x+.5)/w)*(h-1)); if(v>0) o+=`M${x} ${h-v}h1v${v}h-1z`; } return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd23c" d="${o}"/><path fill="#7a5a3c" d="M0 ${h-1}h${w}v1h-${w}z"/></svg>`; };
-  return {pic};
 })();
