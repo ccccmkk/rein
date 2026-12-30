@@ -310,6 +310,7 @@ async function doSpin(){
   for(const [r,c] of game.job==='chrono'?game.js.line?.cells||[]:game.js.held||[]) cellEls[r]?.[c]?.classList.add('held'); // 다음 스핀까지 남는 별
   if(game.js.edge&&game.js.edge===(game.fxOf('edge')||8)&&edge0<game.js.edge) SKILL.event('edge',{fast:autoOn}); if((game.js.ghosts||0)>ghost0) SKILL.event('ghost',{fast:autoOn,t:`망령 ${game.js.ghosts}`});
   if(game.boss&&game.job==='thief'&&game.floorSpins===1) SKILL.event('mask');
+  if(result.fruitUp){ buildGrid(); SND.unlock(); buzz([20,30,40]); toast(`과일 왕국! 모든 과일 레벨 +${result.fruitUp}`); }
   if(result.phase) await unmask();
   const hx=game.tower?null:game.rollHex(); if(hx){ persist(); await hexShow(hx); updateFloor(); updateBalance(); updateBet(); }
   game.spinning=false;
@@ -320,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=81'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=82'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -866,7 +867,7 @@ const LENS='<svg viewBox="0 0 9 9" width="18" height="18" shape-rendering="crisp
 const powerText=()=>{ const p=game.power(); return `공격력 <b>${fmtS(p.min)}~${fmtS(p.max)}</b>${LENS}`; };
 let powT=0;
 // 가운데 줄: 걸려 있는 상태, 없으면 보스 규칙, 그것도 없으면 스테이지 이름
-function updateNote(){ const b=game.boss,j=[game.jobNote,game.aug('third')?(k=>k?`종까지 ${k}`:'다음은 종!')(2-game.runSpins%3):'',game.weapon==='trump'?`다음 카드 ×${WV.deal[game.runSpins%4]}`:''].filter(Boolean).join(' '),x=game.hexNote; $('floor-rule').innerHTML=j||x?`<em class="jn">${j}${j&&x?' ':''}${x?`<u>${x}</u>`:''}</em>`:b?(game.rule?b.desc:'규칙을 훔쳤어'):`<i>${game.tower?['노을 지는 탑','달밤의 탑','별바다의 탑','끝없는 공허'][game.place-15]:game.zone[0]}</i>`; }
+function updateNote(){ const b=game.boss,j=[game.jobNote,game.aug('third')?(k=>k?`종까지 ${k}`:'다음은 종!')(2-game.runSpins%3):'',game.aug('fruit')&&!game.tower?`과일 ${game.fk}/${AV.fup}`:'',game.weapon==='trump'?`다음 카드 ×${WV.deal[game.runSpins%4]}`:''].filter(Boolean).join(' '),x=game.hexNote; $('floor-rule').innerHTML=j||x?`<em class="jn">${j}${j&&x?' ':''}${x?`<u>${x}</u>`:''}</em>`:b?(game.rule?b.desc:'규칙을 훔쳤어'):`<i>${game.tower?['노을 지는 탑','달밤의 탑','별바다의 탑','끝없는 공허'][game.place-15]:game.zone[0]}</i>`; }
 function updatePower(){ clearTimeout(powT); powT=setTimeout(()=>{ const el=$('pow'); if(el&&!game.spinning) el.innerHTML=powerText(); updateNote(); },30); }
 function powerCard(){ const p=game.power(),d=document.createElement('button'); d.type='button'; d.className='powcard'; d.setAttribute('aria-label','공격력 확률 그래프 보기'); d.innerHTML=`<span><small>공격력, 평균 ${fmtS(Math.round(p.avg))}</small><b>${fmtS(p.min)} ~ ${fmtS(p.max)}</b>${unitRow(p.avg)}</span><em>${LENS}</em>`; d.onclick=showPower; return d; }
 // 피해는 몇 배씩 벌어지므로 칸의 폭도 같은 배수로 나눈다. 그러면 종 모양이 드러난다
@@ -1405,7 +1406,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=81`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=82`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
