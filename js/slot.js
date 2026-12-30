@@ -174,7 +174,7 @@ const MONSTERS = [[['m_slime', '슬라임'], ['m_bunny', '풀잎 토끼']], [['m
 const MON_ART = ['m_slime','m_bat','m_shroom','m_ghost','m_crab','m_wisp','m_bunny','m_cat','m_octo','m_acorn','m_fox','m_kasa','m_ember','m_penguin','m_frost','m_jelly','b_nofruit','b_nodiag','b_short','b_nowild','b_noscat','b_tax','m_parrot','m_monkey','m_cactus','m_scorpion','m_tanuki','m_owl','m_puffer','m_seahorse','m_sheep','m_storm','m_deer','m_moth']; // img/mons.png 순서
 // 몬스터 카드. 잡으면 조각이 나오고, 모이면 카드가 된다. 장착한 세 장만 특별한 힘을 내고, 가진 카드는 레벨마다 당첨금 +1%
 // [몬스터, 갈래, 1레벨 값, 레벨마다 오르는 값, 설명]
-const TW_CARD=20,TW_CHAR=2,CP_FLOORS=5; // 탑에서 하루에 받는 조각과 캐릭터 카드, 캐릭터 카드 한 장이 쳐주는 층 수
+const TW_CARD=20,TW_CHAR=2,TW_ITEM=5,CP_FLOORS=5; // 탑에서 하루에 받는 조각과 캐릭터 카드, 캐릭터 카드 한 장이 쳐주는 층 수
 const CARD_NEED=[4,10,20,35,55],CARD_SLOTS=3,CARD_RATE=.5,cp=v=>+(v*100).toFixed(1)+'%',cx=v=>'×'+ +v.toFixed(2);
 const CARDS=[
   ['m_slime','all',1.2,.1,v=>`당첨금 ${cx(v)}`],['m_bunny','first1',1.6,.2,v=>`층의 첫 스핀 당첨금 ${cx(v)}`],['m_bat','low',1.5,.2,v=>`몬스터 체력이 30% 아래면 당첨금 ${cx(v)}`],['m_cat','crit',.1,.03,v=>`${cp(v)} 확률로 당첨금 ×2.5`],
@@ -671,10 +671,11 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   get canDeck(){ return this.runSpins<1||this.floorSpins<1; } // 층을 시작하기 전에만 바꾼다
   setCard(id){ if(!this.canDeck||!this.cardLv(id)) return false; if(this.deck.includes(id)) this.deck=this.deck.filter(x=>x!==id); else if(this.deck.length<CARD_SLOTS) this.deck=[...this.deck,id]; else return false; return true; }
   // 무한의 탑에서 떨어지는 것. 하루에 받을 수 있는 수가 정해져 있다
-  get twDay(){ const d=new Date(Date.now()+9*36e5).toISOString().slice(0,10); if(this.td?.d!==d) this.td={d,m:0,c:0}; return this.td; }
+  get twDay(){ const d=new Date(Date.now()+9*36e5).toISOString().slice(0,10); if(this.td?.d!==d) this.td={d,m:0,c:0,k:0}; return this.td; }
   towerDrop(id,boss){
     const t=this.twDay; let out=null;
     if(t.m<TW_CARD&&CARDOF(id)&&(this.cards[id]||0)<CARD_NEED.at(-1)&&Math.random()<(boss?.1:.02)){ const was=this.cardLv(id),n=(this.cards[id]||0)+1; this.cards={...this.cards,[id]:n}; t.m++; const lv=this.cardLv(id); out={id,n,lv,up:lv>was}; }
+    if((t.k||0)<TW_ITEM&&Math.random()<(boss?.04:.01)){ const x=CONSUMABLE_ITEMS[Math.floor(Math.random()*CONSUMABLE_ITEMS.length)]; this.ownedConsumables={...this.ownedConsumables,[x.id]:(this.ownedConsumables[x.id]||0)+1}; t.k=(t.k||0)+1; out={...out,item:x.id}; }
     if(boss&&t.c<TW_CHAR&&Math.random()<.02){ const l=LOOKS.filter(x=>this.ccLv(x.id)<=CHAR_LV.length),w=x=>[50,,35,12,3][x.tier||0]; if(l.length){ let r=Math.random()*l.reduce((a,x)=>a+w(x),0),x=l[0]; for(const y of l){ x=y; if((r-=w(y))<=0) break; } const isNew=!this.ccLv(x.id); this.cp={...this.cp,[x.id]:(this.cp[x.id]||0)+1}; t.c++; out={...out,look:x.id,isNew,clv:this.ccLv(x.id)}; } }
     return out;
   }
@@ -1533,7 +1534,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     // 카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐준다
     const cd=s.cards&&typeof s.cards==='object'?s.cards:Object.fromEntries(CARDS.map(c=>[c.id,Math.floor((this.cnt[c.id]||0)/3)])); this.cards=Object.fromEntries(CARDS.filter(c=>+cd[c.id]>0).map(c=>[c.id,Math.min(CARD_NEED.at(-1),Math.floor(+cd[c.id]))])); this.deck=(Array.isArray(s.deck)?s.deck:[]).filter((id,i,a)=>CARDOF(id)&&this.cardLv(id)&&a.indexOf(id)===i).slice(0,CARD_SLOTS);
     for(const k of ['con_lucky','con_shield']) if(this.ownedConsumables?.[k]){ this.shards+=this.ownedConsumables[k]; delete this.ownedConsumables[k]; if(this.pendingConsumable===k) this.pendingConsumable=null; } // 없앤 소모품은 별조각으로 돌려준다
-    this.cp=Object.fromEntries(Object.entries(s.cp&&typeof s.cp==='object'?s.cp:{}).filter(([k,v])=>LOOKS.some(l=>l.id===k)&&+v>0).map(([k,v])=>[k,Math.min(99,Math.floor(+v))])); this.td=typeof s.td?.d==='string'?{d:s.td.d,m:+s.td.m||0,c:+s.td.c||0}:null;
+    this.cp=Object.fromEntries(Object.entries(s.cp&&typeof s.cp==='object'?s.cp:{}).filter(([k,v])=>LOOKS.some(l=>l.id===k)&&+v>0).map(([k,v])=>[k,Math.min(99,Math.floor(+v))])); this.td=typeof s.td?.d==='string'?{d:s.td.d,m:+s.td.m||0,c:+s.td.c||0,k:+s.td.k||0}:null;
     this.au=(Array.isArray(s.au)?s.au:[]).filter((id,i,a)=>AUGOF(id)&&a.indexOf(id)===i).slice(0,AUG_FLOORS.length); this.auR=+s.auR||0; this.auC=Array.isArray(s.auC)&&s.auC.length===3&&s.auC.every(AUGOF)?s.auC:null;
     this.tw=s.tw&&Number.isFinite(+s.tw.f)?{f:Math.max(0,Math.min(1500,Math.floor(+s.tw.f))),n:Math.max(1,Math.min(1500,Math.floor(+s.tw.n||1))),d:Math.max(0,+s.tw.d||0),r:Math.max(0,Math.min(1500,Math.floor(+s.tw.r||0)))}:null; this.qn=Math.max(0,Math.min(999,Math.floor(+s.qn||0))); this.marks=s.marks===undefined?(+s.bestFloor>LAST_FLOOR?1:0):Math.max(0,Math.floor(+s.marks||0)); { let left=this.marks; this.mk={}; for(const m of MARKS){ const n=Math.min(m.max,left,Math.max(0,Math.floor(+s.mk?.[m.id]||0))); if(n){ this.mk[m.id]=n; left-=n; } } }
     this.cc=typeof s.cc==='string'&&LOOKS.some(l=>l.id===s.cc)?s.cc:null; this.as=null; this.ccGive=Math.max(0,Math.min(5,Math.floor(+s.ccGive||0)));

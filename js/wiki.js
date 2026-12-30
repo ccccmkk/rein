@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=71`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=72`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -249,7 +249,7 @@ ${T(['','이름','효과'],AUGS.map(a=>({id:'a-'+a.id,c:[ico(a.e),`<b>${a.name}<
 
 page('tower','무한의 탑','시스템',()=>`<p>도전 탭에서 들어간다. 들어갈 때의 조합을 그대로 복사해서 싸우고, 스핀은 무제한이다. 코인과 숙련도는 얻지 못하고, 본 판은 멈춰 있다.</p>
 == 보상
-<ul><li>최고 층을 새로 깰 때마다 <b>별조각 1개</b>, 10층마다 10개, 50층마다 30개와 유니코인 100개를 더 받는다. 같은 층을 다시 깨면 나오지 않는다.</li><li>몬스터를 잡으면 <b>2%</b>, 10층마다 나오는 보스는 <b>10%</b> 확률로 그 몬스터의 [[cards|카드]] 조각이 나온다. 하루 ${TW_CARD}개까지.</li><li>보스는 <b>2%</b> 확률로 [[chars|캐릭터 카드]]도 준다. 안 가 본 직업도 나온다. 이미 있으면 그 모습으로 ${CP_FLOORS}층을 깬 것으로 친다. 하루 ${TW_CHAR}장까지. 아직 다 못 키운 카드만 나오고, 4차가 가장 드물다.</li></ul>
+<ul><li>최고 층을 새로 깰 때마다 <b>별조각 1개</b>, 10층마다 10개, 50층마다 30개와 유니코인 100개를 더 받는다. 같은 층을 다시 깨면 나오지 않는다.</li><li>몬스터를 잡으면 <b>2%</b>, 10층마다 나오는 보스는 <b>10%</b> 확률로 그 몬스터의 [[cards|카드]] 조각이 나온다. 하루 ${TW_CARD}개까지.</li><li>보스는 <b>2%</b> 확률로 [[chars|캐릭터 카드]]도 준다. 안 가 본 직업도 나온다. 이미 있으면 그 모습으로 ${CP_FLOORS}층을 깬 것으로 친다. 하루 ${TW_CHAR}장까지. 아직 다 못 키운 카드만 나오고, 4차가 가장 드물다.</li><li>모든 몬스터는 <b>1%</b>, 보스는 <b>4%</b> 확률로 [[shop|소모품]] 하나를 떨어뜨린다. 하루 ${TW_ITEM}개까지.</li></ul>
 == 사냥
 <p>탑은 열 층씩 구역이 나뉘고 구역마다 정해진 몬스터가 산다. <b>층 고르기</b>에서 사냥을 누르면 그 열 층만 계속 돈다. 갖고 싶은 카드가 나오는 낮은 구역에서 하면 빨리 잡는다.</p>
 ${T(['층','사는 곳','몬스터','보스'],MONSTERS.map((z,i)=>[`${i*10+1}~${i*10+10}층`,ZONES[i][0],z.map(m=>m[1]).join(', '),BOSSES[i%BOSSES.length].name]))}
@@ -303,6 +303,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['72','12월 30일','내 조합으로 돌려 보기, 위키 링크',{추가:['무한의 탑에서 소모품도 낮은 확률로 나온다. 하루 다섯 개까지.','정보 탭에 <b>내 조합으로 돌려 보기</b>가 생겼다. 가진 직업, 유물, 카드를 골라 봇에게 맡기면 평균 몇 층까지 가는지, 100층과 150층을 깰 확률, 딜이 나온 곳을 보여 준다.','위키에 나오는 유물, 전리품, 증강, 카드, 직업 이름을 누르면 설명이 있는 자리로 바로 간다.'],수정:['위키에서 뒤로 가면 맨 위가 아니라 보고 있던 자리로 돌아온다.']}],
  ['71','12월 30일','증강, 탑 사냥, 완성 보너스',{추가:['[[augs|증강]]이 생겼다. 5, 15, 25, 40, 60, 80층을 깨면 스무 가지 가운데 셋이 나오고 하나를 골라 이번 판의 규칙을 바꾼다. 하던 판도 다음에 바로 고를 수 있다.','[[tower|무한의 탑]]에 보상이 생겼다. 최고 층을 새로 깨면 별조각과 유니코인을 준다. 이미 오른 층도 쳐준다.','탑에서 구역을 골라 사냥할 수 있다. 몬스터 카드 조각과 캐릭터 카드가 낮은 확률로 나온다.','카드 [[cards|완성 보너스]]. 끝까지 키운 카드는 끼지 않아도 한 장에 당첨금 +5%, 세트를 채우면 전체에 곱해진다.','통계에 층마다 딜이 어떻게 컸는지 그래프가 생겼다. 그냥 보기와 로그로 보기를 바꿀 수 있다.'],변경:['큰 수의 단위가 A, B, C에서 다시 경, 해, 자, 양 순서로 돌아왔다. 공격력 옆에 지금 단위가 어디쯤인지 순서를 보여 준다.','화면 곳곳의 글에서 낱말이 중간에 끊기거나 마지막 줄에 한두 글자만 남던 것을 정리했다.']}],
  ['70','12월 30일','무한의 탑',{추가:['[[tower|무한의 탑]]이 열렸다. 도전 탭에서 들어간다. 지금 공격력 그대로 스핀 제한 없이 싸우고, 몬스터 체력만 끝없이 오른다.','랭킹에 탑 순위가 생겼다.']}],
  ['69','12월 30일','새 슬롯 규칙과 전체 밸런스',{추가:['2차 직업 여섯 개에 <b>슬롯 규칙</b>이 생겼다. 검성은 폭주, 쌍검무희는 거울, 시간술사는 잔상, 흑마술사는 전염, 점성술사는 연쇄, 하이롤러는 올인이다. 3차와 4차에도 이어진다.','직업마다 <b>운영 난이도</b>가 생겼다. 어려운 직업일수록 잘했을 때 더 높이 간다.','도전과제를 하나 깰 때마다 당첨금이 1%씩 오른다.','위키에 [[clear|150층 정복 공략]]과 직업별로 가장 좋은 조합을 넣었다.'],변경:['약한 [[relics|유물]] 열아홉 개와 [[cards|몬스터 카드]] 열일곱 장, [[chars|캐릭터 카드]] 다섯 갈래를 상향했다. 무한의 고리와 금지된 책은 혼자 껴도 당첨금이 오른다.','100층부터 몬스터 체력이 더 가파르게 오른다. 4차가 되면 그 판에 바로 끝까지 가 버리던 것을 막았다. 100층까지는 그대로다.','2차, 3차, 4차의 당첨금 배수를 다시 맞췄다.','조보다 큰 수는 A, B, C 순서로 보인다. 뒤 글자일수록 1만 배씩 크다.'],수정:['시간술사의 어제의 별에 배수가 두 번 곱해져 끝없이 불어나던 것을 고쳤다. 대신 네 번 더 받고, 시간술사 계열의 배수를 올렸다.','해적 선장과 해적왕의 한탕이 10%씩 줄었다.','용암 도마뱀 카드와 용의 심장이 흑마술사, 괴도, 쌍검무희, 민트의 필살기에는 듣지 않던 것을 고쳤다.','직업, 유물, 카드 설명을 실제 계산과 하나씩 맞춰 다른 곳을 고쳤다.']}],
@@ -361,32 +362,46 @@ for(const j of JOBS.filter(j=>j.tier===2)) item(j.skill,j.name+' 필살기','j-'
 for(const j of JOBS) for(const t of [j.r,j.t,j.t2].filter(Boolean)) item(t[0],j.name+' 능력','j-'+j.id);
 
 // ── 문서 그리기: == 문단, === 작은 문단, [[문서|글]], ((각주))
-const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','quests','duel','chat','faq'];
+const NAV=['main','patch','guide','basic','heroes','relics','cards','chars','loot','shop','symbols','monsters','floors','wheel','meta','union','charge','augs','tower','quests','duel','chat','faq'];
 $('nav').innerHTML=NAV.map(i=>`<a href="#${i}">${i==='main'?'대문':P[i].t}</a>`).join('');
 const J=(w,ok)=>{ const c=w.charCodeAt(w.length-1)-44032; return c>=0&&c<11172&&c%28?ok[0]:ok[1]; };
+// 문서에 나온 아이템과 직업 이름에 저절로 링크를 단다. 칸 하나가 통째로 이름이면 언제나, 글 속에서는 네 글자 넘는 이름의 첫 번째에만
+const NAMES=(()=>{ const m=new Map(),put=(n,to)=>{ if(!m.has(n)) m.set(n,to); }; for(const x of RX) put(x.name,'relics/r-'+x.id); for(const x of [...MILESTONE_PERKS,...RELICS]) put(x.name,'loot/l-'+x.id); for(const x of AUGS) put(x.name,'augs/a-'+x.id); for(const c of CARDS){ put(c.name+' 카드','cards/c-'+c.id); put(c.name,c.boss?'monsters/b-'+c.id.slice(2):'cards/c-'+c.id); } for(const x of [...GRID_ITEMS,...UPGRADES,...BINGO_ITEMS,...CONSUMABLE_ITEMS]) put(x.name,'shop/s-'+x.id); for(const x of META_ITEMS) put(x.name,'meta/m-'+x.id); for(const w of WHEELS) put(w.name,'wheel/w-'+w.id); for(const j of JOBS) put(j.name,'j-'+j.id); for(const h of HEROES) put(h.name,'h-'+h.id); return m; })();
+const LONG=[...NAMES.keys()].filter(n=>n.length>=4).sort((a,b)=>b.length-a.length),NRE=new RegExp(LONG.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+function linkify(root,page){
+  const W=document.createTreeWalker(root,4),N=[],seen=new Set(); while(W.nextNode()) if(!W.currentNode.parentElement.closest('a,h1,h2,h3,button,label,.toc,.cat,.calc')) N.push(W.currentNode);
+  const mk=n=>{ const to=NAMES.get(n),a=document.createElement('a'); a.href='#'+to; a.textContent=n; return a; },own=(n,e)=>{ const [p,i]=NAMES.get(n).split('/'); return p===page&&(!i||e.closest('tr')?.id===i); };
+  for(const t of N){ const v=t.nodeValue,e=t.parentElement; if(!v.trim()) continue; const cell=v.split(/(, | \+ | → )/);
+    if(cell.some(c=>NAMES.has(c.trim())&&!own(c.trim(),e))&&(cell.length>1||v.trim().length===e.textContent.trim().length)){ const f=document.createDocumentFragment(); for(const c of cell){ const n=c.trim(); if(NAMES.has(n)&&!own(n,e)){ const [a,b]=c.split(n); f.append(a,mk(n),b); } else f.append(c); } t.replaceWith(f); continue; }
+    let last=0,f=null; for(const m of v.matchAll(NRE)){ if(seen.has(m[0])||own(m[0],e)||/[가-힣]/.test(v[m.index-1]||'')) continue; seen.add(m[0]); f=f||document.createDocumentFragment(); f.append(v.slice(last,m.index),mk(m[0])); last=m.index+m[0].length; } if(f){ f.append(v.slice(last)); t.replaceWith(f); } }
+}
 function draw(){
-  let id=location.hash.slice(1)||'main'; if(!P[id]) id='main'; const p=P[id]; let a=0,b=0,open=false,fn=[]; const toc=[];
+  let id=location.hash.slice(1).split('/')[0]||'main'; if(!P[id]) id='main'; const p=P[id]; let a=0,b=0,open=false,fn=[]; const toc=[];
   let h=p.body().replace(/([가-힣]+)(<\/b>|\]\])?은\(는\)/g,(m,w,e='')=>w+e+J(w,['은','는'])).replace(/\[\[([a-z0-9-]+)\|([^\]]+)\]\]/g,(m,i,t)=>`<a href="#${i}">${t}</a>`).replace(/\[\[#([^|\]]+)\|([^\]]+)\]\]/g,(m,i,t)=>`<a href="#" data-sec="${i}">${t}</a>`).replace(/\(\((.+?)\)\)/g,(m,t)=>{ fn.push(t); return `<sup><a href="#" data-to="fn${fn.length}" id="fr${fn.length}">[${fn.length}]</a></sup>`; });
   h=h.replace(/^(={2,3}) (.+)$/gm,(m,e,t)=>{ if(e==='=='){ a++; b=0; toc.push([a+'.',t,'s'+a,'']); const o=open?'</section>':''; open=true; return `${o}<section><h2 id="s${a}"><button type="button" aria-expanded="true">접기</button><span class="n">${a}.</span>${t}</h2>`; } b++; toc.push([`${a}.${b}.`,t,`s${a}-${b}`,'s']); return `<h3 id="s${a}-${b}"><span class="n">${a}.${b}.</span>${t}</h3>`; })+(open?'</section>':'');
   const T0=id!=='main'&&toc.length>2?`<div class="toc"><b>목차</b>${toc.map(([k,t,i,c])=>`<a class="${c}" href="#" data-to="${i}"><i>${k}</i>${t}</a>`).join('')}</div>`:'',at=h.indexOf('<section>');
   $('doc').innerHTML=(id==='main'?'':`<h1>${p.t}</h1><p class="cat">분류: ${p.cat}</p>`)+(at<0?h:h.slice(0,at)+T0+h.slice(at))+(fn.length?`<div class="fn">${fn.map((t,i)=>`<p id="fn${i+1}"><a href="#" data-to="fr${i+1}">[${i+1}]</a> ${t}</p>`).join('')}</div>`:'');
+  linkify($('doc'),id);
   document.title=id==='main'?'REIN 위키':p.t+' - REIN 위키'; const up=id.startsWith('h-')||id.startsWith('j-')?'heroes':id; for(const l of $('nav').children){ const on=l.hash==='#'+up; on?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'); if(on) $('nav').scrollLeft=l.offsetLeft-60; }
   const f=$('fl'); if(f){ const go=()=>{ const v=Math.max(1,Math.min(300,Math.floor(+f.value||1))); $('flo').textContent=`체력 ${big(hp(v))}, 기본 베팅 ${big(floorBet(v))}`; }; f.oninput=go; go(); }
 }
-let goal=null;
 function mark(i){ const e=i&&$(i); if(!e) return scrollTo(0,0); const s=e.closest('section'); if(s) fold(s,false); e.scrollIntoView({block:e.tagName==='TR'?'center':'start'}); if(e.tagName==='TR'){ e.classList.add('hit'); setTimeout(()=>e.classList.remove('hit'),2500); } }
 function fold(s,v){ s.toggleAttribute('data-shut',v); const b=s.querySelector('h2 button'); b.textContent=v?'펼치기':'접기'; b.setAttribute('aria-expanded',!v); }
-addEventListener('hashchange',()=>{ draw(); mark(goal); goal=null; });
+// 뒤로 가면 보고 있던 자리 그대로. 떠나기 직전의 위치를 방문 기록마다 적어 둔다
+history.scrollRestoration='manual'; let sct=0; const keepY=()=>{ try{ history.replaceState({y:scrollY},''); }catch(e){} }; addEventListener('scroll',()=>{ clearTimeout(sct); sct=setTimeout(keepY,120); },{passive:true});
+const at=()=>location.hash.split('/')[1];
+document.addEventListener('click',e=>{ if(e.target.closest('a[href]')){ clearTimeout(sct); keepY(); } },true);
+addEventListener('popstate',e=>{ clearTimeout(sct); draw(); const y=e.state?.y; y==null?mark(at()):scrollTo(0,y); });
 $('doc').addEventListener('click',e=>{ const b=e.target.closest('h2 button'); if(b){ const s=b.closest('section'); return fold(s,!s.hasAttribute('data-shut')); }
   const l=e.target.closest('a[data-to],a[data-sec]'); if(!l) return; e.preventDefault(); if(l.dataset.to) return mark(l.dataset.to); const h=[...document.querySelectorAll('#doc h2')].find(x=>x.lastChild.textContent===l.dataset.sec); if(h) mark(h.id); });
 // ── 검색
 const q=$('q'),sug=$('sug'); let L=[],cur=0;
 const find=v=>{ v=v.replace(/\s/g,'').toLowerCase(); return A.map(x=>{ const t=x.t.replace(/\s/g,'').toLowerCase(),i=t.indexOf(v); return [i<0?99:(t===v?0:i+1)+(x.at===undefined?0:.5),x]; }).filter(x=>x[0]<99).sort((a,b)=>a[0]-b[0]).slice(0,12).map(x=>x[1]); };
 function show(){ const v=q.value.trim(); if(!v){ sug.hidden=true; return; } L=find(v); cur=0; sug.hidden=false; sug.innerHTML=L.length?L.map((x,i)=>`<a href="#${x.id}" data-i="${i}" class="${i?'':'on'}">${x.ic||''}<span>${x.t}</span><small>${x.s}</small></a>`).join(''):'<p>찾는 문서가 없다. 다른 낱말로 찾아보자.</p>'; }
-function go(x){ if(!x) return; sug.hidden=true; q.value=''; q.blur(); if(location.hash==='#'+x.id){ draw(); mark(x.at); } else { goal=x.at; location.hash=x.id; } }
+function go(x){ if(!x) return; sug.hidden=true; q.value=''; q.blur(); const h=x.id+(x.at?'/'+x.at:''); if(location.hash==='#'+h){ draw(); mark(x.at); } else{ keepY(); location.hash=h; } }
 q.oninput=q.onfocus=show; sug.onclick=e=>{ const a=e.target.closest('a'); if(a){ e.preventDefault(); go(L[+a.dataset.i]); } };
 q.onkeydown=e=>{ if(e.key==='Escape') sug.hidden=true; if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); cur=(cur+(e.key==='ArrowDown'?1:-1)+L.length)%Math.max(1,L.length); [...sug.children].forEach((c,i)=>c.classList.toggle('on',i===cur)); } };
 $('sf').onsubmit=e=>{ e.preventDefault(); if(!sug.hidden) go(L[cur]); }; document.addEventListener('pointerdown',e=>{ if(!e.target.closest('#sf')) sug.hidden=true; });
-draw();
+draw(); { const y=history.state?.y; if(y!=null) scrollTo(0,y); else if(at()) mark(at()); }
 globalThis.WIKI={pages:Object.keys(P),items:A.length};
 }
