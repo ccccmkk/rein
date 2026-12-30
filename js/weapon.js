@@ -40,7 +40,7 @@ const WFX=(()=>{
     roulette(x,y,k,t,c){ const r=(36+t*5)*out(cl(k*4)),rt=out(k)*11,f=k>.86&&(k*40|0)%2; if(f) return; disc(x,y,r+5,'#8a5a14'); disc(x,y,r+3,c[1]); for(let i=0;i<12;i++) for(let q=.4;q<1;q+=.12){ const a=(i+.5)/12*T+rt; px(x+Math.cos(a)*r*q,y+Math.sin(a)*r*q,r*q*.42,i===3?'#3cbe6e':i%2?'#241c38':c[2]); } disc(x,y,r*.3,c[1]); disc(x,y,r*.14,'#fff'); const b=-rt*1.7; px(x+Math.cos(b)*r*.86,y+Math.sin(b)*r*.86,P*4,'#fff'); if(k>.6){ const u=(k-.6)/.4; for(let i=0;i<10+t*2;i++) ray(x,y,i/(10+t*2)*T,r+8,r+10+40*u,(1-u)*7,i%2?c[1]:c[0]); } }
   };
   const LIFE={nova:.62,mallet:.6,bones:.7,roulette:.72,tome:.62,trump:.62,piggy:.66};
-  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=82'; }};
+  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=83'; }};
 })();
 WFX.load();
 
