@@ -203,7 +203,7 @@ const CARDS=[
 const HEROES = [
   {id:'rose', name:'로제', job:'사무라이', color:'#ff8cb8', passive:'줄 당첨금 ×2',              skill:'일섬',      sdesc:'다음 스핀 당첨금 3배', need:7},
   {id:'luna', name:'루나', job:'마녀', color:'#a884f0', passive:'WILD를 갖고 시작', skill:'별의 문',   sdesc:'다음 스핀 가운데 릴이 전부 WILD', need:14},
-  {id:'mint', name:'민트', job:'바니걸',  color:'#58d0a8', passive:'줄 당첨금 ×1.8, 층 보상 코인 ×1.7, 시작 코인 +500', skill:'공짜 표', sdesc:'다음 2번은 코인도 스핀도 안 쓴다', need:10},
+  {id:'mint', name:'민트', job:'도박사',  color:'#58d0a8', passive:'줄 당첨금 ×1.8, 층 보상 코인 ×1.7, 시작 코인 +500', skill:'공짜 표', sdesc:'다음 2번은 코인도 스핀도 안 쓴다', need:10},
 ];
 // 2차 직업: 30층을 깰 때마다 하나씩 열린다. 원래 특성은 남고 필살기는 새것으로 바뀐다
 const JOB_FLOOR = 30, KIN = id => JOBS.filter(j=>j.from===id), LINE = id => { const l=[]; for(let j=JOB(id);j;j=JOB(j.from)) l.unshift(j.id); return l; }, // KIN: 다음 진화, LINE: 2차부터 이어진 길
