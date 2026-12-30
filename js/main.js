@@ -321,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=86'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=87'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -876,7 +876,7 @@ let powT=0;
 function updateNote(){ const b=game.boss,j=[game.jobNote,game.aug('third')?(k=>k?`종까지 ${k}`:'다음은 종!')(2-game.runSpins%3):'',game.aug('fruit')&&!game.tower?`과일 ${game.fk}/${AV.fup}`:'',game.weapon==='trump'?`다음 카드 ×${WV.deal[game.runSpins%4]}`:''].filter(Boolean).join(' '),x=game.hexNote; $('floor-rule').innerHTML=j||x?`<em class="jn">${j}${j&&x?' ':''}${x?`<u>${x}</u>`:''}</em>`:b?(game.rule?b.desc:'규칙을 훔쳤어'):`<i>${game.tower?['노을 지는 탑','달밤의 탑','별바다의 탑','끝없는 공허'][game.place-15]:game.zone[0]}</i>`; }
 // 잠깐 기다렸다가 조금씩 나눠 잰다. 그 사이에 또 사거나 스핀을 돌리면 처음부터 다시 기다린다
 function updatePower(ms=30){ clearTimeout(powT); updateNote(); const step=()=>{ if(game.spinning) return; if(holding){ powT=setTimeout(step,200); return; } const p=game.powStep(); if(!p){ powT=setTimeout(step,0); return; } $('pow').innerHTML=powerText(p); document.querySelectorAll('.powcard').forEach(c=>powFill(c,p)); }; powT=setTimeout(step,ms); }
-const powFill=(d,p,old)=>{ d.classList.toggle('wait',!!old); d.innerHTML=`<span><small>${old?'공격력 다시 재는 중':`공격력, 평균 ${fmtS(Math.round(p.avg))}`}</small><b>${fmtS(p.min)} ~ ${fmtS(p.max)}</b>${unitRow(p.avg)}</span><em>${LENS}</em>`; };
+const powFill=(d,p,old)=>{ d.classList.toggle('stale',!!old); d.innerHTML=`<span><small>공격력, 평균 ${fmtS(Math.round(p.avg))}</small><b>${fmtS(p.min)} ~ ${fmtS(p.max)}</b>${unitRow(p.avg)}</span><em>${LENS}</em>`; };
 function powerCard(){ const p=game._pw||game.power(),d=document.createElement('button'),old=p.key!==game.powKey; d.type='button'; d.className='powcard'; d.setAttribute('aria-label','공격력 확률 그래프 보기'); powFill(d,p,old); if(old) updatePower(280); d.onclick=showPower; return d; }
 // 피해는 몇 배씩 벌어지므로 칸의 폭도 같은 배수로 나눈다. 그러면 종 모양이 드러난다
 function distBins(hit,n,N=hit.length,lo=hit[0],hi=hit[hit.length-1]){
@@ -923,9 +923,16 @@ async function showPower(src){
   bars.forEach((e,i)=>e.onclick=()=>{ pick(i); SND.tap(); }); pick(bins.findIndex(b=>b.p===top));
 }
 $('pow').onclick=showPower; $('tw-btn').onclick=()=>game.tower?TOWER.close():TOWER.open();
+// 다시 그린 뒤에도 방금 누른 단추가 같은 자리에 있게 한다. 글이 길어져 칸 높이가 바뀌어도 손가락 밑에서 달아나지 않는다
+let lastBuy='';
+function steady(redraw){
+  const at=()=>{ const b=lastBuy&&[...document.querySelectorAll('#shop-content .shop-btn,#upg-content .shop-btn')].find(x=>x.dataset.k===lastBuy&&x.offsetParent); return b?[b.getBoundingClientRect(),b.closest('#shop-view,#upg-view')]:null; },mid=r=>r.top+r.height/2;
+  const a=at(); redraw(); const b=a&&at(); if(b){ const d=mid(b[0])-mid(a[0]); if(d) b[1].scrollTop+=d; }
+}
+addEventListener('pointerdown',e=>{ lastBuy=e.target.closest?.('.shop-btn')?.dataset.k||''; },true);
 function bought(ok,redraw,pop,no='코인이 모자라'){
   if(!ok){ SND.deny(); toast(no); return; }
-  SND.buy(); updateBalance(); updateBet(); redraw(); persist();
+  SND.buy(); updateBalance(); updateBet(); steady(redraw); persist();
   if(pop) popup(...pop);
 }
 const coin=n=>ico('coin')+fmt(n);
@@ -1419,7 +1426,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=86`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=87`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=86`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=87`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['87','12월 30일','꾹 구매',{수정:['꾹 눌러 연달아 살 때 공격력 칸이 접히며 단추가 밀려 올라가던 것을 고쳤다.']}],
  ['86','12월 30일','위키 통계 갱신',{변경:['[[guide|공략]]의 직업 순위, 증강 층수, 정복까지 걸리는 판 수를 v85 규칙으로 다시 쟀다.']}],
  ['85','12월 30일','구매와 탑',{추가:['소모품을 사면 무엇을 샀고 몇 개가 됐는지 뜬다.','[[tower|무한의 탑]]에서 가 본 층 가운데 원하는 층을 숫자로 골라 바로 갈 수 있다.'],변경:['새로 연 심볼은 가진 심볼 가운데 가장 높은 레벨로 시작한다. 전에는 1레벨이라 열면 도리어 약해졌다.','하위 심볼 약화가 레벨마다 -3%에서 -8%가 됐다.','당첨 때 뜨는 이름을 직업 설명에 적힌 이름과 맞췄다. 늘 붙는 배수는 직업 이름으로 뜬다.'],수정:['탑에서 센 한 방에 여러 층을 건너뛰던 것을 고쳤다. 언제나 한 층씩 오른다.','업그레이드했는데 공격력이 낮아 보이던 것을 고쳤다.','연달아 살 때 버벅이던 것을 고쳤다.']}],
  ['84','12월 30일','딜 내역 알아보기 쉽게',{변경:['최근 결과 창이 기본 당첨과 배수를 나눠서 보여 준다. 배수는 센 것부터 나온다. 전에는 더해진 금액을 적어서, 나중에 곱하는 카드가 늘 가장 세 보였다.','전투 화면의 당첨 내역도 배수로 적는다.']}],
