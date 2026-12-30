@@ -275,17 +275,8 @@ def evolve3(name,t):
     return s
 for t in range(9,15):
     for b in('cherry','lemon','orange','grape','bell','star','diamond','money','crown'): D[f'{b}@{t}']=evolve3(b,t)
-# 분포를 바꾸는 소모품: 수평추, 공평한 주사위, 파레토 구슬
-s=new('ln_narrow'); s.fill(line(2,(16,1),(16,10)),GRY[3]).fill(box(11,2,21,4),GRY[2]).fill(box(11,2,21,2),GRY[4])
-s.grad(poly((9,11),(23,11),(23,16),(16,30),(9,16)),YEL[::-1],1,.25,11,28); s.fill(box(9,14,23,15),YEL[0]).out().px(WHT,(11,12),(12,12),(11,13))
-s=new('ln_uni'); s.grad(poly((16,2),(29,9),(16,16),(3,9)),GRY[3:],-1,0,-26,-3); s.fill(poly((3,9),(16,16),(16,30),(3,23)),GRY[3]).fill(poly((29,9),(16,16),(16,30),(29,23)),GRY[2])
-s.fill(line(1,(3,9),(16,16),(29,9)),WHT).fill(line(1,(16,16),(16,30)),WHT).fill(ell(16,9,2.6,1.6),RED[2])
-for x,y in((6.5,14.5),(12.5,24)): s.fill(ell(x,y,1.6,2),INK)
-for x,y in((20,18.5),(26,15.5),(20,25.5),(26,22)): s.fill(ell(x,y,1.5,1.9),INK)
-s.out()
-s=new('ln_pareto'); s.ball(ell(16,15,12),PUR,16,15,12,12); s.fill(poly((9,27),(23,27),(26,31),(6,31)),YEL[1]).fill(box(9,27,22,27),YEL[3])
-for x,h in((8,13),(11,6),(14,4),(17,3),(20,2),(23,2)): s.fill(box(x,22-h,x+1,21),YEL[3]).px(WHT,(x,22-h))
-s.out().px(WHT,(10,6),(11,6),(9,7))
+# 다음 스핀 3배
+s=new('x3'); s.fill(rbox(2,5,29,26,3),YEL[1]).fill(rbox(2,5,29,8,3),YEL[3]).fill(rbox(3,8,28,24,1),RED[2]).out(); s.fill(art(['.....###','#.#....#','.#....##','#.#....#','.....###'],7,11,2),WHT)
 NAMES=list(D)
 if __name__=='__main__':
     root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); os.makedirs(root+'/img',exist_ok=True)

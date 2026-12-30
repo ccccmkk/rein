@@ -1,5 +1,5 @@
 // img/sprites.png의 칸 순서 (tools/sprites.py의 NAMES와 같아야 한다)
-const SPRITES=["cherry", "lemon", "orange", "grape", "bell", "star", "diamond", "money", "crown", "wild", "bomb", "double", "gift", "mega", "coin", "shard", "grid4", "grid5", "x2", "clover", "shield", "target", "magnet", "diag", "blast", "flame", "battery", "fruits", "eye", "ticket", "mirror", "bag", "chart", "down", "trophy", "sound", "mute", "knob", "cross", "glass", "skull", "cherry@1", "lemon@1", "orange@1", "grape@1", "bell@1", "star@1", "diamond@1", "money@1", "crown@1", "cherry@2", "lemon@2", "orange@2", "grape@2", "bell@2", "star@2", "diamond@2", "money@2", "crown@2", "cherry@3", "lemon@3", "orange@3", "grape@3", "bell@3", "star@3", "diamond@3", "money@3", "crown@3", "cherry@4", "lemon@4", "orange@4", "grape@4", "bell@4", "star@4", "diamond@4", "money@4", "crown@4", "uni", "medal", "m_slime", "m_bat", "m_shroom", "m_ghost", "m_crab", "m_wisp", "b_nofruit", "b_nodiag", "b_short", "b_nowild", "b_noscat", "b_tax", "cherry@5", "lemon@5", "orange@5", "grape@5", "bell@5", "star@5", "diamond@5", "money@5", "crown@5", "cherry@6", "lemon@6", "orange@6", "grape@6", "bell@6", "star@6", "diamond@6", "money@6", "crown@6", "cherry@7", "lemon@7", "orange@7", "grape@7", "bell@7", "star@7", "diamond@7", "money@7", "crown@7", "cherry@8", "lemon@8", "orange@8", "grape@8", "bell@8", "star@8", "diamond@8", "money@8", "crown@8", "cherry@9", "lemon@9", "orange@9", "grape@9", "bell@9", "star@9", "diamond@9", "money@9", "crown@9", "cherry@10", "lemon@10", "orange@10", "grape@10", "bell@10", "star@10", "diamond@10", "money@10", "crown@10", "cherry@11", "lemon@11", "orange@11", "grape@11", "bell@11", "star@11", "diamond@11", "money@11", "crown@11", "cherry@12", "lemon@12", "orange@12", "grape@12", "bell@12", "star@12", "diamond@12", "money@12", "crown@12", "cherry@13", "lemon@13", "orange@13", "grape@13", "bell@13", "star@13", "diamond@13", "money@13", "crown@13", "cherry@14", "lemon@14", "orange@14", "grape@14", "bell@14", "star@14", "diamond@14", "money@14", "crown@14", "ln_narrow", "ln_uni", "ln_pareto"];
+const SPRITES=["cherry", "lemon", "orange", "grape", "bell", "star", "diamond", "money", "crown", "wild", "bomb", "double", "gift", "mega", "coin", "shard", "grid4", "grid5", "x2", "clover", "shield", "target", "magnet", "diag", "blast", "flame", "battery", "fruits", "eye", "ticket", "mirror", "bag", "chart", "down", "trophy", "sound", "mute", "knob", "cross", "glass", "skull", "cherry@1", "lemon@1", "orange@1", "grape@1", "bell@1", "star@1", "diamond@1", "money@1", "crown@1", "cherry@2", "lemon@2", "orange@2", "grape@2", "bell@2", "star@2", "diamond@2", "money@2", "crown@2", "cherry@3", "lemon@3", "orange@3", "grape@3", "bell@3", "star@3", "diamond@3", "money@3", "crown@3", "cherry@4", "lemon@4", "orange@4", "grape@4", "bell@4", "star@4", "diamond@4", "money@4", "crown@4", "uni", "medal", "m_slime", "m_bat", "m_shroom", "m_ghost", "m_crab", "m_wisp", "b_nofruit", "b_nodiag", "b_short", "b_nowild", "b_noscat", "b_tax", "cherry@5", "lemon@5", "orange@5", "grape@5", "bell@5", "star@5", "diamond@5", "money@5", "crown@5", "cherry@6", "lemon@6", "orange@6", "grape@6", "bell@6", "star@6", "diamond@6", "money@6", "crown@6", "cherry@7", "lemon@7", "orange@7", "grape@7", "bell@7", "star@7", "diamond@7", "money@7", "crown@7", "cherry@8", "lemon@8", "orange@8", "grape@8", "bell@8", "star@8", "diamond@8", "money@8", "crown@8", "cherry@9", "lemon@9", "orange@9", "grape@9", "bell@9", "star@9", "diamond@9", "money@9", "crown@9", "cherry@10", "lemon@10", "orange@10", "grape@10", "bell@10", "star@10", "diamond@10", "money@10", "crown@10", "cherry@11", "lemon@11", "orange@11", "grape@11", "bell@11", "star@11", "diamond@11", "money@11", "crown@11", "cherry@12", "lemon@12", "orange@12", "grape@12", "bell@12", "star@12", "diamond@12", "money@12", "crown@12", "cherry@13", "lemon@13", "orange@13", "grape@13", "bell@13", "star@13", "diamond@13", "money@13", "crown@13", "cherry@14", "lemon@14", "orange@14", "grape@14", "bell@14", "star@14", "diamond@14", "money@14", "crown@14", "x3"];
 const ALL_SYMBOLS = [
   {id:'cherry', e:'cherry', name:'체리',   val:10,  w:22},
   {id:'lemon',  e:'lemon', name:'레몬',   val:15,  w:18},
@@ -37,7 +37,7 @@ const GRID_ITEMS = [
 
 // 소모품은 별조각으로 산다. 개수 제한이 없고 판이 끝나도 남는다
 const CONSUMABLE_ITEMS = [
-  {id:'con_2x',      price:2, name:'다음 스핀 3배',   e:'x2',  desc:'다음 1회 스핀 줄 당첨금 3배', effect:'double_spin'},
+  {id:'con_2x',      price:2, name:'다음 스핀 3배',   e:'x3',  desc:'다음 1회 스핀 줄 당첨금 3배', effect:'double_spin'},
   {id:'con_wild',    price:2, name:'WILD 한 줌',      e:'wild',  desc:'다음 스핀에 WILD 세 개를 뿌린다', effect:'wilds'},
   {id:'con_jackpot', price:2, name:'잭팟 부스터',     e:'mega',  desc:'다음 스핀 MEGA 등장 확률 4배', effect:'jackpot_boost'},
   {id:'con_charge',  price:3, name:'필살기 병',       e:'battery',  desc:'누르면 바로 필살기가 가득 찬다', now:true},
@@ -182,6 +182,10 @@ const MONSTERS = [[['m_slime', '슬라임'], ['m_bunny', '풀잎 토끼']], [['m
 const MON_ART = ['m_slime','m_bat','m_shroom','m_ghost','m_crab','m_wisp','m_bunny','m_cat','m_octo','m_acorn','m_fox','m_kasa','m_ember','m_penguin','m_frost','m_jelly','b_nofruit','b_nodiag','b_short','b_nowild','b_noscat','b_tax','m_parrot','m_monkey','m_cactus','m_scorpion','m_tanuki','m_owl','m_puffer','m_seahorse','m_sheep','m_storm','m_deer','m_moth','h_gate','h_rec','h_me','h_deal','h_rein']; // img/mons.png 순서
 // 몬스터 카드. 잡으면 조각이 나오고, 모이면 카드가 된다. 장착한 세 장만 특별한 힘을 내고, 가진 카드는 레벨마다 당첨금 +1%
 // [몬스터, 갈래, 1레벨 값, 레벨마다 오르는 값, 설명]
+// 무한의 탑. 몬스터 체력이 층마다 1.51배씩 끝없이 오른다
+const TWHP=n=>Math.max(10,40*10**(.18*(n-1))),twMob=n=>n%10===0?(b=>['b_'+b.id,b.name])(BOSSES[(n/10-1)%BOSSES.length]):MONSTERS[Math.floor((n-1)/10)%MONSTERS.length][(n%10)%2];
+// 탑에 있는 동안 따로 노는 값들. 나오면 들어가기 전으로 돌아간다. 나머지(코인, 카드, 무기, 소모품, 심볼, 별조각)는 본 게임과 하나다
+const TWKEEP=['floorSpins','floorWin','js','hex','phx','charge','skillOn','freeSpin','freeLeft','freeGot','winStreak','loseStreak','rs','runSpins','history','maxCoins','runMax','runEarn','bestRun','totalEarn','bestSpin','hs','aid'];
 const CP_FLOORS=5; // 탑에서 나온 캐릭터 카드 한 장이 쳐주는 층 수
 const CARD_NEED=[4,10,20,35,55],CARD_SLOTS=3,CARD_RATE=.5,cp=v=>+(v*100).toFixed(1)+'%',cx=v=>'×'+ +v.toFixed(2);
 const CARDS=[
@@ -605,7 +609,7 @@ class SlotGame{
   }
 
   get free(){ return this.freeSpin||this.freeLeft>0; }
-  get broke(){ return !this.free&&this.balance<1; }
+  get broke(){ return !this.tower&&!this.free&&this.balance<1; }
   // 비상금: 판마다 한 번, 스핀이 남았는데 코인이 바닥나면 최대 베팅 다섯 번 값을 준다
   rescue(){ if(this.aid||!this.broke||this.spinsLeft<=0||this.floorWin>=this.target) return 0; const n=floorBet(this.floor)*50; this.aid=true; this.balance+=n; this.fitBet(); return n; }
 
@@ -845,15 +849,15 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     }
     return got;
   }
-  get boss(){ if(this.dv>1&&HUMAN[this.floor]) return this.js.ph===2?REIN_:HUMAN[this.floor]; return this.floor%5?null:BOSSES[(this.floor/5-1+this.runNo-1)%BOSSES.length]; }
-  get place(){ return this.boss?8:this.zone[2]; }
-  get zone(){ return ZONES[Math.floor((this.floor-1)/5)%ZONES.length]; }
+  get boss(){ if(this.tower) return null; if(this.dv>1&&HUMAN[this.floor]) return this.js.ph===2?REIN_:HUMAN[this.floor]; return this.floor%5?null:BOSSES[(this.floor/5-1+this.runNo-1)%BOSSES.length]; }
+  get place(){ return this.boss||(this.tower&&this.tower.n%10===0)?8:this.zone[2]; }
+  get zone(){ return ZONES[this.tower?Math.floor((this.tower.n-1)/10)%MONSTERS.length:Math.floor((this.floor-1)/5)%ZONES.length]; }
   // 층의 몬스터: 딴 코인이 그대로 피해가 된다
-  get monster(){ const b=this.boss; return b?[(b.h?'h_':'b_')+b.id,b.name]:MONSTERS[Math.floor((this.floor-1)/5)%MONSTERS.length][(this.floor+this.runNo)%2]; }
+  get monster(){ if(this.tower) return twMob(this.tower.n); const b=this.boss; return b?[(b.h?'h_':'b_')+b.id,b.name]:MONSTERS[Math.floor((this.floor-1)/5)%MONSTERS.length][(this.floor+this.runNo)%2]; }
   get spinsMax(){ return (this.dv>1?SPINS:FLOOR_SPINS)+(this.js.extra||0)+this.relic('r_time')-(this.rule==='short'?4:0)+(this.job==='chrono'?3:0)+(this.fxOf('spins')||0)+(this.js.carry||0)+(this.mast(50)?1:0)+(this.mast(100)?2:0)+3*this.mkOf('time')+(this.flat?0:Math.floor(this.cv('spins')))-(this.aug('glass')?5:0)+(this.aug('slow')?3:0)+(this.aug('small')?3:0)+(this.flat?0:this.so('spin')); }
   get spinsLeft(){ return Math.max(0,this.spinsMax-this.floorSpins); }
-  get target(){ const f=this.floor; return nice(floorBet(f)*(this.dv>1?SPINS*floorNeed(f):FLOOR_SPINS*oldNeed(f))); }
-  get floorState(){ return this.floorWin>=this.target?'clear':this.spinsLeft<=0&&!this.free?'fail':'play'; }
+  get target(){ if(this.tower) return TWHP(this.tower.n); const f=this.floor; return nice(floorBet(f)*(this.dv>1?SPINS*floorNeed(f):FLOOR_SPINS*oldNeed(f))); }
+  get floorState(){ return this.floorWin>=this.target?'clear':this.tower?'play':this.spinsLeft<=0&&!this.free?'fail':'play'; }
   // 층에 실패했을 때 유니코인으로 스핀 5번을 더 산다. 한 판에 살 때마다 두 배
   get reviveCost(){ return 20*2**this.revives; }
   revive(){ this.revives++; this.floorSpins=Math.max(0,this.spinsMax-5); if(this.balance<floorBet(this.floor)*5) this.balance=floorBet(this.floor)*5; this.fitBet(); }
@@ -1039,7 +1043,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     const all=this.sample(n),hit=all.filter(x=>x>0).sort((x,y)=>x-y); return this._pw={key,hit,min:hit[0]||0,max:hit[hit.length-1]||0,avg:all.reduce((x,y)=>x+y,0)/n};
   }
 
-  canSpin(){return !this.spinning&&(this.free||this.balance>=this.bet);}
+  canSpin(){return !this.spinning&&(this.free||!!this.tower||this.balance>=this.bet);}
 
   unlockSymbol(permItemId){
     const item=PERMANENT_ITEMS.find(i=>i.id===permItemId);
@@ -1159,7 +1163,12 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return true;
   }
 
+  // 탑에 들어가고 나오기. t = {n: 층, d: 준 피해, best, mine, hunt, back}
+  enterTower(t){ const cp=k=>this[k]&&typeof this[k]==='object'?JSON.parse(JSON.stringify(this[k])):this[k]; this.log(); this._keep=Object.fromEntries(TWKEEP.map(k=>[k,cp(k)])); this.tower=t; Object.assign(this,{floorSpins:0,js:{},hex:[],phx:1,skillOn:false,freeSpin:false,freeLeft:0,freeGot:0,winStreak:0,loseStreak:0,floorWin:t.d||0}); this.held=[]; }
+  leaveTower(){ if(!this.tower) return; this.tw=this.twNow(); const k=this._keep; this.tower=this._keep=null; Object.assign(this,k); this.held=[]; }
+  twNow(){ const t=this.tower,p=t.hunt?t.back:{n:t.n,d:Math.min(this.floorWin,TWHP(t.n)*.999)}; return {...this.tw,f:Math.max(this.tw?.f||0,t.best),n:p.n,d:p.d,r:this.tw?.r||0,h:this.hero,hb:{...this.tw?.hb,[this.hero]:t.mine}}; }
   spin(){
+    if(this.tower&&this.floorSpins>=this.spinsMax-1){ this.floorSpins=0; this.js={edge:this.js.edge||0,ghosts:this.js.ghosts||0,inf:this.js.inf}; } // 탑은 스핀이 무제한이다
     const wasFree=this.wasFree=this.free;
     if(!this.freeSpin&&this.freeLeft>0) this.freeLeft--;
     this.skillNow=this.skillOn; this.skillOn=false; this.ultNow=this.skillNow||!!this.js.ult; this.js.ult=0;
@@ -1526,6 +1535,9 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   getState(){
+    const s=this._state(); if(!this.tower) return s; for(const k of TWKEEP) if(k in s) s[k]=this._keep[k]; s.tw=this.twNow(); return s;
+  }
+  _state(){
     return {
       rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk, qn:this.qn, tw:this.tw, wp:this.wp, wm:this.wm, lr:this.lr, cp:this.cp, td:this.td, au:this.au, auR:this.auR, auC:this.auC,
       cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, gm:this.gm, phx:this.phx,
@@ -1580,6 +1592,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   applyState(s){
+    this.tower=this._keep=null;
     this.gift=!!s.gift;
     this.balance=s.balance??1000;
     this.gridSize=s.gridSize??3;
