@@ -54,10 +54,10 @@ const BINGO_ITEMS = [
 // Roguelike milestone perks
 const MILESTONE_PERKS = [
   // Symbol removal
-  {id:'rm_cherry',    e:'cherry!', name:'체리 절멸',    desc:'체리를 풀에서 영구 제거 → 상위 심볼 확률 UP', type:'remove_sym', sym:'cherry'},
-  {id:'rm_lemon',     e:'lemon!', name:'레몬 절멸',    desc:'레몬을 풀에서 영구 제거 → 상위 심볼 확률 UP', type:'remove_sym', sym:'lemon'},
-  {id:'rm_orange',    e:'orange!', name:'오렌지 절멸',  desc:'오렌지를 풀에서 영구 제거 → 상위 심볼 확률 UP', type:'remove_sym', sym:'orange'},
-  {id:'rm_grape',     e:'grape!', name:'포도 절멸',    desc:'포도를 풀에서 영구 제거 → 상위 심볼 확률 UP', type:'remove_sym', sym:'grape'},
+  {id:'rm_cherry',    e:'cherry!', name:'체리 절멸',    desc:'체리가 더는 안 나온다. 비싼 심볼이 더 잘 나온다', type:'remove_sym', sym:'cherry'},
+  {id:'rm_lemon',     e:'lemon!', name:'레몬 절멸',    desc:'레몬이 더는 안 나온다. 비싼 심볼이 더 잘 나온다', type:'remove_sym', sym:'lemon'},
+  {id:'rm_orange',    e:'orange!', name:'오렌지 절멸',  desc:'오렌지가 더는 안 나온다. 비싼 심볼이 더 잘 나온다', type:'remove_sym', sym:'orange'},
+  {id:'rm_grape',     e:'grape!', name:'포도 절멸',    desc:'포도가 더는 안 나온다. 비싼 심볼이 더 잘 나온다', type:'remove_sym', sym:'grape'},
   // Probability boosts
   {id:'wild_magnet',  e:'magnet', name:'WILD 자석',    desc:'WILD 등장 확률 ×2', type:'wild_weight', req_sym:'wild'},
   {id:'boost_bell',   e:'bell', name:'벨 마스터',    desc:'벨 등장 확률 ×3', type:'weight_boost', sym:'bell', mult:3, req_sym:'bell'},
@@ -67,7 +67,7 @@ const MILESTONE_PERKS = [
   {id:'diag_boost',   e:'diag', name:'대각선 강화',  desc:'대각선 라인 당첨 배율 ×2', type:'diag_boost'},
   {id:'scatter_max',  e:'blast', name:'스캐터 맥스',  desc:'BOMB·선물 보너스 항상 최대치', type:'scatter_max'},
   {id:'streak_bonus', e:'flame', name:'연승 보너스',  desc:'센 스핀이 3번 이어지면 줄 당첨금 +25%', type:'streak'},
-  {id:'losing_charge',e:'battery', name:'이 갈기',      desc:'약한 스핀이 이어질 때마다 당첨금 +20% (최대 ×3)', type:'losing_charge'},
+  {id:'losing_charge',e:'battery', name:'이 갈기',      desc:'약한 스핀이 이어질 때마다 당첨금 +20%, 최대 ×3', type:'losing_charge'},
   {id:'fruit_combo',  e:'fruits', name:'과일 콤보',    desc:'4종류 과일이 다 나오면 베팅의 50% 보너스', type:'fruit_combo'},
   {id:'mega_sense',   e:'eye', name:'MEGA 감각',    desc:'MEGA 2개만 있어도 작은 잭팟 + 등장 확률 ×1.5', type:'mega_sense', req_sym:'mega'},
   {id:'free_spin',    e:'ticket', name:'콤보 무료',    desc:'콤보 달성 시 다음 스핀 무료 (층마다 3번까지, 무료 스핀에서는 안 나온다)', type:'free_spin'},
@@ -174,6 +174,7 @@ const MONSTERS = [[['m_slime', '슬라임'], ['m_bunny', '풀잎 토끼']], [['m
 const MON_ART = ['m_slime','m_bat','m_shroom','m_ghost','m_crab','m_wisp','m_bunny','m_cat','m_octo','m_acorn','m_fox','m_kasa','m_ember','m_penguin','m_frost','m_jelly','b_nofruit','b_nodiag','b_short','b_nowild','b_noscat','b_tax','m_parrot','m_monkey','m_cactus','m_scorpion','m_tanuki','m_owl','m_puffer','m_seahorse','m_sheep','m_storm','m_deer','m_moth']; // img/mons.png 순서
 // 몬스터 카드. 잡으면 조각이 나오고, 모이면 카드가 된다. 장착한 세 장만 특별한 힘을 내고, 가진 카드는 레벨마다 당첨금 +1%
 // [몬스터, 갈래, 1레벨 값, 레벨마다 오르는 값, 설명]
+const TW_CARD=20,TW_CHAR=2,CP_FLOORS=5; // 탑에서 하루에 받는 조각과 캐릭터 카드, 캐릭터 카드 한 장이 쳐주는 층 수
 const CARD_NEED=[4,10,20,35,55],CARD_SLOTS=3,CARD_RATE=.5,cp=v=>+(v*100).toFixed(1)+'%',cx=v=>'×'+ +v.toFixed(2);
 const CARDS=[
   ['m_slime','all',1.2,.1,v=>`당첨금 ${cx(v)}`],['m_bunny','first1',1.6,.2,v=>`층의 첫 스핀 당첨금 ${cx(v)}`],['m_bat','low',1.5,.2,v=>`몬스터 체력이 30% 아래면 당첨금 ${cx(v)}`],['m_cat','crit',.1,.03,v=>`${cp(v)} 확률로 당첨금 ×2.5`],
@@ -196,7 +197,7 @@ const HEROES = [
 const JOB_FLOOR = 30, KIN = id => JOBS.filter(j=>j.from===id), LINE = id => { const l=[]; for(let j=JOB(id);j;j=JOB(j.from)) l.unshift(j.id); return l; }, // KIN: 다음 진화, LINE: 2차부터 이어진 길
    JOB_FLOORS = {30:2,60:3,100:4};
 const JOBS = [
-  {id:'sword', pow:4, hero:'rose', name:'검성', color:'#7cc8ff', e:'flame', t:['검기','당첨금 ×4. 스핀을 이을 때마다 당첨금 +15% (최대 8번). 아주 약한 스핀(베팅만큼도 못 딴 스핀)이 나오면 절반만 남는다'], t2:['명경지수','검기가 8번 쌓이면 필살기가 두 배로 빨리 찬다'], skill:'만개', sdesc:'다음 스핀에서 제일 비싼 줄을 다섯 번 더 벤다', need:8},
+  {id:'sword', pow:4, hero:'rose', name:'검성', color:'#7cc8ff', e:'flame', t:['검기','당첨금 ×4. 스핀을 이을 때마다 당첨금 +15% (최대 8번). 베팅만큼도 못 딴 스핀이 나오면 절반만 남는다'], t2:['명경지수','검기가 8번 쌓이면 필살기가 두 배로 빨리 찬다'], skill:'만개', sdesc:'다음 스핀에서 제일 비싼 줄을 다섯 번 더 벤다', need:8},
   {id:'oni', pow:12, hero:'rose', name:'나찰', color:'#ff5a5a', e:'skull', t:['처형','당첨금 ×12. 몬스터 체력이 18% 밑으로 떨어지면 그 자리에서 끝낸다'], t2:['피 냄새','처형으로 층을 깨면 다음 층 첫 6스핀 당첨금 ×1.5'], skill:'참월', sdesc:'다음 스핀 당첨금 2배. 몬스터가 약해져 있을수록 최대 10배', need:8},
   {id:'dance', pow:2, hero:'rose', name:'쌍검무희', color:'#c49cff', e:'mirror', t:['두 칸 베기','당첨금 ×2. 같은 심볼이 두 칸만 이어져도 당첨 (세 칸의 15%)'], t2:['왼손 칼','15% 확률로 당첨금을 한 번 더 받는다'], skill:'난무', sdesc:'3스핀 동안 왼손 칼이 반드시 나간다', need:9},
   {id:'chrono', pow:7, hero:'luna', name:'시간술사', color:'#80f0e4', e:'glass', t:['되감기','당첨금 ×7. 약한 스핀은 50% 확률로 되감아 스핀과 베팅을 돌려받는다'], t2:['느린 시계','층마다 스핀 +3'], skill:'어제의 별', sdesc:'이 층에서 가장 컸던 당첨을 다음 스핀에 네 번 더 받는다', need:10},
@@ -316,6 +317,7 @@ const RX = [
   ['loop',4,'무한의 고리','m',1.5,.2,v=>`당첨금 ×${+(v*2).toFixed(1)}. 같이 낀 다른 유물의 힘이 ${v}배`],
   ['dragon',4,'용의 심장','m',10,3,v=>`필살기가 3분의 1 빨리 차고, 필살기 스핀 당첨금 ×${v}`],
 ].map(([id,g,name,k,a,b,d])=>({id,g,name,k,a,b,d}));
+const hpAt=f=>nice(floorBet(f)*SPINS*floorNeed(f));
 const newStat=(b,mid)=>({n:0,hp:0,f:{},b:{},s:{},win:0,bet:0,rew:0,start:b,fl:0,miss:0,weak:0,free:0,save:0,ult:0,wild:0,dbl:0,one:0,run:0,best:0,ret:0,top:[0,1,''],mx:[0,1],x:[0,0,0,0],...(mid?{mid:1}:{})});
 const P100 = v=>Math.round(v*100)+'%';
 const RXOF = id=>RX.find(x=>x.id===id);
@@ -366,10 +368,10 @@ const LOOKS = [...HEROES,...JOBS]; // img/heroes.png, img/poses.png 순서
 const TIERS = ['','빛나는 ','황금 ','수정 ','우주 ','태양 ','오로라 ','심연 ','태초 ','성운 ','천둥 ','용신 ','차원 ','영겁 ','창세 '];
 
 // 그리드 크기별 지급 계수. 시뮬레이션으로 맞춘 값 (tools/sim.js)
-const PAY_SCALE = {3:0.37, 4:0.118, 5:0.052, 10:0.012}; // 10은 운 대결에서만
-const MEGA_SCALE = {3:1, 4:0.3, 5:0.12};
+const PAY_SCALE = {3:0.37, 4:0.118, 5:0.052, 6:0.034, 10:0.012}; // 10은 운 대결에서만
+const MEGA_SCALE = {3:1, 4:0.3, 5:0.12, 6:0.06};
 const COMBO_MULTS = {2:1, 3:2, 4:5, 5:15};
-const COMBO_SCALE = {3:1, 4:0.2, 5:0.06};
+const COMBO_SCALE = {3:1, 4:0.2, 5:0.06, 6:0.03};
 const COMBO_NAMES = {2:'페어', 3:'트리플', 4:'쿼드', 5:'퀸테트'};
 const FRUITS = ['cherry','lemon','orange','grape'];
 // 시즌이 바뀌면 옛 기록은 PIN만 남기고 처음부터. 대신 별조각을 준다
@@ -447,6 +449,33 @@ function upgradePrice(upg, currentLevel){
 
 // ══ 2차 직업마다 다른 슬롯 규칙. 릴이 멈춘 뒤의 계산만 바꾸므로 심볼 강화, 유물, 카드가 모두 그대로 먹힌다
 const RUSH_FREE=.35;
+// ── 증강: 정해진 층을 깨면 셋 중 하나를 골라 이번 판의 규칙을 바꾼다. g가 같으면 함께 나오지 않는다
+const AUG_FLOORS=[5,15,25,40,60,80];
+const AV={fruit:18,noble:.36,boomS:2.8,boomL:.6,mega:3.8,small:9,wide:1.7,single:13,heart:1.6,pillar:1.3,mono:1.8,even:1.1,hoard:[5,12],glass:2.8,slow:.12,rush:[6,.6],third:[6,.6],coin:[5,.3],ult:[4,.8],over:1.7,coll:.045};
+const AUGS=[
+  {id:'fruit',g:'sym',e:'fruits',name:'과일 왕국',d:()=>`일반 심볼은 과일만 나온다. 과일 당첨금 ×${AV.fruit}. 고르는 순간 모든 과일이 내 최고 심볼 레벨이 된다`},
+  {id:'noble',g:'sym',e:'crown',name:'귀족 연회',d:()=>`일반 심볼은 다이아, 머니백, 왕관만 나온다. 셋 다 바로 열린다. 대신 줄 당첨금 ×${AV.noble}`},
+  {id:'boom',g:'scat',e:'bomb',name:'폭탄광',d:()=>`폭탄과 선물이 3배 자주 나오고 보너스 ×${AV.boomS}. 둘 다 바로 열린다. 대신 줄 당첨금 ×${AV.boomL}`},
+  {id:'mega',g:'scat',e:'mega',name:'잭팟 사냥꾼',d:()=>`MEGA가 ${AV.mega}배 자주 나온다. 바로 열린다. 대신 폭탄과 선물은 나오지 않는다`},
+  {id:'small',g:'size',e:'grid4',name:'좁은 방',d:()=>`판이 3×3으로 줄고 더 못 키운다. 대신 모든 당첨금 ×${AV.small}, 층마다 스핀 +3`},
+  {id:'wide',g:'size',e:'grid5',name:'넓은 방',d:()=>`판이 6×6이 된다. 모든 당첨금 ×${AV.wide}`},
+  {id:'single',g:'size',e:'x2',name:'외길',d:()=>`가운데 가로줄 하나만 당첨된다. 대신 그 줄에는 레벨이 제일 높은 심볼이 절반 넘게 나오고 당첨금 ×${AV.single}`},
+  {id:'heart',e:'wild',name:'심장',d:()=>`판 한가운데가 언제나 WILD다. 당첨금 ×${AV.heart}. 대신 다른 칸의 WILD는 3분의 1로 준다`},
+  {id:'pillar',e:'diag',name:'기둥',d:()=>`스핀마다 세로줄 하나가 통째로 같은 심볼이 된다. 대신 당첨금 ×${AV.pillar}`},
+  {id:'mono',g:'lv',e:'target',name:'한 우물',d:()=>`레벨이 제일 높은 심볼이 3배 자주 나오고 당첨금 ×${AV.mono}. 나머지 심볼은 ×0.3`},
+  {id:'even',g:'lv',e:'chart',name:'골고루',d:()=>`최고 레벨 심볼과 5레벨 안쪽인 일반 심볼 하나마다 당첨금 ×${AV.even}`},
+  {id:'hoard',e:'bag',name:'금고지기',d:()=>`가진 코인이 몬스터 체력보다 많으면 당첨금 ×${AV.hoard[0]}, 10배보다 많으면 ×${AV.hoard[1]}`},
+  {id:'glass',g:'pace',e:'glass',name:'유리 대포',d:()=>`당첨금 ×${AV.glass}. 대신 층마다 스핀 5번이 줄어든다`},
+  {id:'slow',g:'pace',e:'flame',name:'느린 불',d:()=>`한 층에서 돌릴수록 당첨금이 스핀마다 +${Math.round(AV.slow*100)}%. 스핀도 3번 늘어난다. 대신 첫 스핀은 절반`},
+  {id:'rush',g:'pace',e:'ticket',name:'속전속결',d:()=>`층마다 처음 4스핀은 당첨금 ×${AV.rush[0]}, 그다음부터 ×${AV.rush[1]}`},
+  {id:'third',e:'battery',name:'세 번째 종',d:()=>`세 번째 스핀마다 당첨금 ×${AV.third[0]}, 나머지는 ×${AV.third[1]}`},
+  {id:'coin',e:'coin',name:'동전 던지기',d:()=>`스핀마다 동전을 던진다. 앞면이면 당첨금 ×${AV.coin[0]}, 뒷면이면 ×${AV.coin[1]}`},
+  {id:'ult',e:'double',name:'필살기 중독',d:()=>`필살기 게이지가 두 배로 찬다. 필살기 스핀은 당첨금 ×${AV.ult[0]}, 나머지는 ×${AV.ult[1]}`},
+  {id:'over',e:'skull',name:'과잉 살상',d:()=>`몬스터를 잡고 넘친 피해가 다음 몬스터에게 그대로 들어간다. 체력의 90%까지. 당첨금 ×${AV.over}`},
+  {id:'coll',e:'magnet',name:'수집가',d:()=>`서로 다른 전리품과 특수 능력 하나마다 당첨금 +${Math.round(AV.coll*100)}%`},
+];
+const AUGOF=id=>AUGS.find(a=>a.id===id);
+const NOBLE=['diamond','money','crown'];
 const MX=(()=>{
   // 지금 판(grid)의 줄 당첨만 따로 센다. 심볼 레벨, 배수 강화, WILD 강화가 모두 들어간다
   const count=(g,grid)=>{ const was=g.grid,n=g.gridSize,top=g._topSym(),wp=(g.upgradeLevels.up_wild_power||0)*.1+g.relic('r_wild')*.3,W=[]; let sum=0; g.grid=grid;
@@ -502,7 +531,7 @@ class SlotGame{
     this.runSpins=0;
     this.runMax=1000;
     this.runNo=1;
-    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.tw=null; this.qn=0; this.gn=0; this.gp=0; this.gr=0; this.gm=0; this.phx=0; this.chg=null; this.cg=null;
+    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.tw=null; this.cp={}; this.td=null; this.au=[]; this.auR=0; this.auC=null; this.qn=0; this.gn=0; this.gp=0; this.gr=0; this.gm=0; this.phx=0; this.chg=null; this.cg=null;
     this.meta={};
     this.pin=null;
     this.savedAt=0;
@@ -627,20 +656,67 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   duelEnd(mode,w){ if(w>0) this.duelW++; else if(w<0) this.duelL++; else this.duelD++; const a=[...(this.duelBy[mode]||[0,0,0])]; a[w>0?0:w<0?1:2]++; this.duelBy={...this.duelBy,[mode]:a}; }
   tally(k,n=1){ this.cnt={...this.cnt,[k]:(this.cnt[k]||0)+n}; } // 도전과제에 쓰는 횟수
   cardLv(id){ const n=this.cards[id]||0; return CARD_NEED.filter(x=>n>=x).length; }
-  get cardPow(){ return 1+.01*CARDS.reduce((a,c)=>a+this.cardLv(c.id),0); }
+  // 모은 카드의 힘. 카드 레벨마다 +1%, 끝까지 키운 카드마다 +5%를 더한 다음 완성 보너스를 곱한다
+  get cardSets(){
+    const top=CARD_NEED.length,ct=CHAR_LV.length+1,lv=id=>this.cardLv(id),B=BOSSES.map(b=>'b_'+b.id),S=[],add=(k,n,ids,ok,m,t)=>S.push({k,n,h:ids.filter(ok).length,all:ids.length,m,t});
+    MONSTERS.forEach((z,i)=>add('z'+i,ZONES[i][0]+' 두 마리',z.map(m=>m[0]),id=>lv(id)>=top,1.1,`둘 다 Lv ${top}`)); add('boss','보스 여섯',B,id=>lv(id)>=top,1.3,`모두 Lv ${top}`);
+    add('have','몬스터 도감 완성',CARDS.map(c=>c.id),id=>lv(id)>0,1.2,'모두 Lv 1 이상'); add('max','몬스터 도감 정복',CARDS.map(c=>c.id),id=>lv(id)>=top,2,`모두 Lv ${top}`);
+    for(const h of HEROES){ const l=[h.id,...JOBS.filter(j=>j.hero===h.id).map(j=>j.id)]; add('h_'+h.id,h.name+' 가족 모으기',l,id=>this.ccLv(id)>0,1.2,'카드 모두 갖기'); add('m_'+h.id,h.name+' 가족 완성',l,id=>this.ccLv(id)>=ct,1.5,`모두 Lv ${ct}`); }
+    return S;
+  }
+  get cardMax(){ return CARDS.filter(c=>this.cardLv(c.id)>=CARD_NEED.length).length+LOOKS.filter(l=>this.ccLv(l.id)>CHAR_LV.length).length; }
+  get cardPow(){ const c=this._cpc; if(c&&c[0]===this.cards&&c[1]===this.cp&&c[2]===this.floor&&c[3]===this.jobs&&c[4]===this.hs) return c[5]; const v=(1+.01*CARDS.reduce((a,x)=>a+this.cardLv(x.id),0)+.05*this.cardMax)*this.cardSets.reduce((a,x)=>x.h>=x.all?a*x.m:a,1); this._cpc=[this.cards,this.cp,this.floor,this.jobs,this.hs,v]; return v; }
   // 장착한 카드 가운데 이 갈래의 값. 없으면 0
   cv(k){ for(const id of this.deck){ const c=CARDOF(id); if(c?.k===k){ const l=this.cardLv(id); return l?c.a+c.b*(l-1):0; } } return 0; }
   get canDeck(){ return this.runSpins<1||this.floorSpins<1; } // 층을 시작하기 전에만 바꾼다
   setCard(id){ if(!this.canDeck||!this.cardLv(id)) return false; if(this.deck.includes(id)) this.deck=this.deck.filter(x=>x!==id); else if(this.deck.length<CARD_SLOTS) this.deck=[...this.deck,id]; else return false; return true; }
+  // 무한의 탑에서 떨어지는 것. 하루에 받을 수 있는 수가 정해져 있다
+  get twDay(){ const d=new Date(Date.now()+9*36e5).toISOString().slice(0,10); if(this.td?.d!==d) this.td={d,m:0,c:0}; return this.td; }
+  towerDrop(id,boss){
+    const t=this.twDay; let out=null;
+    if(t.m<TW_CARD&&CARDOF(id)&&(this.cards[id]||0)<CARD_NEED.at(-1)&&Math.random()<(boss?.1:.02)){ const was=this.cardLv(id),n=(this.cards[id]||0)+1; this.cards={...this.cards,[id]:n}; t.m++; const lv=this.cardLv(id); out={id,n,lv,up:lv>was}; }
+    if(boss&&t.c<TW_CHAR&&Math.random()<.02){ const l=LOOKS.filter(x=>this.ccLv(x.id)<=CHAR_LV.length),w=x=>[50,,35,12,3][x.tier||0]; if(l.length){ let r=Math.random()*l.reduce((a,x)=>a+w(x),0),x=l[0]; for(const y of l){ x=y; if((r-=w(y))<=0) break; } const isNew=!this.ccLv(x.id); this.cp={...this.cp,[x.id]:(this.cp[x.id]||0)+1}; t.c++; out={...out,look:x.id,isNew,clv:this.ccLv(x.id)}; } }
+    return out;
+  }
   dropCard(id,boss){ if(!CARDOF(id)||(!boss&&Math.random()>=CARD_RATE)) return null; const was=this.cardLv(id),n=(this.cards[id]||0)+1; if(was>=CARD_NEED.length) return null; this.cards={...this.cards,[id]:n}; const lv=this.cardLv(id); return {id,n,lv,up:lv>was}; }
   _cardBoost(boost,{hitN,used,wins,hp,flat,scatters,mega,bingo}){
     if(this.flat) return; for(const id of this.deck){ const c=CARDOF(id),v=c&&this.cv(c.k); if(!v) continue; const w=wins.filter(x=>!x.two),wild=flat.filter(x=>x==='wild').length,has=s=>w.some(x=>x.sym===s),k=c.k;
       const m=k==='crit'?(Math.random()<v?2.5:0):k==='crit5'?(Math.random()<v?5:0):({all:1,first1:used<=1,low:hp<.3,fruit:w.filter(x=>FRUITS.includes(x.sym)).length>=3,many:hitN>=8,after:this.loseStreak>0,wild1:wild>0,run:this.winStreak>=3,lemon:has('lemon'),end:this.spinsLeft<4,boom:scatters.some(s=>s.sym.id==='bomb'||s.sym.id==='gift'),star:has('star'),odd:this.floor%2===1,skill:this.ultNow,first3:used<=3,bolt:flat.includes('double'),dia:has('diamond'),wild3:wild>=3,late:used>=10,combo:bingo||w.some((x,i)=>w.findIndex(y=>y.sym===x.sym)!==i),nofruit:w.some(x=>!FRUITS.includes(x.sym)),diag:w.some(x=>x.isDiag),nowild:!wild,mega:mega>0,boss:!!this.boss})[k]?v:0;
       if(m) boost(id,c.name+' 카드',Math.round(m*100)/100); }
   }
+  // 증강. 운 대결에서는 쓰지 않는다
+  aug(id){ return !this.flat&&this.au.includes(id); }
+  get augDue(){ return AUG_FLOORS.filter(f=>f<this.floor).length>this.au.length; }
+  // 고른 세 장은 저장해 둔다. 껐다 켜도 같은 것이 나온다. 과일 왕국과 귀족 연회는 심볼을 다 키우기 전에만
+  augChoices(again){ if(!again&&this.auC?.length===3&&this.auC.every(id=>!this.au.includes(id))) return this.auC.map(AUGOF); const was=again?this.auC||[]:[],no=new Set(this.au.map(id=>AUGOF(id).g).filter(Boolean)),l=AUGS.filter(a=>!this.au.includes(a.id)&&!no.has(a.g)&&!was.includes(a.id)&&!(this.floor>31&&(a.id==='fruit'||a.id==='noble'))),o=[]; while(o.length<3&&l.length) o.push(l.splice(Math.floor(Math.random()*l.length),1)[0]); this.auC=o.map(a=>a.id); return o; }
+  augReroll(){ if(this.auR||!this.augDue) return false; this.auR=1; this.augChoices(true); return true; }
+  takeAug(id){
+    if(!this.augDue||this.au.includes(id)||!AUGOF(id)) return false; this.au=[...this.au,id]; this.auR=0; this.auC=null; const open=a=>a.forEach(s=>this.unlockedSymIds.add(s));
+    if(id==='fruit'){ open(FRUITS); const m=Math.max(0,...Object.values(this.symLv)); this.symLv={...this.symLv,...Object.fromEntries(FRUITS.map(s=>[s,m]))}; }
+    if(id==='noble') open(NOBLE); if(id==='boom') open(['bomb','gift']); if(id==='mega') open(['mega']);
+    if(id==='small') this.gridSize=3; if(id==='wide') this.gridSize=6; this.js.line=null; this.js.held=[]; this._rebuildPool(); this._resetGrid(); return true;
+  }
+  get sizeLock(){ return this.aug('small')||this.aug('wide'); }
+  get topLv(){ let b=null; for(const s of this._pool) if(!s.special&&(!b||(this.symLv[s.id]||0)>(this.symLv[b]||0)||((this.symLv[s.id]||0)===(this.symLv[b]||0)&&s.val>SYM[b].val))) b=s.id; return b; }
+  _augSym(id){ return this.au.length&&!this.flat?(this.aug('fruit')?AV.fruit:1)*(this.aug('mono')?id===this.topLv?AV.mono:.3:1):1; }
+  get augLine(){ return (this.aug('noble')?AV.noble:1)*(this.aug('boom')?AV.boomL:1)*(this.aug('single')?AV.single:1); }
+  // 이번 스핀에 전체에 곱하는 증강
+  _augBoost(boost,{used}){
+    if(this.flat||!this.au.length) return; const b=(id,m)=>{ if(m!==1) boost(AUGOF(id).e,AUGOF(id).name,Math.round(m*100)/100); };
+    for(const id of this.au) switch(id){
+            case 'small': case 'wide': case 'heart': case 'pillar': case 'glass': case 'over': b(id,AV[id]); break;
+      case 'even':{ const m=Math.max(0,...Object.values(this.symLv)); b(id,AV.even**this._pool.filter(s=>!s.special&&(this.symLv[s.id]||0)>=m-5).length); break; }
+      case 'hoard':{ const c=this._bal??this.balance; b(id,c>this.target*10?AV.hoard[1]:c>this.target?AV.hoard[0]:1); break; }
+      case 'slow': b(id,.5+AV.slow*(used-1)); break;
+      case 'rush': b(id,AV.rush[used<=4?0:1]); break;
+      case 'third': b(id,AV.third[this.runSpins%3?1:0]); break;
+      case 'coin': b(id,AV.coin[Math.random()<.5?0:1]); break;
+      case 'ult': b(id,AV.ult[this.ultNow?0:1]); break;
+      case 'coll': b(id,1+AV.coll*(Object.keys(this.relics).length+this.activePerks.length)); }
+  }
   // 캐릭터 카드
-  ccLv(id){ const j=JOB(id),h=j?j.hero:id; if(!(j?this.jobs.includes(id):this.hs[id])) return 0; const f=+this.hs[h]?.t?.[id]?.[3]||0; return 1+CHAR_LV.filter(x=>f>=x).length; }
-  ccFloors(id){ return +this.hs[JOB(id)?.hero||id]?.t?.[id]?.[3]||0; }
+  ccLv(id){ const j=JOB(id),h=j?j.hero:id; if(!(j?this.jobs.includes(id):this.hs[id])&&!this.cp[id]) return 0; const f=this.ccFloors(id); return 1+CHAR_LV.filter(x=>f>=x).length; }
+  ccFloors(id){ return (+this.hs[JOB(id)?.hero||id]?.t?.[id]?.[3]||0)+CP_FLOORS*(this.cp[id]||0); }
   setCC(id){ if(!this.canDeck||!this.ccLv(id)) return false; this.cc=this.cc===id?null:id; return true; }
   // 이번 스핀에 나타날지 먼저 정한다. WILD와 바꿔치기는 판이 멈추기 전에 끝나야 한다
   _call(oneWild){
@@ -681,7 +757,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   get zone(){ return ZONES[Math.floor((this.floor-1)/5)%ZONES.length]; }
   // 층의 몬스터: 딴 코인이 그대로 피해가 된다
   get monster(){ const b=this.boss; return b?['b_'+b.id,b.name]:MONSTERS[Math.floor((this.floor-1)/5)%MONSTERS.length][(this.floor+this.runNo)%2]; }
-  get spinsMax(){ return (this.dv>1?SPINS:FLOOR_SPINS)+(this.js.extra||0)+this.relic('r_time')-(this.rule==='short'?4:0)+(this.job==='chrono'?3:0)+(this.fxOf('spins')||0)+(this.js.carry||0)+(this.mast(50)?1:0)+(this.mast(100)?2:0)+3*this.mkOf('time')+(this.flat?0:Math.floor(this.cv('spins'))); }
+  get spinsMax(){ return (this.dv>1?SPINS:FLOOR_SPINS)+(this.js.extra||0)+this.relic('r_time')-(this.rule==='short'?4:0)+(this.job==='chrono'?3:0)+(this.fxOf('spins')||0)+(this.js.carry||0)+(this.mast(50)?1:0)+(this.mast(100)?2:0)+3*this.mkOf('time')+(this.flat?0:Math.floor(this.cv('spins')))-(this.aug('glass')?5:0)+(this.aug('slow')?3:0)+(this.aug('small')?3:0); }
   get spinsLeft(){ return Math.max(0,this.spinsMax-this.floorSpins); }
   get target(){ const f=this.floor; return nice(floorBet(f)*(this.dv>1?SPINS*floorNeed(f):FLOOR_SPINS*oldNeed(f))); }
   get floorState(){ return this.floorWin>=this.target?'clear':this.spinsLeft<=0&&!this.free?'fail':'play'; }
@@ -698,14 +774,15 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     this.tally(this.monster[0]); const card=this.dropCard(this.monster[0],!!this.boss);
     const got=this.floorReward(),boss=!!this.boss;
     this.balance+=got; this.rs.rew+=got; this.rs.fl++; if(this.rs.hit1) this.rs.one++; this.rs.hit1=0; { const t=this._mine(); if(t) t[3]++; } this.runMax=Math.max(this.runMax,this.balance); this.maxCoins=Math.max(this.maxCoins,this.balance);
+    if(this.rs.gn){ const G=Array.isArray(this.rs.g)?this.rs.g:(this.rs.g=[]); if(G.length<LAST_FLOOR) G.push([this.floor,Math.round(Math.log10(Math.max(1,this.rs.gt/this.rs.gn))*100)/100]); this.rs.gn=this.rs.gt=0; }
     if(boss){ this.shards+=3; this.bosses++; const h=this.log(); if(h) h.b++; }
-    const was=this.bet/floorBet(this.floor);
+    const was=this.bet/floorBet(this.floor),ex=this.aug('over')?Math.max(0,this.floorWin-this.target):0;
     const old=this.js; this.js={edge:old.edge||0,blood:this.job==='oni'&&old.killed?6:0,carry:(this.job==='thief'?Math.min(this.fxOf('carry')||5,this.spinsLeft):0)+Math.min(Math.floor(this.rv('key')),this.spinsLeft),wild:old.wild||0,sure:old.sure,ghosts:old.ghosts||0,ice:old.ice||0,...(old.inf&&old.inf.lv>1?{inf:{sym:old.inf.sym,lv:old.inf.lv>>1}}:{})};
     const up=JOB_FLOORS[this.floor]; if(up&&this.hero&&this.nextJobs[0]?.tier===up) this.jobPick=up;
     if(this.rv('cell')&&this.hero) this.charge=Math.min(this.heroInfo.need,this.charge+Math.floor(this.rv('cell')));
     const up2=this.gainXp(boss);
     if(this.floor>=LAST_FLOOR){ this.marks++; this.jobPick=false; this.js={won:1}; return {got,boss,up:up2,card,last:true}; } // 층은 그대로 두고 판을 끝낸다
-    this.floor++; this.freeGot=0; this.floorSpins=0; this.floorWin=0; if(this.mast(10)) this.charge=Math.min(this.heroInfo.need,this.charge+1);
+    this.floor++; this.freeGot=0; this.floorSpins=0; this.floorWin=0; if(ex) this.floorWin=Math.round(Math.min(this.target*.9,ex)); if(this.mast(10)) this.charge=Math.min(this.heroInfo.need,this.charge+1);
     this.bestFloor=Math.max(this.bestFloor,this.floor);
     this.bet=floorBet(this.floor)*([1,2,5,10].includes(was)?was:1); this.fitBet();
     this.pendingMilestone='floor';
@@ -714,7 +791,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   // 폭탄, 선물, MEGA도 심볼 레벨을 따라 커진다: 지금 판에 나오는 심볼들의 평균 성장
   get scatGrow(){ let a=0,b=0; for(const s of this._pool) if(!s.special){ a+=s.w*this.symMult(s.id); b+=s.w; } return (b?a/b:1)*1.55**this.relic('r_scatter')*1.1**(this.meta.m_luck||0)*this.mastWin*this.cardPow; }
-  get scatMul(){ return 1.12**(this.upgradeLevels.up_scatter_bonus||0)*this.scatGrow*3/this.gridSize; }
+  get scatMul(){ return 1.12**(this.upgradeLevels.up_scatter_bonus||0)*this.scatGrow*3/this.gridSize*(this.aug('boom')?AV.boomS:1); }
   get megaMul(){ return 1.12**(this.upgradeLevels.up_mega_jackpot||0)*this.scatGrow*100*MEGA_SCALE[this.gridSize]; }
   symMult(id){ const lv=this.symLv[id]||0; return 1.2**lv*1.5**Math.floor(lv/5); }
   symTier(id){ return Math.min(TIERS.length-1,Math.floor((this.symLv[id]||0)/5)); }
@@ -739,7 +816,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,gm:this.gm,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk,qn:this.qn,tw:this.tw};
+    const keep={cp:this.cp,td:this.td,duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,gm:this.gm,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk,qn:this.qn,tw:this.tw};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -789,10 +866,10 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     return base*(1+(this.upgradeLevels['up_match_mult']||0)*0.06);
   }
   symValue(id){
-    return (SYM[id].val+this.extraSymVal)*(1+(this.upgradeLevels['up_sym_val']||0)*0.05)*this.symMult(id)*this.relicMult(id);
+    return (SYM[id].val+this.extraSymVal)*(1+(this.upgradeLevels['up_sym_val']||0)*0.05)*this.symMult(id)*this.relicMult(id)*this._augSym(id);
   }
   linePay(id,count){
-    return this.symValue(id)/10*this.lineMult(count)*PAY_SCALE[this.gridSize]*1.1**(this.meta.m_luck||0)*(this.hero==='rose'?2:this.hero==='mint'?1.8:1)*this.mastWin*this.cardPow*this.bet;
+    return this.symValue(id)/10*this.lineMult(count)*PAY_SCALE[this.gridSize]*1.1**(this.meta.m_luck||0)*(this.hero==='rose'?2:this.hero==='mint'?1.8:1)*this.mastWin*this.cardPow*this.augLine*this.bet;
   }
 
   _resetGrid(){
@@ -801,7 +878,8 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   _rebuildPool(){
-    this._pool=ALL_SYMBOLS.filter(s=>this.unlockedSymIds.has(s.id));
+    const only=this.aug('fruit')?FRUITS:this.aug('noble')?NOBLE:null;
+    this._pool=ALL_SYMBOLS.filter(s=>this.unlockedSymIds.has(s.id)&&(!only||s.special||only.includes(s.id))&&!(this.aug('mega')&&(s.id==='bomb'||s.id==='gift')));
   }
 
   _getEffW(s){
@@ -814,6 +892,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(s.id==='wild') w*=this.unionPow('luna')*1.5**this.mkOf('wild');
     if(this.activePerks.includes('mega_sense')&&s.id==='mega') w*=1.5;
     if(this.weightBoosts[s.id]) w*=this.weightBoosts[s.id];
+    if(this.aug('boom')&&(s.id==='bomb'||s.id==='gift')) w*=3; if(this.aug('mega')&&s.id==='mega') w*=AV.mega; if(this.aug('heart')&&s.id==='wild') w/=3;
     // Lower symbol suppression upgrade
     const suppressLevel=this.upgradeLevels['up_sym_suppress']||0;
     if(suppressLevel>0&&['cherry','lemon','orange','grape'].includes(s.id)){
@@ -825,8 +904,9 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   _weights(){
     const jackpotBoost=this.activeEffects.has('jackpot_boost');
     const lucky=this.activeEffects.has('lucky');
+    const hot=this.aug('mono')?this.topLv:null;
     return this._pool.map(s=>{
-      let w=this._getEffW(s);
+      let w=this._getEffW(s); if(s.id===hot) w*=3;
       if(jackpotBoost&&s.id==='mega') w*=4;
       if(lucky&&s.id!=='cherry'&&s.id!=='lemon') w*=2;
       return {id:s.id,w};
@@ -836,7 +916,11 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   _rollGrid(n){
     const weights=this._weights(),total=weights.reduce((a,x)=>a+x.w,0);
     const pick=()=>{ let r=Math.random()*total; for(const {id,w} of weights){ r-=w; if(r<=0) return id; } return weights[0].id; };
-    return Array.from({length:n},()=>Array.from({length:n},pick));
+    const g=Array.from({length:n},()=>Array.from({length:n},pick));
+    if(this.aug('single')){ const t=this.topLv; g[n>>1]=g[n>>1].map(s=>!SYM[s].special&&Math.random()<.55?t:s); }
+    if(this.aug('pillar')){ const c=Math.floor(Math.random()*n),x=g.map(r=>r[c]).find(id=>!SYM[id].special); if(x) g.forEach(r=>r[c]=x); }
+    if(this.aug('heart')&&this.rule!=='nowild') g[n>>1][n>>1]='wild';
+    return g;
   }
 
   getSymbolProbabilities(){
@@ -850,14 +934,14 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   // 지금 세팅으로 n번 돌려 본 피해 목록. 똑같은 복사본을 정해진 난수로 돌리므로 실제 게임에는 영향이 없다
   sample(n,seed=20261229){
     const s=JSON.parse(JSON.stringify(this.getState())),old=Math.random,out=[]; let a=seed; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-    try{ const g=new SlotGame(); g.applyState(s); g.activeEffects.clear();
+    try{ const g=new SlotGame(); g.applyState(s); g.activeEffects.clear(); g._bal=s.balance;
       for(let i=0;i<n;i++){ g.balance=1e300; g.bet=s.bet; g.freeSpin=false; g.freeLeft=0; g.skillOn=false; g.charge=0; g.phx=1; g.freeGot=9; g.floorWin=0; g.floorSpins=s.floorSpins; g.winStreak=s.winStreak||0; g.loseStreak=0; g.js=JSON.parse(JSON.stringify(s.js||{})); g.spin(); out.push(g.resolve().total); }
     }finally{ Math.random=old; }
     return out;
   }
   // 한 스핀에 나올 수 있는 피해의 폭
   power(n=240){
-    const s=this.getState(),key=JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.eq,s.rx,s.cards,s.deck,s.cc,s.mk,s.qn,s.symLv,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js]);
+    const s=this.getState(),key=JSON.stringify([s.bet,s.floor,s.gridSize,s.unlockedSymIds,s.upgradeLevels,s.bingoPurchased,s.activePerks,s.weightBoosts,s.extraSymVal,s.meta,s.relics,s.eq,s.rx,s.cards,s.deck,s.cc,s.mk,s.qn,s.symLv,s.au,s.hero,s.job,s.job3,s.job4,s.hex,s.dv,s.js]);
     if(this._pw?.key===key) return this._pw;
     const all=this.sample(n),hit=all.filter(x=>x>0).sort((x,y)=>x-y); return this._pw={key,hit,min:hit[0]||0,max:hit[hit.length-1]||0,avg:all.reduce((x,y)=>x+y,0)/n};
   }
@@ -883,6 +967,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   buyGridItem(itemId){
+    if(this.sizeLock) return false;
     const item=GRID_ITEMS.find(i=>i.id===itemId);
     if(!item||this.balance<item.price||this.unlockedGridSizes.has(item.size)) return false;
     this.balance-=item.price;
@@ -893,7 +978,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   setGridSize(n){
-    if(!this.unlockedGridSizes.has(n)) return false;
+    if(this.sizeLock||!this.unlockedGridSizes.has(n)) return false;
     this.gridSize=n;
     this._resetGrid();
     return true;
@@ -944,21 +1029,22 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   getMilestoneChoices(){
+    const has=id=>this._pool.some(s=>s.id===id);
     const available=MILESTONE_PERKS.filter(p=>{
       if(this.activePerks.includes(p.id)) return false;
-      if(p.type==='remove_sym'&&!this.unlockedSymIds.has(p.sym)) return false;
+      if(p.type==='remove_sym'&&!has(p.sym)) return false;
       // 일반 심볼이 4종 이하로 남으면 절멸은 나오지 않는다
       if(p.type==='remove_sym'&&this._pool.filter(s=>!s.special).length<=4) return false;
-      if(p.req_sym&&!this.unlockedSymIds.has(p.req_sym)) return false;
-      if(p.type==='weight_boost'&&!this.unlockedSymIds.has(p.sym)) return false;
+      if(p.req_sym&&!has(p.req_sym)) return false;
+      if(p.type==='weight_boost'&&!has(p.sym)) return false;
       if(p.type==='weight_boost_multi'){
-        const any=p.syms.some(s=>this.unlockedSymIds.has(s));
+        const any=p.syms.some(s=>has(s));
         if(!any) return false;
       }
       return true;
     });
     const mix=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-    const relics=RELICS.filter(r=>(!r.need||r.need.some(s=>this.unlockedSymIds.has(s)))&&(!r.bingo||this.bingoPurchased));
+    const relics=RELICS.filter(r=>(!r.need||r.need.some(s=>has(s)))&&(!r.bingo||this.bingoPurchased));
     // 한 번뿐인 능력 하나와 겹치는 유물 둘. 능력이 떨어지면 유물 셋
     const one=mix(available).slice(0,1);
     return mix([...one,...mix(relics).slice(0,3-one.length)]);
@@ -993,7 +1079,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(!this.freeSpin&&this.freeLeft>0) this.freeLeft--;
     this.skillNow=this.skillOn; this.skillOn=false; this.ultNow=this.skillNow||!!this.js.ult; this.js.ult=0;
     const full=this.skillReady; this.twin=false;
-    if(this.hero&&!this.skillNow){ this.twin=!full&&(Math.random()<this.rv('twin')||Math.random()<this.cv('charge')); this.charge=Math.min(this.heroInfo.need,this.charge+(this.job==='sword'&&(this.js.edge||0)>=8?2:1)+(this.twin?1:0)); }
+    if(this.hero&&!this.skillNow){ this.twin=!full&&(Math.random()<this.rv('twin')||Math.random()<this.cv('charge')); this.charge=Math.min(this.heroInfo.need,this.charge+(this.job==='sword'&&(this.js.edge||0)>=8?2:1)+(this.twin?1:0)+(this.aug('ult')?1:0)); }
     if(this.rv('coil')) this.js.coil=full?Math.min(6,(this.js.coil||0)+1):0;
     if(!wasFree){ this.balance-=this.bet; this.rs.bet+=this.bet; }
     this.freeSpin=false;
@@ -1045,7 +1131,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   }
 
   _lines(n){
-    const lines=[];
+    const lines=[]; if(this.aug('single')) return [{name:'가운데 줄',isDiag:false,coords:Array.from({length:n},(_,c)=>[n>>1,c])}];
     for(let r=0;r<n;r++) lines.push({name:`${r+1}행`,isDiag:false,coords:Array.from({length:n},(_,c)=>[r,c])});
     for(let c=0;c<n;c++) lines.push({name:`${c+1}열`,isDiag:false,coords:Array.from({length:n},(_,r)=>[r,c])});
     // All diagonals of length >= 3 (↘ and ↙)
@@ -1102,7 +1188,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     const winCells=new Set();
     const n=this.gridSize;
 
-    const lines=this._lines(n);
+    const lines=this._lines(n),allN=2*n+2*(2*(n-3)+1);
 
     const hasDiagBoost=this.activePerks.includes('diag_boost');
     const hasCrownPower=this.activePerks.includes('crown_power');
@@ -1216,7 +1302,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
           bingoBonus+=bonus;
         }
       }
-      const totalLines=lines.length;
+      const totalLines=allN;
       if(wins.filter(w=>!w.two).length>=totalLines){ fullBingo=true; bingoBonus+=this.bet*100; }
     }
 
@@ -1232,7 +1318,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.relic('r_last')&&left<(this.dv>1?3:5)) boost('flame','뒷심',1.5**this.relic('r_last'));
     if(this.relic('r_crit')&&Math.random()<1-0.92**this.relic('r_crit')) boost('double','치명타!',3);
     if(this.skillNow&&this.hero==='rose'&&!this.job) boost('double','일섬',3);
-    const hitN=wins.filter(w=>!w.two).length,few=Math.ceil(hitN*20/Math.max(1,lines.length)); // 작은 판은 5×5의 20줄에 맞춰 센다
+    const hitN=wins.filter(w=>!w.two).length,few=Math.ceil(hitN*(n===5?1:20/allN)); // 작은 판은 5×5의 20줄에 맞춰 센다
     const J=this.job,st=this.js,hp=1-Math.min(1,this.floorWin/this.target);
     if(bloom){ boosts.push({e:'flame',name:'만개',add:bloom}); total+=bloom; }
     if(this.flat){ if(['oni','curse','thief','high','chrono'].includes(J)) boost('chart','특성',this.skillNow&&J!=='high'?4:1.5); } // 대결에는 층과 보스가 없어서 배율로 대신한다
@@ -1274,7 +1360,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     const rage=this.hexOn('rage'); if(rage) boost('flame',rage.m?'저주 사랑':'신남',rage.m||2);
     for(const x of this.hex) if(x.id!=='rage'&&x.m&&x.left>0){ const q=HEX.find(h=>h.id===x.id); boost(q.e,q.name,x.m); }
     if(this.hexOn('weak')&&!this.rv('book')) boost('skull','무력',.5);
-    this._rxBoost(boost,{hitN,few,used,lines:lines.length,wins,hp}); this._cardBoost(boost,{hitN,used,wins,hp,flat,scatters,mega:megaCount,bingo:bingoGroups.length>0}); { const x=this._aid(boost,{wins,hitN,hp,few}); if(x){ boosts.push({e:'star',name:x[0],add:x[1]}); total+=x[1]; } }
+    this._rxBoost(boost,{hitN,few,used,lines:allN,wins,hp}); this._augBoost(boost,{used}); this._cardBoost(boost,{hitN,used,wins,hp,flat,scatters,mega:megaCount,bingo:bingoGroups.length>0}); { const x=this._aid(boost,{wins,hitN,hp,few}); if(x){ boosts.push({e:'star',name:x[0],add:x[1]}); total+=x[1]; } }
     this.hex=this.hex.map(x=>({...x,left:x.left-1})).filter(x=>x.left>0);
     // 어제의 별: 이미 배수가 다 붙은 당첨이라 맨 끝에 그대로 더하고, 더한 몫은 다음 기록에 넣지 않는다
     const again=J==='chrono'&&!this.flat&&this.skillNow&&st.best?Math.round(st.best*(F('best')||4)):0; if(again){ boosts.push({e:'glass',name:'어제의 별',add:again}); total+=again; }
@@ -1336,6 +1422,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   _stat(e,name,v,n=1){ const f=this.rs.f,k=name.replace(/[ !]*\d*줄?$/,'')||name,x=f[k]||(Object.keys(f).length<80?f[k]=[e,0,0]:null); if(x){ x[1]+=n; x[2]+=v; } }
   _note(o){
     const r=this.rs,T=this.target,total=o.total,left=Math.max(0,T-o.hpBefore),k=total>0?Math.min(total,left)/total/T:0,t=this._mine(); // 넘친 피해는 빼고 센다
+    r.gn=(+r.gn||0)+1; r.gt=(+r.gt||0)+total; // 이 층의 스핀 수와 딜. 층을 깨면 평균을 그래프에 남긴다
     r.n++; r.win+=Math.round(total*this.coinMul); if(!total) r.miss++; if(o.weak){ r.weak++; r.run=0; } else{ r.run++; r.best=Math.max(r.best,r.run); } if(this.wasFree) r.free++; if(o.saved) r.save++; if(this.skillNow) r.ult++; r.wild+=o.flat.filter(x=>x==='wild').length; if(o.doubleActive) r.dbl++;
     r.ret+=total/this.bet; r.hp+=total*k; if(t){ t[0]++; t[1]+=total*k; if(o.weak) t[2]++; } if(!o.hpBefore&&total>=T) r.hit1=1;
     if(total>r.top[0]) r.top=[total,this.floor,this.monster[1]]; const base=o.symWin+o.scatterWin+o.fruitBonus+o.chargeBonus+o.bingoBonus,m=base>0?total/base:0; if(m>r.mx[0]) r.mx=[m,this.floor]; [2,5,10,50].forEach((v,i)=>{ if(m>=v) r.x[i]++; });
@@ -1364,7 +1451,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   getState(){
     return {
-      rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk, qn:this.qn, tw:this.tw,
+      rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk, qn:this.qn, tw:this.tw, cp:this.cp, td:this.td, au:this.au, auR:this.auR, auC:this.auC,
       cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, gm:this.gm, phx:this.phx,
       season:SEASON, gift:this.gift,
       balance:this.balance,
@@ -1446,7 +1533,9 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     // 카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐준다
     const cd=s.cards&&typeof s.cards==='object'?s.cards:Object.fromEntries(CARDS.map(c=>[c.id,Math.floor((this.cnt[c.id]||0)/3)])); this.cards=Object.fromEntries(CARDS.filter(c=>+cd[c.id]>0).map(c=>[c.id,Math.min(CARD_NEED.at(-1),Math.floor(+cd[c.id]))])); this.deck=(Array.isArray(s.deck)?s.deck:[]).filter((id,i,a)=>CARDOF(id)&&this.cardLv(id)&&a.indexOf(id)===i).slice(0,CARD_SLOTS);
     for(const k of ['con_lucky','con_shield']) if(this.ownedConsumables?.[k]){ this.shards+=this.ownedConsumables[k]; delete this.ownedConsumables[k]; if(this.pendingConsumable===k) this.pendingConsumable=null; } // 없앤 소모품은 별조각으로 돌려준다
-    this.tw=s.tw&&Number.isFinite(+s.tw.f)?{f:Math.max(0,Math.min(1500,Math.floor(+s.tw.f))),n:Math.max(1,Math.min(1500,Math.floor(+s.tw.n||1))),d:Math.max(0,+s.tw.d||0)}:null; this.qn=Math.max(0,Math.min(999,Math.floor(+s.qn||0))); this.marks=s.marks===undefined?(+s.bestFloor>LAST_FLOOR?1:0):Math.max(0,Math.floor(+s.marks||0)); { let left=this.marks; this.mk={}; for(const m of MARKS){ const n=Math.min(m.max,left,Math.max(0,Math.floor(+s.mk?.[m.id]||0))); if(n){ this.mk[m.id]=n; left-=n; } } }
+    this.cp=Object.fromEntries(Object.entries(s.cp&&typeof s.cp==='object'?s.cp:{}).filter(([k,v])=>LOOKS.some(l=>l.id===k)&&+v>0).map(([k,v])=>[k,Math.min(99,Math.floor(+v))])); this.td=typeof s.td?.d==='string'?{d:s.td.d,m:+s.td.m||0,c:+s.td.c||0}:null;
+    this.au=(Array.isArray(s.au)?s.au:[]).filter((id,i,a)=>AUGOF(id)&&a.indexOf(id)===i).slice(0,AUG_FLOORS.length); this.auR=+s.auR||0; this.auC=Array.isArray(s.auC)&&s.auC.length===3&&s.auC.every(AUGOF)?s.auC:null;
+    this.tw=s.tw&&Number.isFinite(+s.tw.f)?{f:Math.max(0,Math.min(1500,Math.floor(+s.tw.f))),n:Math.max(1,Math.min(1500,Math.floor(+s.tw.n||1))),d:Math.max(0,+s.tw.d||0),r:Math.max(0,Math.min(1500,Math.floor(+s.tw.r||0)))}:null; this.qn=Math.max(0,Math.min(999,Math.floor(+s.qn||0))); this.marks=s.marks===undefined?(+s.bestFloor>LAST_FLOOR?1:0):Math.max(0,Math.floor(+s.marks||0)); { let left=this.marks; this.mk={}; for(const m of MARKS){ const n=Math.min(m.max,left,Math.max(0,Math.floor(+s.mk?.[m.id]||0))); if(n){ this.mk[m.id]=n; left-=n; } } }
     this.cc=typeof s.cc==='string'&&LOOKS.some(l=>l.id===s.cc)?s.cc:null; this.as=null; this.ccGive=Math.max(0,Math.min(5,Math.floor(+s.ccGive||0)));
     this.meta={...(s.meta??{})}; if(this.meta.m_bell){ delete this.meta.m_bell; this.shards+=4; } // 없앤 벨 지참은 값을 돌려준다
     this.rs=s.rs&&typeof s.rs==='object'&&Array.isArray(s.rs.x)?JSON.parse(JSON.stringify(s.rs)):newStat(this.balance,this.runSpins>0);

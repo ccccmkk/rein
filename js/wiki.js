@@ -1,13 +1,13 @@
 // REIN 위키. 수치는 js/slot.js의 표를 그대로 읽어서 만든다. 여기에는 설명과 공략만 적는다.
 {
 const $=i=>document.getElementById(i),n=v=>Number(v).toLocaleString('ko-KR'),pc=(v,d=1)=>+(v*100).toFixed(d)+'%';
-const big=v=>{ if(v>=1e16){ const k=Math.floor(Math.log10(v)/4+1e-9)-4,x=v/10**(k*4+16); return (x>=100?Math.round(x).toLocaleString():+x.toFixed(1))+(k<26?String.fromCharCode(65+k):String.fromCharCode(64+Math.floor(k/26))+String.fromCharCode(65+k%26)); } const U=['','만','억','조']; let i=0; while(v>=1e4&&i<3){ v/=1e4; i++; } return i?(v>=100?Math.round(v).toLocaleString():+v.toFixed(1))+U[i]:n(Math.round(v)); };
+const big=v=>{ if(v>=1e16){ const k=Math.floor(Math.log10(v)/4+1e-9)-4,x=v/10**(k*4+16); return (x>=100?Math.round(x).toLocaleString():+x.toFixed(1))+([...'경해자양구간정재극항아나불무'][k]||String.fromCharCode(51+k)); } const U=['','만','억','조']; let i=0; while(v>=1e4&&i<3){ v/=1e4; i++; } return i?(v>=100?Math.round(v).toLocaleString():+v.toFixed(1))+U[i]:n(Math.round(v)); };
 // ── 그림
 const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=70`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=71`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -19,9 +19,9 @@ const hero=id=>HEROES.find(h=>h.id===id),root=j=>JOB(LINE(j.id)[0]);
 // ── 봇으로 재 본 값 (v69 규칙). 직업마다 심볼, 전리품, 필살기 때, 유물을 여러 가지로 시험해 가장 멀리 간 방법으로 돌린다
 // job: 잘 돌렸을 때 간 층, dumb: 생각 없이 돌렸을 때. 2차는 타고난 운 25에 150판, 3차와 4차는 운 45에 40~60판. 유물은 모두 3단계 세 개
 // play: [키울 심볼, 전리품 갈래, 필살기 때, 유물]. car: 새 계정이 [31, 61, 101층, 150층 정복]에 처음 닿은 판, 그때까지 스핀, 운, 유물 뽑기, 가장 빠른 판, 가장 늦은 판
-const SIM={v:'v'+69,job:{"sword":78,"dance":70.6,"curse":79.9,"high":76.2,"thief":78.7,"oni":74.8,"chrono":82.9,"star":76.6,"magic":72.4,"saint":106.7,"sage":108,"empress":107.2,"frost":106.5,"papillon":104.5,"warp":109.7,"necro":107.8,"gambler":106.7,"shade":107.1,"asura":106.3,"night":107.6,"phantom":102.6,"reaper":106.9,"gale":104.2,"seer":109.2,"moon":111.5,"jester":101.6,"pirate":109.1,"bloom":135.3,"fate":140.4,"blizzard":133.4,"yama":132.8,"eternal":145.6,"abyss":144.3,"eclipse":142.4,"dream":133.9,"nightlord":137.7,"cosmos":140.3,"swordgod":134.2,"wargod":135.9,"raijin":136.1,"oracle":142.8,"lich":144.9,"midas":143.2,"grand":126.9,"corsair":138.4},dumb:{"sword":59.1,"dance":55.2,"curse":61.8,"high":57.3,"thief":56,"oni":56.7,"chrono":59.7,"star":55.3,"magic":51,"saint":88.2,"sage":87.8,"empress":89.6,"frost":90.9,"papillon":77.7,"warp":91.4,"necro":84.6,"gambler":91.2,"shade":83.4,"asura":86,"night":87.1,"phantom":71.1,"reaper":84.2,"gale":83.1,"seer":86.3,"moon":84.2,"jester":65.9,"pirate":82.3,"bloom":81.8,"fate":89.7,"blizzard":91.2,"yama":91.5,"eternal":107.9,"abyss":97.8,"eclipse":88.2,"dream":76,"nightlord":87,"cosmos":92.8,"swordgod":87.4,"wargod":80.1,"raijin":81.8,"oracle":91.6,"lich":96.7,"midas":88.2,"grand":68.2,"corsair":88.5},
+const SIM={v:'v'+71,job:{"sword":98.7,"dance":89.2,"curse":100.9,"high":96.2,"thief":100.9,"oni":90.8,"chrono":105.4,"star":85.2,"magic":86.5,"saint":115.2,"sage":110.5,"empress":116.4,"frost":118.0,"papillon":113.3,"warp":122.2,"necro":117.9,"gambler":117.7,"shade":117.3,"asura":113.4,"night":119.2,"phantom":113.0,"reaper":113.4,"gale":111.5,"seer":117,"moon":112.0,"jester":111.8,"pirate":120.2,"bloom":143.2,"fate":149.1,"blizzard":142,"yama":142.8,"eternal":147.5,"abyss":147.4,"eclipse":140.5,"dream":144.0,"nightlord":146.4,"cosmos":140.5,"swordgod":145.2,"wargod":144.8,"raijin":145.8,"oracle":148.7,"lich":148.2,"midas":150.0,"grand":144.5,"corsair":147.2},dumb:{"sword":80.8,"dance":77.2,"curse":82.5,"high":76.0,"thief":80.1,"oni":78.1,"chrono":83.2,"star":69.3,"magic":71.4,"saint":105.9,"sage":99.7,"empress":105.5,"frost":106.5,"papillon":99.9,"warp":108.3,"necro":107.3,"gambler":105.6,"shade":105.9,"asura":105.4,"night":104.5,"phantom":103.1,"reaper":105.6,"gale":103.3,"seer":106.6,"moon":98.0,"jester":102.9,"pirate":104.2,"bloom":127.4,"fate":140.7,"blizzard":126.0,"yama":129.7,"eternal":138.8,"abyss":128.0,"eclipse":129.0,"dream":118.6,"nightlord":129.2,"cosmos":113.6,"swordgod":133.3,"wargod":127.3,"raijin":122.7,"oracle":136.9,"lich":139.4,"midas":132.1,"grand":122.8,"corsair":130.7},
   play:{"sword":["three","boom","low",["even","book","dice"]],"dance":["three","boom","now",["dice","greed","snow"]],"curse":["crown","gem","low",["dice","odd","book"]],"high":["three","gem","warm",["book","even","clock"]],"thief":["three","boom","now",["greed","snow","odd"]],"oni":["three","gem","now",["book","quiet","mask"]],"chrono":["three","boom","low",["even","coil","dice"]],"star":["three","gem","boss",["dice","greed","snow"]],"magic":["three","gem","boss",["quiet","dice","greed"]],"saint":["three","boom","now",["even","book","dice"]],"sage":["three","boom","boss",["dice","greed","snow"]],"empress":["three","boom","low",["book","even","clock"]],"frost":["three","boom","low",["even","book","dice"]],"papillon":["three","boom","now",["dice","greed","snow"]],"warp":["three","boom","now",["even","coil","dice"]],"necro":["crown","boom","low",["dice","odd","book"]],"gambler":["three","boom","low",["book","even","clock"]],"shade":["three","boom","now",["greed","snow","odd"]],"asura":["three","boom","low",["book","quiet","mask"]],"night":["crown","boom","low",["dice","odd","book"]],"phantom":["three","gem","now",["quiet","dice","greed"]],"reaper":["three","boom","low",["book","quiet","mask"]],"gale":["three","boom","boss",["dice","greed","snow"]],"seer":["three","boom","low",["even","coil","dice"]],"moon":["three","boom","now",["dice","greed","snow"]],"jester":["three","gem","now",["quiet","dice","greed"]],"pirate":["three","boom","now",["greed","snow","odd"]],"bloom":["three","boom","boss",["dice","greed","snow"]],"fate":["three","boom","now",["book","even","clock"]],"blizzard":["three","boom","low",["even","book","dice"]],"yama":["three","boom","now",["book","quiet","mask"]],"eternal":["three","boom","now",["even","coil","dice"]],"abyss":["crown","boom","low",["dice","odd","book"]],"eclipse":["three","boom","boss",["dice","greed","snow"]],"dream":["three","boom","boss",["quiet","dice","greed"]],"nightlord":["three","boom","now",["greed","snow","odd"]],"cosmos":["three","boom","now",["dice","greed","snow"]],"swordgod":["three","boom","now",["even","book","dice"]],"wargod":["three","boom","now",["book","quiet","mask"]],"raijin":["three","boom","now",["dice","greed","snow"]],"oracle":["three","boom","low",["even","coil","dice"]],"lich":["crown","boom","now",["dice","odd","book"]],"midas":["three","boom","low",["book","even","clock"]],"grand":["three","boom","boss",["quiet","dice","greed"]],"corsair":["three","boom","now",["greed","snow","odd"]]},
-  car:{"bloom":[1,4,6,10,3510,46,91,9,14],"fate":[1,3,5,7,1170,31,61,5,9],"blizzard":[1,3,4,8,2160,37,81,7,10],"yama":[1,2,4,8,2640,38,81,7,9],"eternal":[1,2,4,5,3950,21,41,3,6],"abyss":[1,3,5,9,3300,41,81,7,10],"eclipse":[1,5,6,10,2560,40,81,5,10],"dream":[1,4,5,9,3190,36,71,8,10],"nightlord":[1,4,4,7,4480,32,71,6,9],"cosmos":[1,4,5,8,2540,29,61,7,8],"swordgod":[1,4,5,9,3100,41,81,8,10],"wargod":[1,3,5,8,2860,35,71,7,9],"raijin":[1,3,7,10,2940,38,81,6,12],"oracle":[1,2,3,3,2200,11,21,2,4],"lich":[1,4,5,9,2980,39,81,7,10],"midas":[1,4,4,7,1150,26,51,4,8],"grand":[1,4,5,10,3810,39,81,7,12],"corsair":[1,3,4,6,4710,27,61,4,7]},
+  car:{"bloom":[1,2,2,4,990,21,41,2,7],"fate":[1,1,2,3,640,16,31,2,4],"blizzard":[1,2,2,6,1700,32,71,4,9],"yama":[1,1,1,2,470,11,21,2,5],"eternal":[1,1,2,2,820,6,11,2,2],"abyss":[1,1,2,5,1140,24,51,3,5],"eclipse":[1,2,2,4,900,16,31,2,8],"dream":[1,2,3,4,1770,22,51,4,8],"nightlord":[1,1,2,4,2110,26,61,2,8],"cosmos":[1,2,2,2,1010,5,11,1,4],"swordgod":[1,1,2,5,2120,26,51,3,7],"wargod":[1,1,2,3,1140,19,41,3,5],"raijin":[1,2,3,5,1600,31,61,5,7],"oracle":[1,1,1,2,1040,11,21,1,2],"lich":[1,1,2,3,890,12,31,2,4],"midas":[1,1,1,2,450,11,21,1,5],"grand":[1,2,3,8,2300,43,91,4,9],"corsair":[1,1,2,4,2140,17,41,1,5]},
   ab:{"전리품을 아무거나 집으면":-16.6,"3×3 판만 쓰면":-9.0,"왕관 하나만 키우면":-7.1,"비싼 심볼 셋을 키우면":0.2,"필살기를 몬스터가 반쯤 깎인 뒤에 쓰면":-0.3,"전리품 gem":-1.0,"전리품 star":-20.2,"전리품 time":-4.5,"전리품 boom":-0.5,"길게 누르기를 안 쓰면":-2.5,"유물을 안 끼면":-14.0,"4×4 판까지만 쓰면":-1.2,"비싼 심볼 둘을 키우면":-2.1,"필살기를 차는 대로 쓰면":-0.6,"필살기를 보스에게 아끼면":-1.2,"전리품 wild":-6.3,"전리품 combo":-7.4,"전리품 burst":-4.3},
   rx:{"jar":0.4,"odd":5.0,"boot":1.7,"cell":0.4,"twin":1.3,"doll":2.0,"snow":5.1,"ring":1.0,"heart":1.9,"crown":1.3,"coil":2.0,"key":1.2,"phoenix":1.5,"dice":5.9,"star":3.4,"dragon":4.3,"even":4.3,"pot":0.8,"candle":3.3,"quiet":0.7,"hour":1.8,"mask":1.5,"hand":1.3,"mark":0.9,"fang":1.3,"chain":2.1,"greed":4.4,"echo":2.1,"clock":2.2,"book":6.9,"loop":8.4}};
 const PF={crown:'왕관 하나',two:'왕관과 머니백',three:'왕관, 머니백, 다이아'},PK={gem:['비싼 심볼','보석 세공, 고급 집중, 줄 강화, 왕관의 힘'],wild:['WILD','조커의 힘, WILD 자석, 줄 강화'],combo:['콤보','콤보 증폭, 보석 세공, 줄 강화'],time:['스핀 늘리기','모래시계, 줄 강화, 보석 세공'],burst:['한 방','먼저 치기, 치명타, 보석 세공'],boom:['폭탄과 MEGA','더 큰 폭죽, 스캐터 맥스, 폭탄 연쇄, MEGA 감각'],star:['별과 종','별 집중, 종과 별']},PS={now:'차는 대로 바로 쓴다',low:'몬스터 체력을 반쯤 깎은 뒤에 쓴다',warm:'다섯 번쯤 돌려 큰 당첨이 나온 뒤에 쓴다',boss:'보스 층까지 아껴 둔다',late:'스핀이 다섯 번 이하로 남았을 때 쓴다'};
@@ -50,7 +50,7 @@ const item=(t,s,id,at,ic='')=>A.push({t,s,id,at,ic});
 
 page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${pose('rose',1,'fl')}${pose('luna',0,'fl')}${pose('mint',2,'fl')}</div>
 <p><b>REIN SLOTS</b>는 슬롯을 돌려 몬스터를 잡고 끝없는 층을 오르는 게임이다. 이 위키는 게임에 나오는 모든 캐릭터와 아이템, 그리고 더 높이 올라가는 법을 정리한다.</p>
-<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['tower','무한의 탑','skull'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
+<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['augs','증강','magnet'],['tower','무한의 탑','skull'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
 == 처음이라면
 <ul><li>[[guide|공략]]에서 무엇이 중요한지 먼저 보고, [[clear|150층 정복 공략]]을 따라가면 된다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
@@ -80,10 +80,10 @@ ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','4×4','5×5'],[2,3,4,5].m
 <p>유니코인 20개로 스핀 5번을 더 받을 수 있다. 같은 판에서 또 쓰면 40개, 80개로 두 배씩 오른다.${AID?' 판마다 한 번은 코인이 바닥났을 때 비상금이 나온다. 그 층 기본 베팅의 50배다.':''} 불사조 깃털 [[relics|유물]]을 끼고 있으면 공짜로 한 번 살아난다.</p>`);
 
 page('guide','공략','공략',()=>`${note(`이 문서의 숫자는 직업마다 가장 잘 맞는 방법을 찾아 쓰는 봇으로 쟀다 (${SIM.v} 기준). 봇은 실수를 하지 않으니 사람은 이보다 더 걸린다. 순서와 차이를 참고하자.`)}
-<p>세 줄 요약: <b>비싼 심볼에 몰아 키울 것. 전리품은 한 갈래로 모을 것. 유물 세 칸을 비워 두지 말 것.</b></p>
+<p>세 줄 요약: <b>비싼 심볼에 몰아 키울 것. 전리품은 한 갈래로 모을 것. 유물 세 칸을 비워 두지 말 것.</b> 그리고 [[augs|증강]]을 고르면 그 증강에 맞춰 사는 것을 바꾼다.<b></b></p>
 <p>150층을 깨는 순서는 [[clear|150층 정복 공략]]에 따로 정리했다.</p>
 == 무엇이 가장 중요한가
-<p>전부 제대로 한 봇에서 한 가지만 빼면 평균 몇 층이 내려가는지 쟀다. 2차 직업 아홉 개의 평균이다.</p>
+<p>전부 제대로 한 봇에서 한 가지만 빼면 평균 몇 층이 내려가는지 쟀다. 2차 직업 아홉 개의 평균이고, 증강 없이 쟀다.</p>
 ${T(['무엇을 안 하면','달라지는 층'],[['전리품을 아무거나 집으면'],['유물을 안 끼면'],['3×3 판만 쓰면'],['왕관 하나만 키우면'],['길게 누르기를 안 쓰면'],['4×4 판까지만 쓰면'],['필살기를 차는 대로 쓰면']].map(([k])=>[k,`<b>${SIM.ab[k]}층</b>`]),[1])}
 <p>전리품과 유물이 실력의 대부분이다. 필살기 때는 평균으로는 작지만, 시간술사와 흑마술사처럼 때를 재는 직업에서는 크다.</p>
 == 상점에서 사는 순서
@@ -101,7 +101,7 @@ ${T(['갈래','집을 것','평균 층 차이'],[['boom','전리품 boom'],['gem
 == 어느 직업이 센가
 <p><b>잘 돌렸을 때</b>와 <b>생각 없이 돌렸을 때</b> 간 층이다. 어려운 직업일수록 잘했을 때 더 높이 가도록 맞췄다.</p>
 ${[2,3,4].map(t=>`=== ${TN[t]} 직업\n${T(['순위','직업','난이도','잘 돌리면','막 돌리면'],JOBS.filter(j=>j.tier===t).sort((a,b)=>SIM.job[b.id]-SIM.job[a.id]).map((j,i)=>[i+1,`[[j-${j.id}|${j.name}]]`,HARDT[HARD[LINE(j.id)[0]]],`<b>${SIM.job[j.id]}</b>`,SIM.dumb[j.id]]),[0,3,4])}`).join('\n')}
-<p>2차는 타고난 운 25, 3차와 4차는 운 45에서 쟀으니 단계끼리 층수를 견주지 않는다.</p>
+<p>2차는 타고난 운 25, 3차와 4차는 운 45에서 쟀고 증강 여섯 개도 골랐다. 운에 따라 10층 넘게 오르내리니 단계끼리 층수를 견주지 않는다.</p>
 == 길게 누르기
 <p>공짜로 얻는 배수라서 익혀 두면 그대로 이득이다. 자세한 것은 [[charge|길게 누르기]] 문서에 있다.</p>`);
 
@@ -115,9 +115,9 @@ ${HEROES.map(h=>`=== ${h.name}\n${T(['길','61층','101층','정복','스핀'],w
 == 30층에서 60층까지: 직업을 정한다
 <ul><li>30층을 깨면 2차 직업을 고른다. 처음이면 <b>쉬움</b> 직업, 익숙해지면 <b>어려움</b> 직업이 멀리 간다.</li><li>왕관, 머니백, 다이아 레벨을 5의 배수로 맞춰 올린다.</li><li>전리품은 비싼 심볼이나 폭탄 가운데 <b>한 갈래만</b> 모은다.</li><li>여기서 막히면 그 판은 접고 별조각으로 유물 세 칸부터 채운다.</li></ul>
 == 60층에서 100층까지: 3차로 버틴다
-<ul><li>3차가 되면 당첨금 배수가 크게 오른다. 61층에 처음 닿은 판은 대개 86~100층에서 끝난다.</li><li>5층마다 오는 보스가 고비다. 보스 앞 층에서 필살기를 채워 둔다.</li><li>100층을 깨려면 봇 기준으로 타고난 운 11~18, 유물 뽑기 20~40번쯤에 처음 넘었다.</li></ul>
+<ul><li>3차가 되면 당첨금 배수가 크게 오른다. 61층에 처음 닿은 봇은 그 판에 대개 90~140층까지 갔다. 증강 여섯 개를 서로 맞물리게 고르는 것이 크다.</li><li>5층마다 오는 보스가 고비다. 보스 앞 층에서 필살기를 채워 둔다.</li><li>봇은 타고난 운 1~8, 유물 뽑기 1~20번쯤에 100층을 처음 넘었다.</li></ul>
 == 100층에서 150층까지: 4차 각성
-<ul><li>4차는 층이 오를수록 당첨금이 저절로 커진다. 대신 100층부터 몬스터 체력도 훨씬 가파르게 오른다.</li><li>처음 4차가 된 판은 대개 135~146층에서 끝난다. 두세 판 더 돌며 별조각을 운에 넣으면 넘어간다.</li><li>정복했을 때 봇의 성장은 가운데 값으로 <b>타고난 운 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[5]).sort((a,b)=>a-b))}</b>, <b>유물 뽑기 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[6]).sort((a,b)=>a-b))}번</b>이었다.</li></ul>
+<ul><li>4차는 층이 오를수록 당첨금이 저절로 커진다. 대신 100층부터 몬스터 체력도 훨씬 가파르게 오른다.</li><li>처음 4차가 된 판은 대개 134~150층에서 끝난다. 두세 판 더 돌며 별조각을 운에 넣으면 넘어간다.</li><li>정복했을 때 봇의 성장은 가운데 값으로 <b>타고난 운 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[5]).sort((a,b)=>a-b))}</b>, <b>유물 뽑기 ${(v=>v[v.length>>1])(Object.values(SIM.car).map(c=>c[6]).sort((a,b)=>a-b))}번</b>이었다.</li></ul>
 == 정복한 다음
 <p>첫 징표는 <b>힘의 각인</b>에 쓴다. 모든 당첨금이 ×100이라 다음 판은 60층까지 거의 쉬지 않고 올라간다.</p>`);
 
@@ -240,8 +240,21 @@ ${T(['층','기본 베팅','체력','필요한 배수'],F.map(f=>[f+(f%5?'':' �
 <p>${LAST_FLOOR}층이 마지막 층이다. 깨면 판이 끝나고 <b>정복의 징표</b>를 하나 받는다. 새 판을 준비하는 창의 성장 탭에서 각인을 새긴다. 각인은 판이 끝나도 남고, 능력치 [[duel|대결]]에도 들어간다.</p>
 ${T(['각인','효과 (하나마다)','최대'],MARKS.map(m=>['<b>'+m.name+'</b>',m.desc,m.max]),[2])}`; });
 
-page('tower','무한의 탑','시스템',()=>`<p>도전 탭에서 들어간다. 들어갈 때의 조합을 그대로 복사해서 싸우고, 스핀은 무제한이다. 코인, 별조각, 숙련도는 얻지 못한다. 본 판은 멈춰 있고 아무것도 바뀌지 않는다.</p>
-<ul><li>층마다 몬스터 체력이 1.51배씩 오르고 끝이 없다. 한 방이 크면 여러 층을 한꺼번에 뚫는다.</li><li>"이 몬스터 잡는 데"는 최근 300스핀의 평균으로 어림한 시간이다. 몇 년이 나오면 지금 한계다.</li><li>나가도 올라간 층과 깎은 체력이 남는다. 본 게임에서 더 키운 뒤에 이어서 오르거나, 1층부터 다시 오를 수 있다.</li><li>처형, 저주, 한탕처럼 체력을 비율로 깎는 힘은 통하지 않는다. 보스 규칙도 없다.</li><li>필살기는 차는 대로 저절로 나간다.</li></ul>
+page('augs','증강','시스템',()=>`<p>${AUG_FLOORS.join(', ')}층을 깨면 <b>증강</b> 셋 가운데 하나를 고른다. 이번 판의 규칙이 바뀌고, 판이 끝나면 사라진다. 마음에 안 들면 그때마다 한 번씩 셋을 다시 뽑을 수 있다.</p>
+<ul><li>판 크기, 심볼, 스핀 흐름처럼 같은 것을 바꾸는 증강끼리는 함께 나오지 않는다.</li><li>[[tower|무한의 탑]]과 능력치 [[duel|대결]]에도 그대로 들어간다. 운 대결에는 들어가지 않는다.</li><li>증강마다 그에 맞게 플레이하는 봇으로 재서, 하나를 잘 쓰면 두세 층에서 예닐곱 층쯤 더 가도록 맞췄다.</li></ul>
+== 증강 목록
+${T(['','이름','효과'],AUGS.map(a=>({id:'a-'+a.id,c:[ico(a.e),`<b>${a.name}</b>`,a.d()]})))}
+== 이렇게 고르면 좋다
+<ul><li><b>과일 왕국</b>을 집으면 과일에 붙는 전리품(과일 축제)과 카드(집게발)로 갈아탄다. 과일은 강화 값이 싸다.</li><li><b>귀족 연회</b>는 다이아, 머니백, 왕관만 키우던 사람에게 거의 공짜다.</li><li><b>폭탄광</b>과 <b>잭팟 사냥꾼</b>은 폭탄, MEGA 강화와 더 큰 폭죽을 함께 산다. 괴도와 나찰에게 특히 좋다.</li><li><b>좁은 방</b>과 <b>외길</b>은 줄이 적게 맞을수록 센 하이롤러의 외줄 승부, 가면 여인처럼 적은 줄에 붙는 유물과 어울린다. 판이 커야 좋은 흑마술사는 피한다.</li><li><b>한 우물</b>은 심볼 하나에, <b>골고루</b>는 여러 심볼에 돈을 나눈다. 평소에 쓰던 방법에 맞춰 고른다.</li><li><b>필살기 중독</b>은 필살기가 센 직업, <b>세 번째 종</b>은 세 번째 스핀에 필살기를 맞출 수 있는 사람이 쓴다.</li></ul>`);
+
+page('tower','무한의 탑','시스템',()=>`<p>도전 탭에서 들어간다. 들어갈 때의 조합을 그대로 복사해서 싸우고, 스핀은 무제한이다. 코인과 숙련도는 얻지 못하고, 본 판은 멈춰 있다.</p>
+== 보상
+<ul><li>최고 층을 새로 깰 때마다 <b>별조각 1개</b>, 10층마다 10개, 50층마다 30개와 유니코인 100개를 더 받는다. 같은 층을 다시 깨면 나오지 않는다.</li><li>몬스터를 잡으면 <b>2%</b>, 10층마다 나오는 보스는 <b>10%</b> 확률로 그 몬스터의 [[cards|카드]] 조각이 나온다. 하루 ${TW_CARD}개까지.</li><li>보스는 <b>2%</b> 확률로 [[chars|캐릭터 카드]]도 준다. 안 가 본 직업도 나온다. 이미 있으면 그 모습으로 ${CP_FLOORS}층을 깬 것으로 친다. 하루 ${TW_CHAR}장까지. 아직 다 못 키운 카드만 나오고, 4차가 가장 드물다.</li></ul>
+== 사냥
+<p>탑은 열 층씩 구역이 나뉘고 구역마다 정해진 몬스터가 산다. <b>층 고르기</b>에서 사냥을 누르면 그 열 층만 계속 돈다. 갖고 싶은 카드가 나오는 낮은 구역에서 하면 빨리 잡는다.</p>
+${T(['층','사는 곳','몬스터','보스'],MONSTERS.map((z,i)=>[`${i*10+1}~${i*10+10}층`,ZONES[i][0],z.map(m=>m[1]).join(', '),BOSSES[i%BOSSES.length].name]))}
+== 규칙
+<ul><li>층마다 몬스터 체력이 1.51배씩 오르고 끝이 없다. 한 방이 크면 여러 층을 한꺼번에 뚫는다.</li><li>"이 몬스터 잡는 데"는 최근 300스핀의 평균으로 어림한 시간이다. 몇 년이 나오면 지금 한계다.</li><li>나가도 올라간 층과 깎은 체력이 남는다. 본 게임에서 더 키운 뒤에 이어서 오르거나, 고른 층부터 다시 오를 수 있다.</li><li>처형, 저주, 한탕처럼 체력을 비율로 깎는 힘은 통하지 않는다. 보스 규칙도 없다.</li><li>필살기는 차는 대로 저절로 나간다.</li></ul>
 ${T(['층','체력'],[1,10,20,30,50,70,100,150,200,300].map(f=>[f,big(Math.max(10,40*10**(.18*(f-1))))]),[1])}`);
 
 page('quests','도전과제','시스템',()=>{ const all=QUESTS.reduce((a,q)=>a+q[3],0); return `<p>모두 ${QUESTS.length}개다. 깨면 KCM UNIVERSE 공용 <b>유니코인</b>을 받는다. 전부 깨면 ${n(all)}개다. 유니코인은 쓰러졌을 때 다시 일어나는 데 쓴다.</p>
@@ -264,11 +277,14 @@ page('cards','몬스터 카드','아이템',()=>`<p>몬스터를 잡으면 절�
 <ul><li><b>모으기만 해도</b> 카드 레벨 하나마다 모든 당첨금이 1%씩 오른다.</li><li><b>장착한 ${CARD_SLOTS}장</b>은 저마다 특별한 힘을 낸다. 판을 준비할 때와 층을 깨고 전리품을 고를 때 바꿀 수 있으므로, 보스 앞에서 알맞은 카드로 갈아 끼우는 재미가 있다.</li><li>능력치 [[duel|대결]]에도 그대로 들어간다.</li></ul>
 == 레벨
 ${T(['레벨','필요한 조각'],CARD_NEED.map((x,i)=>['Lv '+(i+1),x+'개']),[1])}
-<p>카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐서 받는다.</p>
+<p>카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐서 받는다. [[tower|무한의 탑]]에서도 조각이 나온다.</p>
+== 완성 보너스
+<p>끼지 않는 카드도 끝까지 키우면 힘이 된다. 몬스터 카드와 [[chars|캐릭터 카드]] 모두 최고 레벨이 된 카드는 한 장에 당첨금 +5%다. 세트를 채우면 전체에 곱해진다.</p>
+${T(['세트','조건','모든 당첨금'],[['스테이지마다 두 마리','둘 다 Lv 5',1.1],['보스 여섯','모두 Lv 5',1.3],['몬스터 도감 완성','모두 Lv 1 이상',1.2],['몬스터 도감 정복','모두 Lv 5',2],['캐릭터 한 명의 가족 모으기','기본부터 4차까지 모두 갖기',1.2],['캐릭터 한 명의 가족 완성','모두 Lv 5',1.5]].map(x=>[x[0],x[1],'×'+x[2]]),[2])}
 == 카드 목록
 ${T(['','몬스터','장착했을 때 (1레벨)','5레벨','나오는 곳'],CARDS.map(c=>{ const i=MONSTERS.findIndex(z=>z.some(m=>m[0]===c.id)); return {id:'c-'+c.id,c:[mon(c.id),`<b>${c.name}</b>`,c.d(c.a),c.d(c.a+c.b*4),c.boss?'보스 층':`${ZONES[i][0]} (${i*5+1}~${i*5+4}층)`]}; }))}`);
 
-page('chars','캐릭터 카드','아이템',()=>`<p>해 본 캐릭터와 전직한 직업은 모두 캐릭터 카드가 된다. 카드는 <b>한 장만</b> 낄 수 있다. 끼고 있으면 스핀 중에 가끔 그 캐릭터가 나타나 패시브나 액티브 하나를 써 주고 간다. 지금 하는 캐릭터와 달라도 된다.</p>
+page('chars','캐릭터 카드','아이템',()=>`<p>해 본 캐릭터와 전직한 직업은 모두 캐릭터 카드가 된다. 카드는 <b>한 장만</b> 낄 수 있다. 끼고 있으면 스핀 중에 가끔 그 캐릭터가 나타나 패시브나 액티브 하나를 써 주고 간다. 지금 하는 캐릭터와 달라도 된다. [[tower|무한의 탑]] 보스도 아주 가끔 떨어뜨린다. 모으고 키우면 [[cards|완성 보너스]]를 받는다.</p>
 == 레벨
 <p>그 모습으로 층을 깰수록 레벨이 오르고, 오를수록 자주 나타난다.</p>
 ${T(['레벨','그 모습으로 깬 층','패시브 확률','액티브 확률'],[1,2,3,4,5].map(l=>['Lv '+l,l>1?CHAR_LV[l-2]+'층':'얻으면 바로',...CHAR_RATE(l).map(v=>pc(v,0))]),[1,2,3])}
@@ -287,6 +303,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['71','12월 30일','증강, 탑 사냥, 완성 보너스',{추가:['[[augs|증강]]이 생겼다. 5, 15, 25, 40, 60, 80층을 깨면 스무 가지 가운데 셋이 나오고 하나를 골라 이번 판의 규칙을 바꾼다. 하던 판도 다음에 바로 고를 수 있다.','[[tower|무한의 탑]]에 보상이 생겼다. 최고 층을 새로 깨면 별조각과 유니코인을 준다. 이미 오른 층도 쳐준다.','탑에서 구역을 골라 사냥할 수 있다. 몬스터 카드 조각과 캐릭터 카드가 낮은 확률로 나온다.','카드 [[cards|완성 보너스]]. 끝까지 키운 카드는 끼지 않아도 한 장에 당첨금 +5%, 세트를 채우면 전체에 곱해진다.','통계에 층마다 딜이 어떻게 컸는지 그래프가 생겼다. 그냥 보기와 로그로 보기를 바꿀 수 있다.'],변경:['큰 수의 단위가 A, B, C에서 다시 경, 해, 자, 양 순서로 돌아왔다. 공격력 옆에 지금 단위가 어디쯤인지 순서를 보여 준다.','화면 곳곳의 글에서 낱말이 중간에 끊기거나 마지막 줄에 한두 글자만 남던 것을 정리했다.']}],
  ['70','12월 30일','무한의 탑',{추가:['[[tower|무한의 탑]]이 열렸다. 도전 탭에서 들어간다. 지금 공격력 그대로 스핀 제한 없이 싸우고, 몬스터 체력만 끝없이 오른다.','랭킹에 탑 순위가 생겼다.']}],
  ['69','12월 30일','새 슬롯 규칙과 전체 밸런스',{추가:['2차 직업 여섯 개에 <b>슬롯 규칙</b>이 생겼다. 검성은 폭주, 쌍검무희는 거울, 시간술사는 잔상, 흑마술사는 전염, 점성술사는 연쇄, 하이롤러는 올인이다. 3차와 4차에도 이어진다.','직업마다 <b>운영 난이도</b>가 생겼다. 어려운 직업일수록 잘했을 때 더 높이 간다.','도전과제를 하나 깰 때마다 당첨금이 1%씩 오른다.','위키에 [[clear|150층 정복 공략]]과 직업별로 가장 좋은 조합을 넣었다.'],변경:['약한 [[relics|유물]] 열아홉 개와 [[cards|몬스터 카드]] 열일곱 장, [[chars|캐릭터 카드]] 다섯 갈래를 상향했다. 무한의 고리와 금지된 책은 혼자 껴도 당첨금이 오른다.','100층부터 몬스터 체력이 더 가파르게 오른다. 4차가 되면 그 판에 바로 끝까지 가 버리던 것을 막았다. 100층까지는 그대로다.','2차, 3차, 4차의 당첨금 배수를 다시 맞췄다.','조보다 큰 수는 A, B, C 순서로 보인다. 뒤 글자일수록 1만 배씩 크다.'],수정:['시간술사의 어제의 별에 배수가 두 번 곱해져 끝없이 불어나던 것을 고쳤다. 대신 네 번 더 받고, 시간술사 계열의 배수를 올렸다.','해적 선장과 해적왕의 한탕이 10%씩 줄었다.','용암 도마뱀 카드와 용의 심장이 흑마술사, 괴도, 쌍검무희, 민트의 필살기에는 듣지 않던 것을 고쳤다.','직업, 유물, 카드 설명을 실제 계산과 하나씩 맞춰 다른 곳을 고쳤다.']}],
  ['68','12월 30일','신화 유물 보장',{추가:['[[relics|유물]]을 100번 뽑는 동안 신화가 한 번도 안 나오면 100번째는 반드시 신화다. 신화가 아직 없는 사람은 지금까지 뽑은 횟수도 쳐준다.'],변경:['신화 확률을 0.5%에서 1%로 올렸다. 일반은 58%에서 57.5%가 됐다.']}],
