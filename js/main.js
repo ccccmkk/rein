@@ -320,7 +320,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=80'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=81'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -618,7 +618,7 @@ function updateSpinBtn(){
   const b=$('spin-btn');
   if(!game.spinning) b.innerHTML='SPIN'+(game.freeLeft?`<small>공짜 ${game.freeLeft}번</small>`:game.freeSpin?'<small>무료</small>':game.skillOn?`<small>${game.heroInfo.skill}!</small>`:game.hero&&!autoOn?`<small class="hh">꾹 눌러 ${chgOf().name}</small>`:'');
   const a=$('auto-btn'),open=game.bestFloor>=AUTO_FLOOR; if(game.tower){ a.disabled=false; a.innerHTML=game.tower.hunt?`${game.tower.hunt}~${game.tower.hunt+9}층<small>층 고르기</small>`:'층 고르기'; a.classList.remove('full','auto-active'); return; }
-  a.disabled=!open; a.innerHTML=!open?`자동 ${AUTO_FLOOR}층`:autoOn?autoFull?'완전 자동<small>누르면 끄기</small>':'자동 끄기<small>꾹: 완전 자동</small>':'자동<small>꾹: 완전 자동</small>'; a.classList.toggle('full',autoOn&&autoFull);
+  a.disabled=!open; a.innerHTML=!open?`자동 ${AUTO_FLOOR}층`:autoOn?autoFull?'완전 자동<small>끄기</small>':'끄기<small>꾹: 완전</small>':'자동<small>꾹: 완전</small>'; a.classList.toggle('full',autoOn&&autoFull);
   a.title=open?'':`${AUTO_FLOOR}층에 가면 열려`;
   a.classList.toggle('auto-active',autoOn);
 }
@@ -1405,7 +1405,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=80`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=81`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
