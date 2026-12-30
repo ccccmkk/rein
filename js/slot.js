@@ -502,7 +502,7 @@ class SlotGame{
     this.runSpins=0;
     this.runMax=1000;
     this.runNo=1;
-    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.qn=0; this.gn=0; this.gp=0; this.gr=0; this.gm=0; this.phx=0; this.chg=null; this.cg=null;
+    this.shards=0; this.cnt={}; this.rx={}; this.eq=[]; this.cards={}; this.deck=[]; this.cc=null; this.marks=0; this.mk={}; this.tw=null; this.qn=0; this.gn=0; this.gp=0; this.gr=0; this.gm=0; this.phx=0; this.chg=null; this.cg=null;
     this.meta={};
     this.pin=null;
     this.savedAt=0;
@@ -621,7 +621,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   // 코인과 상관없이 몬스터 체력만 깎는다
   // 저주로 깎는 건 다 합쳐 한 층에 70%까지. 나머지는 스핀으로 잡아야 한다
-  _hurt(e,name,d){ if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; if(!this.flat){ this._stat(e,name,d/this.target); const t=this._mine(); if(t) t[1]+=d/this.target; } return {e,name,add:d}; }
+  _hurt(e,name,d){ if(this.tower) return null; if(this.job==='curse') d=Math.min(d,this.target*.7-(this.js.bled||0)); d=Math.min(Math.round(d),this.target-this.floorWin); if(d<=0) return null; if(this.job==='curse') this.js.bled=(this.js.bled||0)+d; this.floorWin+=d; if(!this.flat){ this._stat(e,name,d/this.target); const t=this._mine(); if(t) t[1]+=d/this.target; } return {e,name,add:d}; }
   relic(id){ return this.relics[id]||0; }
   // 대결 결과: w는 1 승, -1 패, 0 무
   duelEnd(mode,w){ if(w>0) this.duelW++; else if(w<0) this.duelL++; else this.duelD++; const a=[...(this.duelBy[mode]||[0,0,0])]; a[w>0?0:w<0?1:2]++; this.duelBy={...this.duelBy,[mode]:a}; }
@@ -739,7 +739,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   newRun(){
     const h=this.log(); if(h) h.n++;
     const gain=this.runReward();
-    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,gm:this.gm,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk,qn:this.qn};
+    const keep={duelW:this.duelW,duelL:this.duelL,duelD:this.duelD,duelBy:this.duelBy,shards:this.shards+gain,meta:this.meta,maxCoins:this.maxCoins,spinCount:this.spinCount,runNo:this.runNo+1,cnt:this.cnt,rx:this.rx,eq:this.eq,gn:this.gn,gp:this.gp,gr:this.gr,gm:this.gm,pin:this.pin,bestFloor:this.bestFloor,bestRun:this.bestRun,totalEarn:this.totalEarn,bestSpin:this.bestSpin,bosses:this.bosses,hero:this.hero,dv:DV,jobs:this.jobs,playSec:this.playSec,hs:this.hs,un:this.un,ownedConsumables:this.ownedConsumables,cards:this.cards,deck:this.deck,cc:this.cc,marks:this.marks,mk:this.mk,qn:this.qn,tw:this.tw};
     this.applyState(keep);
     this._startBonus();
     return gain;
@@ -1364,7 +1364,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
 
   getState(){
     return {
-      rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk, qn:this.qn,
+      rs:this.rs, cards:this.cards, deck:this.deck, cc:this.cc, marks:this.marks, mk:this.mk, qn:this.qn, tw:this.tw,
       cnt:this.cnt, rx:this.rx, eq:this.eq, gn:this.gn, gp:this.gp, gr:this.gr, gm:this.gm, phx:this.phx,
       season:SEASON, gift:this.gift,
       balance:this.balance,
@@ -1446,7 +1446,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     // 카드가 생기기 전에 잡은 몬스터는 세 마리에 조각 하나로 쳐준다
     const cd=s.cards&&typeof s.cards==='object'?s.cards:Object.fromEntries(CARDS.map(c=>[c.id,Math.floor((this.cnt[c.id]||0)/3)])); this.cards=Object.fromEntries(CARDS.filter(c=>+cd[c.id]>0).map(c=>[c.id,Math.min(CARD_NEED.at(-1),Math.floor(+cd[c.id]))])); this.deck=(Array.isArray(s.deck)?s.deck:[]).filter((id,i,a)=>CARDOF(id)&&this.cardLv(id)&&a.indexOf(id)===i).slice(0,CARD_SLOTS);
     for(const k of ['con_lucky','con_shield']) if(this.ownedConsumables?.[k]){ this.shards+=this.ownedConsumables[k]; delete this.ownedConsumables[k]; if(this.pendingConsumable===k) this.pendingConsumable=null; } // 없앤 소모품은 별조각으로 돌려준다
-    this.qn=Math.max(0,Math.min(999,Math.floor(+s.qn||0))); this.marks=s.marks===undefined?(+s.bestFloor>LAST_FLOOR?1:0):Math.max(0,Math.floor(+s.marks||0)); { let left=this.marks; this.mk={}; for(const m of MARKS){ const n=Math.min(m.max,left,Math.max(0,Math.floor(+s.mk?.[m.id]||0))); if(n){ this.mk[m.id]=n; left-=n; } } }
+    this.tw=s.tw&&Number.isFinite(+s.tw.f)?{f:Math.max(0,Math.min(1500,Math.floor(+s.tw.f))),n:Math.max(1,Math.min(1500,Math.floor(+s.tw.n||1))),d:Math.max(0,+s.tw.d||0)}:null; this.qn=Math.max(0,Math.min(999,Math.floor(+s.qn||0))); this.marks=s.marks===undefined?(+s.bestFloor>LAST_FLOOR?1:0):Math.max(0,Math.floor(+s.marks||0)); { let left=this.marks; this.mk={}; for(const m of MARKS){ const n=Math.min(m.max,left,Math.max(0,Math.floor(+s.mk?.[m.id]||0))); if(n){ this.mk[m.id]=n; left-=n; } } }
     this.cc=typeof s.cc==='string'&&LOOKS.some(l=>l.id===s.cc)?s.cc:null; this.as=null; this.ccGive=Math.max(0,Math.min(5,Math.floor(+s.ccGive||0)));
     this.meta={...(s.meta??{})}; if(this.meta.m_bell){ delete this.meta.m_bell; this.shards+=4; } // 없앤 벨 지참은 값을 돌려준다
     this.rs=s.rs&&typeof s.rs==='object'&&Array.isArray(s.rs.x)?JSON.parse(JSON.stringify(s.rs)):newStat(this.balance,this.runSpins>0);

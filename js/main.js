@@ -316,7 +316,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=69'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=70'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -377,10 +377,11 @@ function buildQuests(){
   const all=QUESTS.map(q=>({q,done:UNI.has('rein',q[0]),v:q[4]?Math.min(1,val(q)/q[5]):0,n:q[4]?val(q):0}));
   for(let f=60,n=Math.min(LAST_FLOOR,Math.floor(game.bestFloor/10)*10+10);f<=n;f+=10) if(!all.some(x=>x.q[0]==='floor'+f)) all.push({q:['floor'+f,'trophy',f+'층 도달',200,g=>g.bestFloor,f],done:UNI.has('rein','floor'+f),v:game.bestFloor/f,n:game.bestFloor});
   const list=all.filter(x=>QG[qTab][1](x.q[0])).sort((a,b)=>a.done-b.done||b.v-a.v),dn=L=>L.filter(x=>x.done).length;
-  el.innerHTML=`<div class="uni-box">${ico('uni')}<div><small>유니코인</small><b>${UNI.balance.toLocaleString()}</b></div><p>KCM UNIVERSE 게임들이 같이 쓰는 코인이야. 여기선 층에 실패했을 때 스핀을 더 사거나 별조각으로 바꿀 수 있어.</p></div><div class="qst">${ico('medal')}도전과제 하나마다 당첨금 +1%<b>지금 +${Math.round((game.questWin-1)*100)}%</b></div>
+  el.innerHTML=TOWER.card()+`<div class="uni-box">${ico('uni')}<div><small>유니코인</small><b>${UNI.balance.toLocaleString()}</b></div><p>KCM UNIVERSE 게임들이 같이 쓰는 코인이야. 여기선 층에 실패했을 때 스핀을 더 사거나 별조각으로 바꿀 수 있어.</p></div><div class="qst">${ico('medal')}도전과제 하나마다 당첨금 +1%<b>지금 +${Math.round((game.questWin-1)*100)}%</b></div>
     <div class="qtabs">${QG.map(([n],i)=>`<button data-i="${i}" aria-pressed="${i===qTab}">${n}</button>`).join('')}</div>
     <div class="sect">${QG[qTab][0]} ${dn(list)} / ${list.length} 달성</div>`+
     list.map(({q,done,v,n})=>`<div class="shop-item${done?' q-done':''}"><span class="shop-emoji">${qIcon(q[1])}</span><div class="shop-info"><div class="shop-name">${q[2]}</div>${done?'<div class="shop-desc">달성!</div>':q[4]?`<div class="q-bar"><i style="width:${Math.floor(v*100)}%"></i></div><small class="qn">${say(q,n)}</small>`:''}</div><b class="q-coin">${ico('uni')}${q[3]}</b></div>`).join('');
+  $('tower-in').onclick=TOWER.open;
   el.querySelector('.qtabs').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b){ qTab=+b.dataset.i; SND.tap(); buildQuests(); } };
 }
 
@@ -700,6 +701,7 @@ const GAME_V=document.querySelector('script[src*="main.js"]')?.src.split('v=')[1
 // 지금 상황에 맞는 곡: 층이 깊어지면 곡이 바뀌고, 보스와 대결은 따로, 스핀이 얼마 안 남으면 빨라지고, 상점에서는 멀리서 들린다
 function updateMusic(){
   const duel=$('duel')&&!$('duel').classList.contains('hidden'),f=game.floor;
+  if(TOWER.on) return MUSIC.scene('boss2');
   if(mood&&!duel) return MUSIC.scene(mood);
   // 다섯 층마다 스테이지가 바뀌고 곡도 바뀐다. 다 돌면 조와 빠르기가 달라진다
   const lap=Math.floor((f-1)/(ZONES.length*5)),z=Math.floor((f-1)/5)%ZONES.length,k=duel?'boss':game.boss?(f/5|0)%2?'boss':'boss2':(lap%2?['heaven','deep','beach','mush','sakura','jungle','desert','maple','reef','abyss','snow','cloud','aurora','star']:['meadow','field','beach','mush','sakura','jungle','desert','maple','reef','lava','snow','cloud','aurora','star'])[z];
@@ -1125,7 +1127,7 @@ function switchTab(tab){
   if(tab==='rank') buildRank();
 }
 let rankBy='best_run';
-const RANKS={best_run:'한 판 최고',total_coins:'전체 코인',best_floor:'최고 층',duel:'대결'};
+const RANKS={best_run:'한 판 최고',total_coins:'전체 코인',best_floor:'최고 층',tower:'탑',duel:'대결'};
 // 전적 한 줄을 누르면 운 대결과 능력치 대결로 나뉜다. 나누어 세기 전의 기록은 따로 적는다
 function duelRow(title,all,by,open){
   if(!all.t) return `<div class="wide">${title}<b>아직 없어</b></div>`; const q=k=>duelOf(...(Array.isArray(by?.[k])?by[k]:[0,0,0])),L=q('luck'),S=q('stat'),old=duelOf(all.w-L.w-S.w,all.l-L.l-S.l,all.d-L.d-S.d),line=(n,x,d)=>`<p><span>${n}<small>${d}</small></span><b>${x.t?`${x.text} · ${x.rate}%`:'아직 없어'}</b></p>`;
@@ -1143,6 +1145,8 @@ async function buildRank(){
   DUEL.lobby($('lobby'));
   say('불러오는 중...');
   let rows=await getLeaderboard(rankBy); const dl=r=>r.nickname===playerNick?duelOf(game.duelW,game.duelL,game.duelD):duelOf(r.dw,r.dl,r.dd);
+  const tf=r=>Math.max(0,Math.min(1500,Math.floor(r.nickname===playerNick?game.tw?.f||0:+r.tw?.f||0)));
+  if(rankBy==='tower'&&rows){ rows=rows.filter(tf).sort((a,b)=>tf(b)-tf(a)); if(!rows.length) return say('아직 탑에 오른 사람이 없어. 도전 탭에서 처음으로 올라가 봐'); }
   if(rankBy==='duel'&&rows){ rows=rows.filter(r=>dl(r).t).sort((a,b)=>dl(b).w-dl(a).w||dl(a).l-dl(b).l); if(!rows.length) return say('아직 대결한 사람이 없어. 위 목록에서 먼저 신청해 봐'); }
   if(!rows||!rows.length) return say(rows?'아직 기록이 없어':'랭킹을 불러오지 못했어');
   list.innerHTML=''; const late=[]; setTimeout(async()=>{ for(const [r,e] of late){ if(!e.isConnected) return; const p=r.hero&&await pwFind(r); if(p) e.textContent=pwSaid(p); } });
@@ -1156,7 +1160,7 @@ async function buildRank(){
     const eq=rxOf(me?game.rx:r.rx,me?game.eq:r.eq).on; if(eq.length) put('rq','',who).innerHTML=eq.map(id=>rxIco(id,.75)).join('');
     const dk=deckOf(me?game:r); if(dk.cc||dk.deck.length) put('rq rc','',who).innerHTML=(dk.cc?faceOf(dk.cc):'')+dk.deck.map(([id])=>qIcon(id)).join('');
     const n=put('rank-num','');
-    const dv=dl(r); if(rankBy==='duel'){ put('on',dv.text,n); put('',`승률 ${dv.rate}%`,n); } else put(rankBy==='total_coins'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); if(rankBy!=='duel'){ put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n); if(dv.t) put('dl','대결 '+dv.text,n); } const pw=me?pwOf():pwOk(r.pw),pe=put('pa','',n); if(pw) pe.textContent=pwSaid(pw); else late.push([r,pe]); const ps=me?game.playSec:+r.play; if(ps>0) put('pt','플레이 '+playText(ps),n);
+    const dv=dl(r); if(rankBy==='tower'){ put('on',`탑 ${tf(r).toLocaleString()}층`,n); } if(rankBy==='duel'){ put('on',dv.text,n); put('',`승률 ${dv.rate}%`,n); } else put(rankBy==='total_coins'||rankBy==='tower'?'':'on',`한 판 최고 ${fmt(+r.best_run||0)}`,n); if(rankBy!=='duel'){ put(rankBy==='total_coins'?'on':'',`전체 ${fmt(+r.total_coins||0)}`,n); if(dv.t) put('dl','대결 '+dv.text,n); } const pw=me?pwOf():pwOk(r.pw),pe=put('pa','',n); if(pw) pe.textContent=pwSaid(pw); else late.push([r,pe]); const ps=me?game.playSec:+r.play; if(ps>0) put('pt','플레이 '+playText(ps),n);
     list.appendChild(d);
   });
 }
@@ -1342,7 +1346,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=69`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=70`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

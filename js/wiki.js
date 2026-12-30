@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=69`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=70`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -50,7 +50,7 @@ const item=(t,s,id,at,ic='')=>A.push({t,s,id,at,ic});
 
 page('main','REIN 위키','대문',()=>`<div class="top">${mon('m_bunny','b')}${pose('rose',1,'fl')}${pose('luna',0,'fl')}${pose('mint',2,'fl')}</div>
 <p><b>REIN SLOTS</b>는 슬롯을 돌려 몬스터를 잡고 끝없는 층을 오르는 게임이다. 이 위키는 게임에 나오는 모든 캐릭터와 아이템, 그리고 더 높이 올라가는 법을 정리한다.</p>
-<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
+<div class="cards">${[['guide','공략','lever'],['clear','150층 정복','crown'],['basic','게임 방법','cherry'],['heroes','캐릭터와 직업',''],['relics','유물','rx_dragon'],['cards','몬스터 카드','m_slime'],['chars','캐릭터 카드','rx_crown'],['loot','전리품','target'],['shop','상점','coin'],['symbols','심볼','crown'],['monsters','몬스터','m_cat'],['floors','층별 체력','trophy'],['wheel','룰렛','x2'],['quests','도전과제','ticket'],['tower','무한의 탑','skull'],['duel','대결과 관전','flame'],['chat','채팅','sound'],['patch','패치노트','glass']].map(([i,t,e])=>`<a href="#${i}">${i==='heroes'?girl('rose'):SPRITES.includes(e)||/^(rx|m)_/.test(e)?ico(e):ico('shard')}<span>${t}</span></a>`).join('')}</div>
 == 처음이라면
 <ul><li>[[guide|공략]]에서 무엇이 중요한지 먼저 보고, [[clear|150층 정복 공략]]을 따라가면 된다.</li><li>캐릭터는 [[h-rose|로제]]가 무난하고, 처음부터 WILD를 들고 싶으면 [[h-luna|루나]]를 고른다.</li><li>30층을 깨면 [[heroes|2차 전직]]이 열린다. 거기서부터가 이 게임의 진짜 시작이다.</li></ul>
 == 게임에 나오는 것
@@ -240,6 +240,10 @@ ${T(['층','기본 베팅','체력','필요한 배수'],F.map(f=>[f+(f%5?'':' �
 <p>${LAST_FLOOR}층이 마지막 층이다. 깨면 판이 끝나고 <b>정복의 징표</b>를 하나 받는다. 새 판을 준비하는 창의 성장 탭에서 각인을 새긴다. 각인은 판이 끝나도 남고, 능력치 [[duel|대결]]에도 들어간다.</p>
 ${T(['각인','효과 (하나마다)','최대'],MARKS.map(m=>['<b>'+m.name+'</b>',m.desc,m.max]),[2])}`; });
 
+page('tower','무한의 탑','시스템',()=>`<p>도전 탭에서 들어간다. 들어갈 때의 조합을 그대로 복사해서 싸우고, 스핀은 무제한이다. 코인, 별조각, 숙련도는 얻지 못한다. 본 판은 멈춰 있고 아무것도 바뀌지 않는다.</p>
+<ul><li>층마다 몬스터 체력이 1.51배씩 오르고 끝이 없다. 한 방이 크면 여러 층을 한꺼번에 뚫는다.</li><li>"이 몬스터 잡는 데"는 최근 300스핀의 평균으로 어림한 시간이다. 몇 년이 나오면 지금 한계다.</li><li>나가도 올라간 층과 깎은 체력이 남는다. 본 게임에서 더 키운 뒤에 이어서 오르거나, 1층부터 다시 오를 수 있다.</li><li>처형, 저주, 한탕처럼 체력을 비율로 깎는 힘은 통하지 않는다. 보스 규칙도 없다.</li><li>필살기는 차는 대로 저절로 나간다.</li></ul>
+${T(['층','체력'],[1,10,20,30,50,70,100,150,200,300].map(f=>[f,big(Math.max(10,40*10**(.18*(f-1))))]),[1])}`);
+
 page('quests','도전과제','시스템',()=>{ const all=QUESTS.reduce((a,q)=>a+q[3],0); return `<p>모두 ${QUESTS.length}개다. 깨면 KCM UNIVERSE 공용 <b>유니코인</b>을 받는다. 전부 깨면 ${n(all)}개다. 유니코인은 쓰러졌을 때 다시 일어나는 데 쓴다.</p>
 ${[['층과 보스',/^(floor|boss|onehit|last|back|phx)/],['직업',/^job/],['당첨',/^(big|jack|x500|quint|bingo|allin|solo|evo|grid|stack|bust)/],['유물과 룰렛',/^(pull|own|eq3|rx|hex|curse|god|x10)/],['대결',/^duel/],['꾸준히',/./]].reduce((a,[t,r])=>{ const L=QUESTS.filter(q=>!a.u.has(q)&&r.test(q[0])); L.forEach(q=>a.u.add(q)); a.h+=`== ${t}\n${T(['','이름','유니코인'],L.sort((x,y)=>x[3]-y[3]).map(q=>[ico(q[1]),q[2],n(q[3])]),[2])}\n`; return a; },{u:new Set(),h:''}).h}`; });
 
@@ -283,6 +287,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['70','12월 30일','무한의 탑',{추가:['[[tower|무한의 탑]]이 열렸다. 도전 탭에서 들어간다. 지금 공격력 그대로 스핀 제한 없이 싸우고, 몬스터 체력만 끝없이 오른다.','랭킹에 탑 순위가 생겼다.']}],
  ['69','12월 30일','새 슬롯 규칙과 전체 밸런스',{추가:['2차 직업 여섯 개에 <b>슬롯 규칙</b>이 생겼다. 검성은 폭주, 쌍검무희는 거울, 시간술사는 잔상, 흑마술사는 전염, 점성술사는 연쇄, 하이롤러는 올인이다. 3차와 4차에도 이어진다.','직업마다 <b>운영 난이도</b>가 생겼다. 어려운 직업일수록 잘했을 때 더 높이 간다.','도전과제를 하나 깰 때마다 당첨금이 1%씩 오른다.','위키에 [[clear|150층 정복 공략]]과 직업별로 가장 좋은 조합을 넣었다.'],변경:['약한 [[relics|유물]] 열아홉 개와 [[cards|몬스터 카드]] 열일곱 장, [[chars|캐릭터 카드]] 다섯 갈래를 상향했다. 무한의 고리와 금지된 책은 혼자 껴도 당첨금이 오른다.','100층부터 몬스터 체력이 더 가파르게 오른다. 4차가 되면 그 판에 바로 끝까지 가 버리던 것을 막았다. 100층까지는 그대로다.','2차, 3차, 4차의 당첨금 배수를 다시 맞췄다.','조보다 큰 수는 A, B, C 순서로 보인다. 뒤 글자일수록 1만 배씩 크다.'],수정:['시간술사의 어제의 별에 배수가 두 번 곱해져 끝없이 불어나던 것을 고쳤다. 대신 네 번 더 받고, 시간술사 계열의 배수를 올렸다.','해적 선장과 해적왕의 한탕이 10%씩 줄었다.','용암 도마뱀 카드와 용의 심장이 흑마술사, 괴도, 쌍검무희, 민트의 필살기에는 듣지 않던 것을 고쳤다.','직업, 유물, 카드 설명을 실제 계산과 하나씩 맞춰 다른 곳을 고쳤다.']}],
  ['68','12월 30일','신화 유물 보장',{추가:['[[relics|유물]]을 100번 뽑는 동안 신화가 한 번도 안 나오면 100번째는 반드시 신화다. 신화가 아직 없는 사람은 지금까지 뽑은 횟수도 쳐준다.'],변경:['신화 확률을 0.5%에서 1%로 올렸다. 일반은 58%에서 57.5%가 됐다.']}],
  ['67','12월 30일','설명 수정',{수정:['검성 설명에 당첨금 ×2가 두 번 적혀 있고 점성술사 설명에는 빠져 있던 것을 고쳤다. 실제 효과는 그대로다.']}],
