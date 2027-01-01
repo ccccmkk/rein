@@ -321,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=92'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=93'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -1283,6 +1283,7 @@ function showProfile(r){
   { const e=document.createElement('div'); e.className='pwr'; e.innerHTML='공격력<b></b>'; const set=p=>e.lastChild.textContent=p?`${fmtS(p[0])} ~ ${fmtS(p[1])}`:'아직 없음',p=me?pwOf():pwOk(r.pw); set(p); if(!p&&r.hero&&r.updated_at) pwFind(r).then(set); m.querySelector('.stats').appendChild(e); }
   m.querySelector('.stats').after(gotView(me?game:r,me),rxView(me?game.rx:r.rx,me?game.eq:r.eq),cardView(me?game:r));
   m.querySelectorAll('.pf [data-j]').forEach(b=>b.onclick=()=>fxBook(JOB(b.dataset.j).hero,b.dataset.j)); m.querySelectorAll('[data-fxh]').forEach(b=>b.onclick=()=>fxBook(b.dataset.fxh));
+  m.querySelectorAll('.pf-top').forEach((s,i)=>{ const h=HEROES[i]; if(!h) return; const l=now===h.id&&JOB(nowJob)?.hero===h.id?nowJob:h.id; traitTap(s.querySelector('.rank-face'),()=>traitSheet(l,me?playerNick:r.nickname)); });
   m.querySelector('h2').textContent=(me?playerNick||'내':r.nickname)+'의 기록';
   if(!me){ const b=document.createElement('button'); b.className='fxb pc'; b.textContent='개별 채팅 보내기'; b.onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; CHAT.to(r.nickname); }; m.querySelector('h2').after(b); }
   m.querySelector('.big-btn').onclick=()=>{ m.classList.add('hidden'); m.innerHTML=''; };
@@ -1324,13 +1325,14 @@ $('skill').onclick=()=>$('hero').click();
 $('hero').onclick=()=>{
   const h=game.heroInfo; if(!h||game.spinning||waiting()) return;
   SND.wake();
-  const was=game.floorWin; if(!game.useSkill()) return toast(game.skillOn?`${h.skill} 준비 완료! 돌려 봐`:game.freeLeft?`공짜 스핀 ${game.freeLeft}번 남았어`:`${h.skill}: ${h.sdesc}. ${h.need-game.charge}번 더 돌리면 차`);
+  const was=game.floorWin; if(!game.useSkill()) return toast(game.skillOn?`${h.skill} 준비 완료! 돌려 봐`:game.skillReady&&game.noBest?'이 층에서 아직 당첨이 없어. 한 번 맞은 뒤에 쓰자':game.freeLeft?`공짜 스핀 ${game.freeLeft}번 남았어`:`${h.skill}: ${h.sdesc}. ${h.need-game.charge}번 더 돌리면 차`);
   const el=document.createElement('div'); el.id='cutin'; el.style.setProperty('--hc',h.color);
   el.innerHTML=`<div class="cut-art">${heroArt(h.look,2,wRow())}</div><div><b>${h.skill}</b><span>${h.sdesc}</span></div>`;
   document.body.appendChild(el); setTimeout(()=>el.remove(),1000);
   SND.big(); buzz([30,30,90]); heroPose(); FX.ring(...FX.center($('hero')),150,h.color); FX.burst(...FX.center($('hero')),24,h.color,300);
   updateSpinBtn(); updateBalance(); updateBet(); game.save(); if(game.rung) setTimeout(()=>{ SND.chime(2); toast('메아리 종! 필살기가 다시 가득 찼어'); updateFloor(); },900);
   // 몬스터를 바로 때리는 필살기
+  const pact=game.js.pact; if(pact>1) setTimeout(()=>toast(`저주 한도가 찼어. 못 깎은 만큼 다음 스핀 ×${pact}`,'eye'),game.floorWin>was?1500:300);
   const d=game.floorWin-was,now=d||game.js.wild===3||game.freeLeft>0; if(!now) return updateFloor();
   clearTimeout(autoTimer); if(d) game.lastHit=d; game.spinning=true; $('spin-btn').classList.add('busy');
   (async()=>{
@@ -1355,6 +1357,21 @@ const pathText=id=>LINE(id).map(x=>JOB(x).name).join(' › ');
 // 한 직업의 설명: 이어받은 2차 능력 + 지금 단계의 힘
 const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}${chgText(id)}${weakNote(l)}`; };
 const weakNote=l=>/약한 스핀|센 스핀/.test(l.map(j=>j.t[1]+j.t2[1]).join())?'<p class="path">약한 스핀은 몬스터 체력의 12분의 1도 못 깎은 스핀, 센 스핀은 그보다 많이 깎은 스핀</p>':'';
+// 남의 캐릭터를 누르면 뜨는 특성 창. 남이 보낸 값이라 아는 이름만 골라 쓰고, 글자는 모두 내 쪽 것을 쓴다
+const buildOf=()=>{ const w=game.wd; return {w:w?.w?[w.w,w.lv,w.s.filter(Boolean).map(x=>[x.k,x.g])]:null,eq:game.eq.map(id=>[id,game.rx[id]||1]),au:[...game.au],cd:game.deck.map(id=>[id,game.cardLv(id)]),cc:game.cc||null}; };
+function traitSheet(look,nick,{b,note}={}){
+  const L=LOOKS.find(x=>x.id===look); if(!L) return; const j=JOB(look),h=HEROES.find(x=>x.id===(j?j.hero:look)),n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0))),arr=x=>Array.isArray(x)?x.slice(0,8).filter(Array.isArray):[]; $('trait')?.remove();
+  const row=(e,t,d)=>`<p>${e}<span><b>${t}</b> ${d}</span></p>`,R=[]; b=b&&typeof b==='object'?b:null;
+  if(b){ const w=Array.isArray(b.w)&&WOF(b.w[0]); if(w){ const lv=n(b.w[1],9); R.push(row(wIco(w.id,lv),`${w.name}${lv?` ${lv}강`:''}`,[w.d(),...arr(b.w[2]).map(([k,g])=>WOP(k)?.d(WOP(k).v[n(g,3)])).filter(Boolean)].join('<br>'))); }
+    for(const id of Array.isArray(b.au)?b.au.slice(0,4):[]){ const a=AUGOF(id); if(a) R.push(row(ico(a.e),a.name,typeof a.d==='function'?a.d():a.d||a.desc||'')); }
+    for(const [id,l] of arr(b.eq)) if(RXOF(id)) R.push(row(rxIco(id),RXOF(id).name,game.rxText(id,Math.max(1,n(l,RX_MAX)))));
+    for(const [id,l] of arr(b.cd)){ const c=CARDOF(id); if(c) R.push(row(ico(id),c.name+' 카드','Lv '+n(l,9))); }
+    const c=LOOKS.find(x=>x.id===b.cc); if(c) R.push(row(`<i class="fc">${faceOf(c.id)}</i>`,c.name,'캐릭터 카드')); }
+  const m=document.createElement('div'); m.id='trait'; m.className='modal'; m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="th"><span class="rank-face">${heroArt(look)}</span><div><h2></h2><b>${L.name}</b></div></div>${note?`<p class="own">${note}</p>`:''}<div class="hero-info job-info">${j?jobInfo(look)+`<p><b>${h.name} 기본</b> ${h.passive}</p>`:`<p>${h.passive}</p><p><b class="sk">필살기 ${h.skill}</b> ${h.sdesc}</p>${chgText(h.id)}`}</div>${R.length?`<div class="sect">지금 끼고 있는 것</div><div class="tb">${R.join('')}</div>`:''}<button class="big-btn">닫기</button></div>`;
+  m.querySelector('h2').textContent=nick||h.name; m.onclick=e=>{ if(e.target===m||e.target.closest('.big-btn')) m.remove(); }; SND.tap(); document.body.appendChild(m);
+}
+// 누를 수 있는 얼굴로 만든다
+function traitTap(el,f){ if(!el) return; el.classList.add('tt'); el.setAttribute('role','button'); el.tabIndex=0; el.setAttribute('aria-label','캐릭터 특성 보기'); el.onclick=e=>{ e.stopPropagation(); f(); }; el.onkeydown=e=>{ if(e.key==='Enter') f(); }; }
 // 진화 나무: 2차 하나가 두 갈래 3차로, 3차마다 하나의 4차로
 function treeHtml(h,jobs,cur,tag,note){
   const on=LINE(cur),as=tag,node=j=>{ const ok=jobs.includes(j.id),tag=as==='own'?ok?'button':'div':as; return `<${tag} ${tag==='button'?`data-j="${j.id}" aria-pressed="${cur===j.id}" aria-label="${j.tier}차 ${j.name}${ok?'':' 잠김'}"`:''} class="nd${ok?'':' lock'}${on.includes(j.id)?' on':''}"><span>${heroArt(j.id)}</span><b>${j.name}</b>${note?note(j,ok):''}</${tag}>`; };
@@ -1430,7 +1447,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=92`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=93`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

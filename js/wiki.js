@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=92`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=93`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['93','1월 1일','남의 캐릭터 특성',{추가:['관전, 대결, 접속자 목록, 랭킹 기록에서 캐릭터를 누르면 특성과 필살기가 뜬다. 관전할 때는 끼고 있는 무기, 증강, 유물, 카드도 보인다.'],변경:['흑마술사 계열의 영혼 계약이 저주 한도에 걸려 못 깎은 몫은 1%마다 다음 스핀 당첨금 +8%가 된다.'],수정:['흑마술사 계열이 한도가 찬 뒤에 필살기를 쓰면 게이지만 사라지던 것을 고쳤다.','흑마술사의 전염이 벨과 별을 물들여 도리어 손해를 보던 것을 고쳤다.','시간술사 계열이 당첨 없는 층에서 어제의 별을 써서 날리던 것을 막았다.']}],
  ['92','1월 1일','콤보 수와 WILD',{추가:['당첨 숫자 옆에 콤보 수가 뜬다. 관전할 때도 보인다.'],변경:['한 줄에 두 심볼이 걸리면 긴 쪽이 아니라 비싼 쪽을 받는다. 다이아 네 칸에 가려 왕관 세 칸을 못 받던 일이 없어진다.'],수정:['하이롤러 계열이 올인으로 다른 판을 고르면 WILD 한 줌으로 뿌린 WILD가 사라지던 것을 고쳤다.','시간술사 계열의 잔상으로 남은 줄에서 WILD가 다른 심볼로 바뀌던 것을 고쳤다.']}],
  ['91','1월 1일','무기가 잘 나온다',{변경:['[[weapons|무기]]가 나올 확률을 세 배쯤 올렸다. 몬스터 0.2%, 보스 4%, 탑 보스 1%.','무기가 하나도 없으면 늦어도 세 번째 판에서 처음 잡는 몬스터가 꼭 준다. 이미 두 판을 넘게 했다면 다음에 잡는 몬스터가 바로 준다.','없는 무기가 더 잘 나온다. 그다음 무기도 보스 50마리 안에 꼭 나온다.']}],
  ['90','1월 1일','쌓이는 어제의 별',{변경:['[[j-eternal|영원의 마녀]]의 어제의 별이 쓸 때마다 한 번씩 더 받는다. 4번에서 시작해 최대 12번까지, 판이 끝날 때까지 쌓인다.'],수정:['시간술사 계열의 필살기 설명에 지금 몇 번 더 받는지 나온다. 예언자와 시간의 신도 네 번이라고 나오던 것을 고쳤다.']}],
