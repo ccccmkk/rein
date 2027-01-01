@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=89`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=90`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['90','1월 1일','쌓이는 어제의 별',{변경:['[[j-eternal|영원의 마녀]]의 어제의 별이 쓸 때마다 한 번씩 더 받는다. 4번에서 시작해 최대 12번까지, 판이 끝날 때까지 쌓인다.'],수정:['시간술사 계열의 필살기 설명에 지금 몇 번 더 받는지 나온다. 예언자와 시간의 신도 네 번이라고 나오던 것을 고쳤다.']}],
  ['89','12월 31일','시작 전 확인',{추가:['새 판 시작을 누르면 어느 캐릭터로 시작하는지 한 번 묻는다.']}],
  ['88','12월 31일','탑에서 필살기',{수정:['[[tower|무한의 탑]]에서 한탕, 저주, 처형처럼 체력을 몇 %씩 깎는 효과가 하나도 안 들어가던 것을 고쳤다.','탑에서 층이 넘어갈 때 써 둔 필살기(난무)가 사라지던 것을 고쳤다.','탑에서 한탕을 쓰면 하던 판의 코인이 늘던 것을 고쳤다.','탑에 뜨는 공격력에 하던 판의 보스 규칙이 섞이던 것을 고쳤다.'],변경:['민트의 공짜 표는 탑에서 다음 두 스핀 당첨금 ×2가 된다.']}],
  ['87','12월 30일','꾹 구매',{수정:['꾹 눌러 연달아 살 때 공격력 칸이 접히며 단추가 밀려 올라가던 것을 고쳤다.']}],
