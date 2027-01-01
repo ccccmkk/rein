@@ -47,7 +47,7 @@ const WATCH=(()=>{
   function paint(s,keep){
     const e=W.el,g=face(s.look),p=Math.floor(num(s.place,18)),pose=e.querySelector('.pose'); pose.style.visibility=g<0?'hidden':''; if(g>=0) pose.style.setProperty('--g',g); setK(4);
     const m=Math.floor(num(s.mon,MON_ART.length-1)),mo=e.querySelector('.wm'); mo.style.setProperty('--m',m); mo.className='wm'+(s.boss===true?' boss':'');
-    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=91`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p); }
+    if(W.place!==p){ W.place=p; e.style.setProperty('--st',`url("${new URL(`img/z/s${p}.png?v=92`,document.baseURI).href}")`); e.style.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p); }
     put('.wfl b',Math.floor(num(s.floor,99999))+'층'); put('.wfl span',String(s.name||'').slice(0,14)); hp(num(s.win),num(s.goal)); put('.wf',`관전 ${Math.max(1,Math.floor(num(s.fans,99)))}명`);
     const I=e.querySelectorAll('.wi b'); I[0].textContent=fmtS(num(s.coin)); I[1].textContent=fmtS(num(s.bet)); I[2].textContent=Math.floor(num(s.left,9999));
     const t=String(s.say||'').slice(0,24); put('.wsay',t); e.querySelector('.wsay').classList.toggle('on',!!t);
@@ -72,8 +72,8 @@ const WATCH=(()=>{
   async function hit(w,p,quick){
     if(okGrid(p.grid)) board(p.grid,p.tiers); const n=w.n,t=num(p.total),goal=num(p.goal),big=goal?t/goal:0;
     if(!t){ put('.wr','꽝'); if(!quick){ SND.miss(); await delay(260); } return; }
-    for(const c of Array.isArray(p.cells)?p.cells.slice(0,60):[]) if(Array.isArray(c)) w.cells[c[0]*n+c[1]]?.classList.add('win');
-    put('.wr','+'+fmt(t)); hp(num(p.win),goal); if(quick) return;
+    for(const c of Array.isArray(p.cells)?p.cells.slice(0,100):[]) if(Array.isArray(c)) w.cells[c[0]*n+c[1]]?.classList.add('win');
+    put('.wr','+'+fmt(t)); const cb=Math.min(99,Math.floor(num(p.n))); if(cb>0) w.el.querySelector('.wr').insertAdjacentHTML('beforeend',` <i class="cmb">${cb}콤보</i>`); hp(num(p.win),goal); if(quick) return;
     setK(1); const m=w.el.querySelector('.wm'); m.classList.remove('hit'); void m.offsetWidth; m.classList.add('hit'); SND.hitHeavy(big>=1?2:big>=.35?1:0); const [x,y]=FX.center(m); FX.burst(x,y,big>=.35?34:14,'#ffe07a',big>=.35?460:260); if(big>=1) FX.ring(x,y,130);
     const e=document.createElement('b'); e.className='dd'+(big>=.35?' big':''); e.textContent='-'+fmtS(t); w.el.querySelector('.ws').appendChild(e); setTimeout(()=>e.remove(),800); await delay(620); if(W===w) setK(4);
   }
@@ -99,5 +99,5 @@ const WATCH=(()=>{
   return {recv,open,close,setAllow,get allow(){ return allow; },get on(){ return !!W; },get fans(){ return fans.size; },
     left(k){ drop(k); if(W?.id===k) end('상대가 게임을 껐어'); },
     spin(){ if(fans.size) cast('w_sp',{grid:game.grid,tiers:tiersOf(game.grid)}); },
-    hit(res,grid){ if(!fans.size) return; const cells=[...res.wins.flatMap(w=>w.cells),...res.scatters.filter(s=>s.pay).map(s=>[s.r,s.c])]; if(res.megaPay) grid.forEach((x,y)=>x.forEach((id,c)=>{ if(id==='mega') cells.push([y,c]); })); cast('w_hit',{grid,tiers:tiersOf(grid),total:Math.max(0,Math.round(res.total+res.hits.reduce((a,h)=>a+h.add,0))),cells,win:game.floorWin,goal:game.target}); }};
+    hit(res,grid){ if(!fans.size) return; let cells=[...res.wins.flatMap(w=>w.cells),...res.scatters.filter(s=>s.pay).map(s=>[s.r,s.c])]; if(res.megaPay) grid.forEach((x,y)=>x.forEach((id,c)=>{ if(id==='mega') cells.push([y,c]); })); cells=[...new Map(cells.map(c=>[c+'',c])).values()]; cast('w_hit',{n:res.wins.filter(w=>!w.two).length,grid,tiers:tiersOf(grid),total:Math.max(0,Math.round(res.total+res.hits.reduce((a,h)=>a+h.add,0))),cells,win:game.floorWin,goal:game.target}); }};
 })();

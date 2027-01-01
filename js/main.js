@@ -321,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=91'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=92'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -437,7 +437,7 @@ const EV_OF={'외줄 승부 1줄':'solo','외줄 승부 2줄':'solo','왼손 칼
 // 배수는 곱한 순서대로 더해진 금액을 적으면 나중 것일수록 커 보인다. 그래서 몇 배인지로 적는다
 const mulT_=v=>'×'+(v>=1000?fmt(Math.round(v)):v>=10?Math.round(v):+v.toFixed(2));
 function buildRevealList(res){
-  const list=[...res.wins].sort((a,b)=>a.pay-b.pay).map(w=>({add:w.pay,cells:w.cells,line:true,sym:w.sym,cls:'wl-line',text:`${ico(w.sym)}×${w.count}`}));
+  const list=[...res.wins].sort((a,b)=>a.pay-b.pay).map(w=>({add:w.pay,cells:w.cells,line:true,two:w.two,sym:w.sym,cls:'wl-line',text:`${ico(w.sym)}×${w.count}`}));
   let sym=res.wins.reduce((a,w)=>a+w.pay,0);
   if(res.doubleActive&&sym){ list.push({add:sym,cls:'wl-double',text:ico('double')+'줄 당첨 2배'}); sym*=2; }
   if(res.multiplier>1&&sym){ list.push({add:sym*(res.multiplier-1),cls:'wl-double',text:ico('x3')+`줄 당첨 ${res.multiplier}배`}); }
@@ -514,10 +514,11 @@ async function reveal(res){
   }
   gridEl.classList.add('dim');
   const gap=autoOn?Math.max(60,Math.min(220,900/list.length)):Math.max(110,Math.min(360,1700/list.length));
-  let sum=0; const groups={};
+  let sum=0,combo=0; const groups={},cmb=n=>n?`<b class="cmb">${n}콤보</b> `:'';
   const label=g=>g.mul?`${g.text} <b>${mulT_(g.mul)}</b>`:`${g.text}${g.line?` ${g.n}줄`:''} <b>${g.sum<0?'-':'+'}${fmt(Math.abs(g.sum))}</b>`;
   for(let i=0;i<list.length;i++){
     const it=list[i]; sum+=it.add;
+    if(it.line&&!it.two) combo++;
     if(it.cells){
       const pts=it.cells.map(([r,c])=>{ const el=cellEls[r][c]; el.classList.add('win'); el.classList.remove('win-flash'); void el.offsetWidth; el.classList.add('win-flash'); return FX.center(el); });
       if(it.line) FX.line(pts);
@@ -531,12 +532,12 @@ async function reveal(res){
     const grp=groups[key]||(groups[key]={n:0,sum:0,text:it.sym?ico(it.sym):it.text,cls:it.cls,line:!!it.sym,el:$('win-lines').appendChild(document.createElement('span'))});
     grp.n++; grp.sum+=it.add; if(it.mul) grp.mul=(grp.mul||1)*it.mul; grp.el.className='wl-item '+it.cls;
     grp.el.innerHTML=label(grp); void grp.el.offsetWidth; grp.el.classList.add('wl-reveal');
-    setResult('+'+fmt(sum),`${it.text} ${it.mul?mulT_(it.mul):amt}`,res.total<res.bet?'small':'on pop');
+    setResult('+'+fmt(sum),`${cmb(combo)}${it.text} ${it.mul?mulT_(it.mul):amt}`,res.total<res.bet?'small':'on pop');
     await wait(gap);
   }
   if(game.history[0]) game.history[0].v=1,game.history[0].why=Object.values(groups).map(g=>g.mul?[g.text,'',0,g.mul]:[g.text,g.line?g.n+'줄':'',g.sum]);
   // 베팅보다 적게 돌아온 판은 당첨처럼 띄우지 않고 그대로 알려준다
-  setResult('+'+fmt(res.total),game.dv>1?`체력 ${pctText(res.total/game.target)} · ${res.weak?'약한 스핀':'센 스핀'}`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`,res.weak?'small':'on');
+  setResult('+'+fmt(res.total),cmb(res.wins.filter(w=>!w.two).length)+(game.dv>1?`체력 ${pctText(res.total/game.target)} · ${res.weak?'약한 스핀':'센 스핀'}`:`베팅의 ${(res.total/res.bet).toFixed(1)}배`),res.weak?'small':'on');
   if(hasExtra(res)) await extras(res);
   // 큰 연출은 판이 잘 맞았거나, 필살기를 썼거나, 보스를 한 방에 잡았을 때만
   const pw=powerOf(res); jackKill=tier===3; if(tier===3||(tier&&!res.ult)) await bigWin(res,tier); else if(res.ult) await bigWin(res,Math.max(1,pw),res.ult,true); else if(pw===2&&game.boss) await bigWin(res,2,'일격!'); else if(pw){ powerHit(pw); await wait(autoOn?160:320); }
@@ -1429,7 +1430,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=91`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=92`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다

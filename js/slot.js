@@ -539,9 +539,9 @@ const MX=(()=>{
       spin(g){ const n=g.gridSize; let k=2; g.cost=1; if(!g.wasFree){ k=Math.max(0,Math.min(2,g.spinsLeft,Math.floor(g.balance/g.bet))); g.cost=k+1; g.floorSpins+=k; g.balance-=g.bet*k; g.rs.bet+=g.bet*k; } if(g.hero&&!g.skillNow) g.charge=Math.min(g.heroInfo.need,g.charge+k); const B=[copy(g.grid),...Array.from({length:Math.max(0,k)+(k>1?(g.fxOf('boards')||3)-3:0)},()=>g._rollGrid(n))].map(x=>({x,s:count(g,x).sum})).sort((a,b)=>b.s-a.s); g.grid=B[0].x; g.mx.boards=B; },
       boost(g,b,o){ const B=g.mx.boards||[]; if(!B.length||!B[0].s) return; const w=B.filter(x=>x.s).length; if(w>1) b('coin',`올인 판 ${w}개`,only(g,o,B.reduce((a,x)=>a+x.s,0)/B[0].s)); if(w>2&&w===B.length) b('coin','올인 전부 당첨!',1.5); }},
     chrono:{name:'잔상',
-      spin(g){ const k=g.js.line,n=g.gridSize; if(!k||k.cells.some(([r,c])=>r>=n||c>=n)){ g.js.line=null; return; } k.cells.forEach(([r,c])=>{ if(g.grid[r][c]!=='wild') g.grid[r][c]=k.sym; }); g.held=k.cells.map(([r,c])=>[r,c,1]); g.mx.fresh=k; g.js.line=null; },
+      spin(g){ const k=g.js.line,n=g.gridSize; if(!k||k.cells.some(([r,c])=>r>=n||c>=n)){ g.js.line=null; return; } k.cells.forEach(([r,c],i)=>{ if(g.grid[r][c]!=='wild') g.grid[r][c]=k.w?.includes(i)?'wild':k.sym; }); g.held=k.cells.map(([r,c])=>[r,c,1]); g.mx.fresh=k; g.js.line=null; },
       boost(){},
-      post(g,res){ const o=g.mx.fresh; g.mx.fresh=null; let b=null; for(const w of res.wins){ if(w.two) continue; if(o&&w.cells.length<=o.cells.length&&w.cells.filter(([r,c])=>o.cells.some(([a,d])=>a===r&&d===c)).length>=2) continue; if(!b||w.pay>b.pay) b=w; } if(b) g.js.line={cells:b.cells,sym:b.sym}; }},
+      post(g,res){ const o=g.mx.fresh; g.mx.fresh=null; let b=null; for(const w of res.wins){ if(w.two) continue; if(o&&w.cells.length<=o.cells.length&&w.cells.filter(([r,c])=>o.cells.some(([a,d])=>a===r&&d===c)).length>=2) continue; if(!b||w.pay>b.pay) b=w; } if(b) g.js.line={cells:b.cells,sym:b.sym,w:b.cells.flatMap(([r,c],i)=>g.grid[r][c]==='wild'?[i]:[])}; }},
     curse:{name:'전염',
       spin(g){ const f=g.js.inf; if(f&&SYM[f.sym]) g.grid=g.grid.map(r=>r.map(s=>s!=='wild'&&!SYM[s].special&&Math.random()<Math.min(.18,.018*f.lv)?f.sym:s)); g.mx.was=null; },
       pre(g){ const {W}=count(g,g.grid),n=g.gridSize; if(!W.length) return; const was=copy(g.grid),x=copy(g.grid),ch=[]; W.sort((a,b)=>b.pay-a.pay); for(const w of W.slice(0,3)){ const N=[]; for(const [r,c] of w.cells) for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const R=r+a,C=c+b; if(R<0||C<0||R>=n||C>=n) continue; const s=x[R][C]; if(s!==w.sym&&s!=='wild'&&!SYM[s].special&&!W.some(q=>q.cells.some(([p,d])=>p===R&&d===C))) N.push([R,C]); } if(N.length){ const [R,C]=N[Math.floor(Math.random()*N.length)]; x[R][C]=w.sym; ch.push([R,C]); } } g.mx.was=was; g.mx.ch=ch; g.grid=x;
@@ -1195,7 +1195,8 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     if(this.fxOf('dawn')&&this.floorSpins===1&&!wasFree&&this.rule!=='nowild') this.grid.forEach(r=>r[n>>1]='wild');
     this.wasFree=wasFree; this.swaps=[];
     // 웃는 가면, 길게 눌러 모으기
-    const cg=this.cg=this.chg; this.chg=null; const oneWild=()=>{ if(this.rule==='nowild'||(this.hexOn('seal')&&!this.rv('book'))) return; const c=[]; this.grid.forEach((r,i)=>r.forEach((id,k)=>{ if(id!=='wild'&&!SYM[id].special) c.push([i,k]); })); if(c.length){ const [a,b]=c[Math.floor(Math.random()*c.length)]; this.grid[a][b]='wild'; } }; const call=()=>{ if(this.activeEffects.has('wilds')) for(let i=3;i--;) oneWild(); this._call(oneWild); };
+    // 올인은 여러 판 가운데 하나를 고르니, WILD는 고른 판에 뿌린다
+    let late=this.job==='high'&&!this.flat?0:-1; const cg=this.cg=this.chg; this.chg=null; const oneWild=()=>{ if(late>=0){ late++; return; } if(this.rule==='nowild'||(this.hexOn('seal')&&!this.rv('book'))) return; const c=[]; this.grid.forEach((r,i)=>r.forEach((id,k)=>{ if(id!=='wild'&&!SYM[id].special) c.push([i,k]); })); if(c.length){ const [a,b]=c[Math.floor(Math.random()*c.length)]; this.grid[a][b]='wild'; } }; const call=()=>{ if(this.activeEffects.has('wilds')) for(let i=3;i--;) oneWild(); this._call(oneWild); };
     if(Math.random()<this.rv('mask')) oneWild();
     if(cg?.t==='hold'&&Math.random()<cg.v*.2) oneWild();
     if(this.job==='star'){
@@ -1212,7 +1213,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
       for(let i=0;i<k;i++) this._swap();
     }
     call();
-    this.cost=1; this.mx={}; this.rulex?.spin(this);
+    this.cost=1; this.mx={}; this.rulex?.spin(this); for(let k=late,i=(late=-1,k);i>0;i--) oneWild();
     return {grid:this.grid,wasFree};
   }
 
@@ -1253,10 +1254,9 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     }
     return lines;
   }
-  // 한 줄에서 가장 길게 이어진 칸들
+  // 한 줄에서 세 칸 이상 이어진 것 가운데 가장 비싼 것. 없으면 가장 긴 것
   _run(line,top){
-      // Find the longest consecutive run of matching symbols anywhere in the line
-      let bestCells=[], bestTarget=null; const mix=this.aug('noble'),kin=(a,b)=>a===b||mix&&NOBLE.includes(a)&&NOBLE.includes(b);
+      let bestCells=[], bestTarget=null, bestPay=-1; const mix=this.aug('noble'),kin=(a,b)=>a===b||mix&&NOBLE.includes(a)&&NOBLE.includes(b);
       for(let start=0; start<=line.coords.length-2; start++){
         const [r0,c0]=line.coords[start];
         // Determine target: first non-wild from this start position
@@ -1273,9 +1273,10 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
           const id=this.grid[line.coords[j][0]][line.coords[j][1]];
           if(kin(id,target)||id==='wild') cells.push(line.coords[j]); else break;
         }
-        if(cells.length>bestCells.length){bestCells=cells;bestTarget=target;}
+        if(mix&&NOBLE.includes(target)) for(const [r,c] of cells){ const id=this.grid[r][c]; if(NOBLE.includes(id)&&this.symValue(id)<this.symValue(target)) target=id; } // 귀족 연회: 가장 싼 심볼 값
+        const k=cells.length,pay=k<3?-1:this.linePay(target,k)*(target==='crown'&&this.activePerks.includes('crown_power')?3:1);
+        if(pay>bestPay||(pay===bestPay&&k>bestCells.length)){bestCells=cells;bestTarget=target;bestPay=pay;}
       }
-      if(mix&&NOBLE.includes(bestTarget)) for(const [r,c] of bestCells){ const id=this.grid[r][c]; if(NOBLE.includes(id)&&this.symValue(id)<this.symValue(bestTarget)) bestTarget=id; } // 귀족 연회: 가장 싼 심볼 값
       return bestTarget?{cells:bestCells,target:bestTarget}:null;
   }
 

@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=91`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=92`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -62,7 +62,7 @@ page('basic','게임 방법','기본',()=>`<p>한 층에 몬스터가 한 마리
 == 한 판의 흐름
 <ul><li>한 층에서 돌릴 수 있는 횟수는 기본 <b>${SPINS}번</b>이다.</li><li>층을 깨면 보상 코인을 받고 [[loot|전리품]]을 하나 고른다.</li><li>번 코인으로 [[shop|상점]]에서 심볼을 열고 강화한다.</li><li>5층마다 [[monsters|보스]]가 나오고, 보스마다 불리한 규칙이 하나 붙는다.</li><li>스핀을 다 쓰거나 코인이 떨어지면 판이 끝난다. 간 층수만큼 별조각을 받는다.</li></ul>
 == 당첨
-<p>가로, 세로, 대각선 줄에서 같은 심볼이 <b>세 칸 이상 이어지면</b> 당첨이다. 대각선은 길이가 세 칸 이상이면 모두 센다.</p>
+<p>가로, 세로, 대각선 줄에서 같은 심볼이 <b>세 칸 이상 이어지면</b> 당첨이다. 한 줄에 둘이 걸리면 더 비싼 쪽을 받는다. 대각선은 길이가 세 칸 이상이면 모두 센다.</p>
 ${T(['판 크기','줄 수','세 칸','네 칸','다섯 칸','지급 계수'],[3,5].map(k=>[`${k}×${k}`,new SlotGame()._lines(k).length+'줄','×3',k>3?'×8':'없음',k>4?'×30':'없음','×'+PAY_SCALE[k]]),[1,5])}
 <p>판이 커지면 줄이 늘어나는 대신 한 줄에 받는 돈은 줄어든다. 그래도 네 칸, 다섯 칸 당첨과 [[#콤보|콤보]]가 가능해져서 결국은 큰 판이 유리하다.</p>
 == 베팅
@@ -72,7 +72,7 @@ ${T(['판 크기','줄 수','세 칸','네 칸','다섯 칸','지급 계수'],[3
 == 약한 스핀
 <p>여러 능력 설명에 나오는 "약한 스핀"은 <b>몬스터 체력의 12분의 1도 못 깎은 스핀</b>이다. 완전히 꽝이 아니어도 약한 스핀일 수 있다. 되감기, 가시 인형, 이 갈기 같은 능력이 이 기준을 쓴다.</p>
 == 콤보
-<p>같은 심볼이 여러 줄에 동시에 맞으면 보너스가 붙는다. 따로 사지 않아도 처음부터 켜져 있다. 전체 줄이 다 맞으면 FULL BINGO다.</p>
+<p>당첨 숫자 옆에 뜨는 콤보 수는 그 스핀에 맞은 줄 수다. 그중에서도 같은 심볼이 여러 줄에 동시에 맞으면 보너스가 붙는다. 따로 사지 않아도 처음부터 켜져 있다. 전체 줄이 다 맞으면 FULL BINGO다.</p>
 ${T(['이름','맞은 줄','베팅의 몇 배 (3×3)','5×5'],[2,3,4,5].map(c=>[COMBO_NAMES[c],c+'줄'+(c===5?' 이상':''),...[3,5].map(k=>'×'+ +(COMBO_MULTS[c]*COMBO_SCALE[k]).toFixed(2))]),[2,3])}
 == 필살기와 길게 누르기
 <p>스핀을 돌리면 필살기 칸이 차고, 가득 차면 캐릭터를 눌러 쓴다. SPIN 단추를 <b>길게 누르면</b> 캐릭터마다 다른 게이지가 나온다. 자세한 것은 [[charge|길게 누르기]] 문서를 참고.</p>
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['92','1월 1일','콤보 수와 WILD',{추가:['당첨 숫자 옆에 콤보 수가 뜬다. 관전할 때도 보인다.'],변경:['한 줄에 두 심볼이 걸리면 긴 쪽이 아니라 비싼 쪽을 받는다. 다이아 네 칸에 가려 왕관 세 칸을 못 받던 일이 없어진다.'],수정:['하이롤러 계열이 올인으로 다른 판을 고르면 WILD 한 줌으로 뿌린 WILD가 사라지던 것을 고쳤다.','시간술사 계열의 잔상으로 남은 줄에서 WILD가 다른 심볼로 바뀌던 것을 고쳤다.']}],
  ['91','1월 1일','무기가 잘 나온다',{변경:['[[weapons|무기]]가 나올 확률을 세 배쯤 올렸다. 몬스터 0.2%, 보스 4%, 탑 보스 1%.','무기가 하나도 없으면 늦어도 세 번째 판에서 처음 잡는 몬스터가 꼭 준다. 이미 두 판을 넘게 했다면 다음에 잡는 몬스터가 바로 준다.','없는 무기가 더 잘 나온다. 그다음 무기도 보스 50마리 안에 꼭 나온다.']}],
  ['90','1월 1일','쌓이는 어제의 별',{변경:['[[j-eternal|영원의 마녀]]의 어제의 별이 쓸 때마다 한 번씩 더 받는다. 4번에서 시작해 최대 12번까지, 판이 끝날 때까지 쌓인다.'],수정:['시간술사 계열의 필살기 설명에 지금 몇 번 더 받는지 나온다. 예언자와 시간의 신도 네 번이라고 나오던 것을 고쳤다.']}],
  ['89','12월 31일','시작 전 확인',{추가:['새 판 시작을 누르면 어느 캐릭터로 시작하는지 한 번 묻는다.']}],
