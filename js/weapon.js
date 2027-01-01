@@ -40,7 +40,7 @@ const WFX=(()=>{
     roulette(x,y,k,t,c){ const r=(36+t*5)*out(cl(k*4)),rt=out(k)*11,f=k>.86&&(k*40|0)%2; if(f) return; disc(x,y,r+5,'#8a5a14'); disc(x,y,r+3,c[1]); for(let i=0;i<12;i++) for(let q=.4;q<1;q+=.12){ const a=(i+.5)/12*T+rt; px(x+Math.cos(a)*r*q,y+Math.sin(a)*r*q,r*q*.42,i===3?'#3cbe6e':i%2?'#241c38':c[2]); } disc(x,y,r*.3,c[1]); disc(x,y,r*.14,'#fff'); const b=-rt*1.7; px(x+Math.cos(b)*r*.86,y+Math.sin(b)*r*.86,P*4,'#fff'); if(k>.6){ const u=(k-.6)/.4; for(let i=0;i<10+t*2;i++) ray(x,y,i/(10+t*2)*T,r+8,r+10+40*u,(1-u)*7,i%2?c[1]:c[0]); } }
   };
   const LIFE={nova:.62,mallet:.6,bones:.7,roulette:.72,tome:.62,trump:.62,piggy:.66};
-  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=90'; }};
+  return {draw(G,D,PP,o,k){ g=G; dot=D; P=PP; F[o.id]?.(o.x,o.y,k,o.tr,WCOL[o.id]); },life:id=>LIFE[id]||.5,load(){ if(!ic.src) ic.src='img/wicon.png?v=91'; }};
 })();
 WFX.load();
 
@@ -92,7 +92,7 @@ const WEAPON=(()=>{
   }
   // 정보 탭 요약
   function panel(){
-    const w=game.wd,x=w?.w&&WOF(w.w),d=document.createElement('button'); d.type='button'; d.className='wpn'; d.innerHTML=x?`${wIco(x.id,w.lv)}<span><b style="color:${WCOL[x.id][1]}">${x.name}</b> ${w.lv?w.lv+'강':''}<small>${x.d()}</small>${w.s.filter(Boolean).map(s=>`<small style="color:${WG[s.g][1]}">${WOP(s.k).d(WOP(s.k).v[s.g])}</small>`).join('')}</span><em>열기</em>`:`<span><b>${w?'무기를 들지 않았어':'아직 무기가 없어'}</b><small>${w?'눌러서 골라 봐':'몬스터가 아주 드물게 떨어뜨려. 보스가 훨씬 잘 줘'}</small></span><em>열기</em>`; d.onclick=()=>open(); return d;
+    const w=game.wd,x=w?.w&&WOF(w.w),d=document.createElement('button'); d.type='button'; d.className='wpn'; d.innerHTML=x?`${wIco(x.id,w.lv)}<span><b style="color:${WCOL[x.id][1]}">${x.name}</b> ${w.lv?w.lv+'강':''}<small>${x.d()}</small>${w.s.filter(Boolean).map(s=>`<small style="color:${WG[s.g][1]}">${WOP(s.k).d(WOP(s.k).v[s.g])}</small>`).join('')}</span><em>열기</em>`:`<span><b>${w?'무기를 들지 않았어':'아직 무기가 없어'}</b><small>${w?'눌러서 골라 봐':game.runsDone>=WDROP.runs?'다음에 잡는 몬스터가 꼭 줘':`보스가 잘 줘. 늦어도 ${WDROP.runs+1}번째 판 첫 몬스터가 꼭 줘`}</small></span><em>열기</em>`; d.onclick=()=>open(); return d;
   }
   // 새 무기를 얻었을 때
   const got=r=>{ if(!r) return; if(r.dup) return toast(`${r.x.name}, 이미 있어서 별조각 +${r.back}`); SND.evolved(4); buzz([60,30,60,30,160]); const e=document.createElement('div'); e.className='wgot'; e.style.setProperty('--gc',WCOL[r.x.id][1]); const o=r.x.h!==game.hero&&HEROES.find(h=>h.id===r.x.h); e.innerHTML=`<small>무기 획득!</small>${wIco(r.x.id,game.wp[r.x.h]?.lv||0,2)}<b>${r.x.name}</b><p>${r.x.d()}</p>${o?`<p class="wo2">${o.name}의 무기야. ${o.name}로 하면 들 수 있어</p>`:''}`; document.body.appendChild(e); FX.light(innerWidth/2,innerHeight*.42,340,WCOL[r.x.id][1]); FX.burst(innerWidth/2,innerHeight*.42,40,WCOL[r.x.id][1],460); const off=()=>e.remove(); e.onclick=off; setTimeout(off,3200); checkQuests(); };

@@ -461,6 +461,7 @@ function upgradePrice(upg, currentLevel){
 // ══ 2차 직업마다 다른 슬롯 규칙. 릴이 멈춘 뒤의 계산만 바꾸므로 심볼 강화, 유물, 카드가 모두 그대로 먹힌다
 const RUSH_FREE=.35;
 // ── 무기: 캐릭터마다 다섯 개. 강화와 특수 슬롯은 그 캐릭터가 가진 모든 무기가 같이 쓴다
+const WDROP={mob:.002,boss:.04,tower:.01,first:20,next:50,runs:2};
 const WDUP=60; // 이미 가진 무기가 또 나왔을 때 별조각. 무기에는 등급이 없다. 세기는 비슷하고 하는 일만 다르다
 const WV={line:.42,wild:.45,deal:[.6,1,2.2,6],mid:2.7,dice:[.5,4],tail:3.2,nova:[.08,25],jack:[.2,1.5],cut:.4,flip:1,best:5,tome:4,mal:.06};
 const WEAPONS=[
@@ -725,7 +726,7 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
     let out=null;
     if(CARDOF(id)&&(this.cards[id]||0)<CARD_NEED.at(-1)&&Math.random()<(boss?.1:.02)){ const was=this.cardLv(id),n=(this.cards[id]||0)+1; this.cards={...this.cards,[id]:n}; this.tally('twc'); const lv=this.cardLv(id); out={id,n,lv,up:lv>was}; }
     if(Math.random()<(boss?.04:.01)){ const x=CONSUMABLE_ITEMS[Math.floor(Math.random()*CONSUMABLE_ITEMS.length)]; this.ownedConsumables={...this.ownedConsumables,[x.id]:(this.ownedConsumables[x.id]||0)+1}; out={...out,item:x.id}; }
-    if(boss&&this.hero&&Math.random()<.003){ out={...out,wpn:this.gainWeapon()}; }
+    if(boss&&this.hero&&Math.random()<WDROP.tower){ out={...out,wpn:this.gainWeapon()}; }
     if(boss&&Math.random()<.02){ const l=LOOKS.filter(x=>this.ccLv(x.id)<=CHAR_LV.length),w=x=>[50,,35,12,3][x.tier||0]; if(l.length){ let r=Math.random()*l.reduce((a,x)=>a+w(x),0),x=l[0]; for(const y of l){ x=y; if((r-=w(y))<=0) break; } const isNew=!this.ccLv(x.id); this.cp={...this.cp,[x.id]:(this.cp[x.id]||0)+1}; out={...out,look:x.id,isNew,clv:this.ccLv(x.id)}; } }
     return out;
   }
@@ -740,14 +741,15 @@ _line(id){ const l=LINE(id); this.job=l[0]||null; this.job3=l[1]||null; this.job
   get weapon(){ const w=this.wd; return w?.w||null; }
   so(k){ const w=this.wd; if(!w?.w) return 0; let v=0; for(const x of w.s) if(x?.k===k) if(k==='luck') v=v?Math.min(v,WOP(k).v[x.g]):WOP(k).v[x.g]; else v+=WOP(k).v[x.g]-(k==='tail'&&v?1:0); return v; } // 같은 옵션이 겹치면 더한다
   setWeapon(id){ const h=WOF(id)?.h,w=this.wp[h]; if((h===this.hero&&!this.canDeck)||!w?.own[id]) return false; w.w=w.w===id?null:id; return true; }
-  // 이번에 무엇이 나올지. 이미 가진 것은 절반만 나온다
+  // 이번에 무엇이 나올지. 이미 가진 것은 5분의 1만 나온다
   // 지금 캐릭터 것이 절반, 다른 두 캐릭터 것이 4분의 1씩. 첫 무기는 지금 캐릭터 것
   gainWeapon(hero=Object.keys(this.wp).length&&Math.random()<.5?HEROES.filter(h=>h.id!==this.hero)[Math.floor(Math.random()*2)].id:this.hero){
-    const L=WEAPONS.filter(x=>x.h===hero),own=this.wp[hero]?.own||{},wt=x=>own[x.id]?.5:1; let r=Math.random()*L.reduce((a,x)=>a+wt(x),0),x=L[0]; for(const y of L){ x=y; if((r-=wt(y))<=0) break; }
+    const L=WEAPONS.filter(x=>x.h===hero),own=this.wp[hero]?.own||{},wt=x=>own[x.id]?.2:1; let r=Math.random()*L.reduce((a,x)=>a+wt(x),0),x=L[0]; for(const y of L){ x=y; if((r-=wt(y))<=0) break; }
     this.wm=0; const dup=!!own[x.id]; if(dup) this.shards+=WDUP; else{ const w=this.wp[hero]||{own:{},w:null,lv:0,f:0,s:[null,null,null]}; w.own={...w.own,[x.id]:1}; if(!w.w) w.w=x.id; this.wp={...this.wp,[hero]:w}; } return {x,dup,back:dup?WDUP:0};
   }
-  // 몬스터를 잡을 때. 첫 무기는 보스 40마리, 그다음은 200마리 안에 꼭 나온다
-  weaponDrop(boss){ if(!this.hero) return null; if(boss) this.wm++; const none=!Object.keys(this.wp).length; return Math.random()<(boss?.012:.0008)||(boss&&this.wm>=(none?40:200))?this.gainWeapon():null; }
+  // 몬스터를 잡을 때. 하나도 없으면 보스 20마리 안에, 늦어도 두 판을 끝낸 다음 판의 첫 몬스터에서 꼭 나온다. 그다음은 보스 50마리 안
+  get runsDone(){ return Object.values(this.hs).reduce((a,h)=>a+(h.n||0),0); }
+  weaponDrop(boss){ if(!this.hero) return null; if(boss) this.wm++; const none=!Object.keys(this.wp).length; return (none&&this.runsDone>=WDROP.runs)||Math.random()<(boss?WDROP.boss:WDROP.mob)||(boss&&this.wm>=(none?WDROP.first:WDROP.next))?this.gainWeapon():null; }
   wCost(h=this.hero){ return WUP[this.wp[h]?.lv||0]?.[0]||0; }
   wRate(h=this.hero){ const w=this.wp[h]; return w&&WUP[w.lv]?Math.min(1,WUP[w.lv][1]+.1*w.f):0; }
   _roll(g){ const L=WOPT.filter(o=>(o.lo||0)<=g); return L[Math.floor(Math.random()*L.length)].k; }

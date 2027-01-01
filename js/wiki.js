@@ -7,7 +7,7 @@ const one=s=>{ const i=SPRITES.indexOf(s); return `<i class="ico" style="--c:${i
 const rxi=id=>{ const i=RX.findIndex(x=>x.id===id); return `<i class="rxi" style="--c:${i%8};--r:${i>>3}"></i>`; };
 const mon=(id,b='')=>`<i class="mon ${b}" style="--m:${MON_ART.indexOf(id)}"></i>`;
 const ico=s=>s.startsWith('rx_')?rxi(s.slice(3)):s.startsWith('m_')?mon(s):s.endsWith('!')?`<span class="x">${one(s.slice(0,-1))}${one('cross')}</span>`:one(s);
-const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=90`,document.baseURI).href})`;
+const G=id=>LOOKS.findIndex(x=>x.id===id),girl=id=>`<i class="girl" style="--g:${G(id)}"></i>`,pose=(id,k,c='')=>`<i class="pose ${c}" style="--g:${G(id)};--k:${k}"></i>`,zone=k=>`url(${new URL(`img/z/s${k}.png?v=91`,document.baseURI).href})`;
 // ── 표
 const T=(head,rows,num=[])=>`<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${num.includes(i)?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>{ const id=r.id?` id="${r.id}"`:'',c=r.c||r; return `<tr${id}>${c.map((x,i)=>`<td class="${num.includes(i)?'num':typeof x==='string'&&/^<(i|span) class="(ico|rxi|mon|x|girl)/.test(x)?'i':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
 const bars=(L,u='층')=>{ const m=Math.max(...L.map(x=>x[1])); return L.map(([k,v])=>`<div class="bar"><span>${k}</span><i style="width:${v/m*100}%"></i><span>${v}${u}</span></div>`).join(''); };
@@ -247,7 +247,7 @@ ${T(['각인','효과 (하나마다)','최대'],MARKS.map(m=>['<b>'+m.name+'</b>
 const wic=(id,t=0)=>`<i class="wpi" style="--c:${WEAPONS.findIndex(w=>w.id===id)};--r:${t}"></i>`;
 page('weapons','무기','아이템',()=>`<p>캐릭터마다 무기가 다섯 개씩, 모두 ${WEAPONS.length}개다. 어느 캐릭터로 하든 세 캐릭터의 무기가 모두 나온다. 하나를 들 수 있고, 층을 깨고 전리품을 고를 때 바꾼다. 무기마다 공격력 그래프의 모양을 다르게 바꾸고, 때릴 때 나오는 그림도 다르다.</p>
 == 얻는 법
-<ul><li>몬스터를 잡으면 ${pc(.0008,2)}, 보스를 잡으면 ${pc(.012,1)} 확률로 떨어진다. 100층쯤 가는 판이면 서너 판에 한 번꼴이다.</li><li>첫 무기는 보스 40마리, 그다음부터는 200마리 안에 꼭 나온다. 무기가 나오면 다시 센다.</li><li>[[tower|무한의 탑]] 보스도 0.3% 확률로 준다. 한 스핀에 전리품은 한 번만 굴린다.</li><li>무기에는 등급이 없다. 세기는 모두 비슷하고 그래프를 바꾸는 방법만 다르니, 마음에 드는 것을 들면 된다.</li><li>나올 확률도 같다. 절반은 지금 하는 캐릭터의 것, 절반은 다른 두 캐릭터의 것이고 첫 무기는 늘 지금 캐릭터의 것이다. 무기 화면에서는 아직 없는 것까지 모두 볼 수 있다. 이미 가진 무기는 절반만 나오고, 나오면 별조각 ${WDUP}개로 바뀐다.</li></ul>
+<ul><li>몬스터를 잡으면 ${pc(WDROP.mob,1)}, 보스를 잡으면 ${pc(WDROP.boss,0)} 확률로 떨어진다. 100층쯤 가는 판이면 한 판에 하나꼴이다.</li><li>무기가 하나도 없으면 보스 ${WDROP.first}마리 안에 꼭 나온다. 멀리 못 가도 <b>세 번째 판에서 처음 잡는 몬스터</b>가 꼭 준다. 그다음부터는 보스 ${WDROP.next}마리 안에 나온다. 무기가 나오면 다시 센다.</li><li>[[tower|무한의 탑]] 보스도 ${pc(WDROP.tower,0)} 확률로 준다. 한 스핀에 전리품은 한 번만 굴린다.</li><li>무기에는 등급이 없다. 세기는 모두 비슷하고 그래프를 바꾸는 방법만 다르니, 마음에 드는 것을 들면 된다.</li><li>나올 확률도 같다. 절반은 지금 하는 캐릭터의 것, 절반은 다른 두 캐릭터의 것이고 첫 무기는 늘 지금 캐릭터의 것이다. 무기 화면에서는 아직 없는 것까지 모두 볼 수 있다. 이미 가진 무기는 5분의 1만 나오고, 나오면 별조각 ${WDUP}개로 바뀐다.</li></ul>
 == 무기 목록
 ${HEROES.map(h=>`=== ${h.name}\n${T(['','9강','이름','능력','그래프'],WEAPONS.filter(w=>w.h===h.id).map(w=>({id:'w-'+w.id,c:[wic(w.id),wic(w.id,3),`<b>${w.name}</b>`,w.d(),w.gr]})))}`).join('\n')}
 == 강화
@@ -327,6 +327,7 @@ page('chat','채팅','시스템',()=>`<p>게임 화면 위쪽의 말풍선 단�
 
 // 패치노트: 새 버전을 맨 위에 적는다. [버전, 날짜, 제목, {갈래:[줄]}]
 const LOG=[
+ ['91','1월 1일','무기가 잘 나온다',{변경:['[[weapons|무기]]가 나올 확률을 세 배쯤 올렸다. 몬스터 0.2%, 보스 4%, 탑 보스 1%.','무기가 하나도 없으면 늦어도 세 번째 판에서 처음 잡는 몬스터가 꼭 준다. 이미 두 판을 넘게 했다면 다음에 잡는 몬스터가 바로 준다.','없는 무기가 더 잘 나온다. 그다음 무기도 보스 50마리 안에 꼭 나온다.']}],
  ['90','1월 1일','쌓이는 어제의 별',{변경:['[[j-eternal|영원의 마녀]]의 어제의 별이 쓸 때마다 한 번씩 더 받는다. 4번에서 시작해 최대 12번까지, 판이 끝날 때까지 쌓인다.'],수정:['시간술사 계열의 필살기 설명에 지금 몇 번 더 받는지 나온다. 예언자와 시간의 신도 네 번이라고 나오던 것을 고쳤다.']}],
  ['89','12월 31일','시작 전 확인',{추가:['새 판 시작을 누르면 어느 캐릭터로 시작하는지 한 번 묻는다.']}],
  ['88','12월 31일','탑에서 필살기',{수정:['[[tower|무한의 탑]]에서 한탕, 저주, 처형처럼 체력을 몇 %씩 깎는 효과가 하나도 안 들어가던 것을 고쳤다.','탑에서 층이 넘어갈 때 써 둔 필살기(난무)가 사라지던 것을 고쳤다.','탑에서 한탕을 쓰면 하던 판의 코인이 늘던 것을 고쳤다.','탑에 뜨는 공격력에 하던 판의 보스 규칙이 섞이던 것을 고쳤다.'],변경:['민트의 공짜 표는 탑에서 다음 두 스핀 당첨금 ×2가 된다.']}],
