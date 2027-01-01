@@ -321,7 +321,7 @@ async function doSpin(){
 
 // ── 운명의 룰렛 ──
 function wheelArt(L,W){
-  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=93'; g.imageSmoothingEnabled=false;
+  const c=document.createElement('canvas'); c.width=c.height=112; const g=c.getContext('2d'),n=L.length,A=parseInt(W.c.slice(1),16),sd=k=>'rgb('+[A>>16,A>>8&255,A&255].map(v=>Math.min(255,Math.round(v*k))).join(',')+')',sh=new Image(); sh.src='img/sprites.png?v=94'; g.imageSmoothingEnabled=false;
   for(let y=0;y<112;y++) for(let x=0;x<112;x++){ const dx=x-55.5,dy=y-55.5,d=Math.hypot(dx,dy); if(d>55) continue; const a=(Math.atan2(dy,dx)+Math.PI/2+Math.PI/n+6.2832)%6.2832,i=Math.floor(a/6.2832*n)%n,e=(a/6.2832*n)%1;
     g.fillStyle=d>53?'#1a0818':d>50?'#ffe07a':d>47?'#b8791f':d>46?'#1a0818':d<9?'#ffe07a':d<10.5?'#1a0818':e<.035||e>.965?'#1a0818':L[i].bad?(i%2?'#4a1a5c':'#5c2470'):(i%2?sd(.92):sd(1.12)); g.fillRect(x,y,1,1); }
   const put=()=>L.forEach((h,i)=>{ const a=i/n*6.2832-Math.PI/2; if(h.t){ g.save(); g.translate(Math.round(55.5+Math.cos(a)*31),Math.round(55.5+Math.sin(a)*31)); g.rotate(a+Math.PI/2); g.font='bold 11px Galmuri,monospace'; g.textAlign='center'; for(const [q,z] of [[-1,0],[1,0],[0,-1],[0,1]]){ g.fillStyle='#1a0818'; g.fillText(h.t,q,z+4); } g.fillStyle='#fff'; g.fillText(h.t,0,4); g.restore(); return; } const k=SPRITES.indexOf(h.e); g.drawImage(sh,k%8*32,(k>>3)*32,32,32,Math.round(55.5+Math.cos(a)*30-10),Math.round(55.5+Math.sin(a)*30-10),20,20); });
@@ -1351,11 +1351,11 @@ function heroCards(box,now,done){
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ SND.wake(); SND.hit(3); show(b.dataset.h); done(b.dataset.h); });
 }
 const hardOf=j=>{ const h=HARD[LINE(j.id)[0]]; return `<p class="hd${h}">운영 난이도 <b>${HARDT[h]}</b>${h>2?'. 잘 쓸수록 가장 높이 간다':h<2?'. 자동으로 돌려도 무난하다':''}</p>`; };
-const jobText=j=>`${hardOf(j)}${j.r?`<p><b class="rl">${j.r[0]}</b> ${j.r[1]}</p>`:''}<p><b>${j.t[0]}</b> ${j.t[1]}</p><p><b>${j.t2[0]}</b> ${j.t2[1]}</p>${j.skill?`<p><b class="sk">필살기 ${j.skill}</b> ${j.sdesc}</p>`:''}`;
+const jobText=(j,sub)=>`${sub?'':hardOf(j)}${j.r?`<p><b class="rl">${j.r[0]}</b> ${j.r[1]}</p>`:''}<p><b>${j.t[0]}</b> ${j.t[1]}</p><p><b>${j.t2[0]}</b> ${j.t2[1]}</p>${j.skill?`<p><b class="sk">필살기 ${j.skill}</b> ${j.sdesc}</p>`:''}`;
 const TIER_FLOOR={2:30,3:60,4:100};
 const pathText=id=>LINE(id).map(x=>JOB(x).name).join(' › ');
 // 한 직업의 설명: 이어받은 2차 능력 + 지금 단계의 힘
-const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0])}${chgText(id)}${weakNote(l)}`; };
+const jobInfo=id=>{ const l=LINE(id).map(JOB),j=l[l.length-1]; return `<p class="path">${j.tier}차 · ${pathText(id)}</p>${l.length>1?jobText(j):''}${jobText(l[0],l.length>1)}${chgText(id)}${weakNote(l)}`; };
 const weakNote=l=>/약한 스핀|센 스핀/.test(l.map(j=>j.t[1]+j.t2[1]).join())?'<p class="path">약한 스핀은 몬스터 체력의 12분의 1도 못 깎은 스핀, 센 스핀은 그보다 많이 깎은 스핀</p>':'';
 // 남의 캐릭터를 누르면 뜨는 특성 창. 남이 보낸 값이라 아는 이름만 골라 쓰고, 글자는 모두 내 쪽 것을 쓴다
 const buildOf=()=>{ const w=game.wd; return {w:w?.w?[w.w,w.lv,w.s.filter(Boolean).map(x=>[x.k,x.g])]:null,eq:game.eq.map(id=>[id,game.rx[id]||1]),au:[...game.au],cd:game.deck.map(id=>[id,game.cardLv(id)]),cc:game.cc||null}; };
@@ -1447,7 +1447,7 @@ function updateFloor(){
 let placeNow=-1;
 function setPlace(){
   const p=game.place,r=document.documentElement.style; if(p===placeNow) return; placeNow=p;
-  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=93`,document.baseURI).href}")`;
+  const u=k=>`url("${new URL(`img/z/${k}${p}.png?v=94`,document.baseURI).href}")`;
   r.setProperty('--zone',(p===8||p>14?0:game.zone[1])+'deg'); r.setProperty('--st',u('s')); r.setProperty('--wl',u('w')); r.setProperty('--sy',p===8?'-324px':p>14?'-388px':'-416px'); SKILL.place(p);
 }
 // 화면이 한 번에 다 보이도록, 넘치는 만큼 슬롯 판을 줄인다
